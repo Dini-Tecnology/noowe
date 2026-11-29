@@ -12,7 +12,7 @@ cliente rodou no simulador iOS (iPhone 17 Pro) com Metro local, e as contas de t
 
 | Suíte | Resultado |
 |---|---|
-| pgTAP no banco de dev (`test-noowe.py`) | ver o fim deste arquivo |
+| pgTAP no banco de dev (`test-noowe.py`) | 125 de 125 arquivos. A rodada completa pegou um 502 da API do Supabase em 16 arquivos, que passaram ao repetir. 6 testes (50, 53, 61, 85, 107, 112) contavam dados reais do restaurante de teste (o uso ao vivo de hoje) e passaram a olhar só o que o próprio teste cria. O 112 também passou a considerar o token do cartão na conta NOOWE. |
 | Jest, app do cliente | 520 de 520 |
 | Jest, app do restaurante | 413 de 413 |
 | Deno, Edge Functions de pagamento | 133 de 133 (mais 41 de 41 nos arquivos alterados hoje) |

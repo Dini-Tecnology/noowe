@@ -21,6 +21,7 @@ end $$;
 create function pg_temp.open_tasks(p_kind text) returns integer language sql as $$
   select count(*)::integer from public.staff_tasks where kind = p_kind and status = 'open'
     and restaurant_id = (select v from _ctx where k = 'r')
+    and created_at >= now() -- só as deste teste: o restaurante de teste também é usado ao vivo no banco de dev
 $$;
 create function pg_temp.task(p_kind text) returns public.staff_tasks language sql as $$
   select * from public.staff_tasks where kind = p_kind and restaurant_id = (select v from _ctx where k = 'r')

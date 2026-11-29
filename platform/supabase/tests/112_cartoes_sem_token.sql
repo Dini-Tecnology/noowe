@@ -4,7 +4,9 @@ select plan(2);
 
 select is((select count(*)::int from public.payment_methods pm
             where pm.method_type = 'credit_card' and pm.is_active
-              and not exists (select 1 from public.payment_card_tokens t where t.payment_method_id = pm.id)),
+              and not exists (select 1 from public.payment_card_tokens t where t.payment_method_id = pm.id)
+              -- PAG-02b: cartão na conta da NOOWE guarda o token em private.platform_card_tokens.
+              and not exists (select 1 from private.platform_card_tokens t where t.payment_method_id = pm.id)),
           0, 'nenhum cartão ativo sem token');
 
 select is((select count(distinct c.user_id)::int from public.payment_methods c

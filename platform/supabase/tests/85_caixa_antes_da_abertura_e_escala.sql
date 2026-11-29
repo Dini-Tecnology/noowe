@@ -1,6 +1,8 @@
 -- Respostas 45, 58 e 60 (05/11/2026).
 begin;
 select plan(6);
+-- O restaurante de teste também é usado ao vivo no banco de dev: dinheiro lançado antes deste teste fica de fora.
+delete from private.cash_outside_register where restaurant_id = 'c1000000-0000-4000-8000-000000000002' and movement_id is null and created_at < now();
 create function pg_temp.act(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$;
 create function pg_temp.state_of(p_sql text) returns text language plpgsql as $$
