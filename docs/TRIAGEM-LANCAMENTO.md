@@ -102,6 +102,39 @@ A carteira P2P **não aparece aqui** — ver §5.
 elas que carregam todo valor cobrado do lançamento. As 55 adiadas são metade do volume e podem
 esperar — mas note que `tabs` sozinha tem 8, mais que `orders`.
 
+**Situação em 29/11 (F2-1, fase A feita):**
+- Todas as colunas de dinheiro do escopo têm par em centavos (`bigint`), preenchido em toda linha. As novas são
+  `menu_items.price_cents`/`original_price_cents`, `orders.tax_cents`, `table_sessions`, `customer_profiles`,
+  `loyalty_programs`, `wallets`, `wallet_transactions` e as tabelas antigas (`casual_dining_receipts`, `receipts`,
+  `bills`, `tips`, `financial_transactions`, `payment_splits`, `order_guests`, `restaurant_service_configs`).
+- O gatilho `private.money_cents_sync` mantém os dois lados iguais em 20 tabelas. Centavos mandam: quem grava só
+  reais ganha centavos, e quem grava centavos atualiza os reais (`20261130100000`).
+- Backfill: 72 pedidos sem centavos. Quatro pedidos de semente de agosto tinham a gorjeta só em reais. Nenhum valor
+  tinha fração de centavo.
+- Cálculos de valor cobrado em centavos: `place_order`, `customer_create_order_v2`, combo, cupom, recebimento no
+  balcão e divisão do pedido. A divisão agora distribui o resíduo sem perder centavo (`20261130110000`).
+- O cardápio no app lê `price_cents`. O `db lint` do CI falha com erro.
+- Ficam de fora: percentuais, contagens, notas de avaliação, número e série da nota, `promotions.discount_value` e
+  `happy_hour_schedules.discount_value` (o significado depende do tipo do desconto; `promotions` já tem
+  `discount_cents`/`discount_bps`). `approvals.amount_cents` já era coluna gerada.
+
+**Fase B (falta, depende de build novo dos apps):** tirar as colunas em reais. Antes:
+1. Trocar para centavos os leitores que só repassam reais ao app: `restaurant_get_orders`,
+   `restaurant_get_financial_summary`, `restaurant_get_financial_dashboard`, `restaurant_get_reports`,
+   `restaurant_get_transactions`, `restaurant_get_customers`, `restaurant_get_customer_crm`, `restaurant_get_staff`,
+   `restaurant_get_table_bills`, `restaurant_get_table_bill`, `customer_get_table_bill`, `restaurant_get_menu`,
+   `restaurant_list_counter_orders`, `restaurant_get_tables`/`restaurant_get_my_tables`,
+   `restaurant_open_table_session`, `customer_open_table_session`, `restaurant_check_in_reservation`,
+   `export_user_data`, `private.order_items_json`, `private.write_order_receipt`/`write_share_receipt`,
+   `private.loyalty_*`, `apply_approval_effect`, `coupon_order_set` e `restaurant_create_menu_item`/
+   `restaurant_update_menu_item`. O JSON pode manter as chaves em reais, calculadas dos centavos.
+2. Trocar no app as leituras diretas de tabela (`supabase-api.ts`, `customer-backend.ts`, `bill-shares.ts`) e
+   publicar o build.
+3. Depois do build instalado: `drop column` dos reais e do gatilho de sincronia. O `db lint`, que agora falha o CI,
+   aponta qualquer função que ainda leia uma coluna removida.
+
+Só depois da fase B o invariante 1 fica completo no banco. O item 2.2 (cálculo no cliente) segue à parte.
+
 ### 2.2 Cálculos de valor no cliente — 16 total, **13 no escopo**
 
 | # | Arquivo:linha | Bucket |

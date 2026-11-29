@@ -3007,7 +3007,13 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
     ]);
     if (categoriesRes.error) throw categoriesRes.error;
     if (itemsRes.error) throw itemsRes.error;
-    return { categories: categoriesRes.data ?? [], items: itemsRes.data ?? [] };
+    // F2-1: o preço vem dos centavos; os reais da tabela saem na fase B.
+    const items = (itemsRes.data ?? []).map((row: any) => ({
+      ...row,
+      price: row.price_cents == null ? row.price : row.price_cents / 100,
+      original_price: row.original_price_cents == null ? row.original_price : row.original_price_cents / 100,
+    }));
+    return { categories: categoriesRes.data ?? [], items };
   },
 
   // ── Customer table session / waitlist / service calls ─────────────────────────

@@ -118,5 +118,6 @@ foi feito na BRNDev Restaurant, que ficou com o Profissional em trial até 29/12
 | Atraso do webhook da conta raiz (mais de 7 min) | Conferir a fila de webhooks da conta NOOWE no painel do Asaas |
 | NotaAS (certificado A1, CSC, IE) | Restaurante ou contador |
 | Projeto de produção, iPhone real e build Android | NOOWE |
+| F2-1 fase B (tirar as colunas em reais) | Build novo dos apps aprovado pelo responsável. A fase A está feita (ver `TRIAGEM-LANCAMENTO.md` §2.1) |
 | Assinatura do ADR-034 e das regras provisórias | Pedro |
 | Vendedor de registro do cartão | Pedro, com o contador |

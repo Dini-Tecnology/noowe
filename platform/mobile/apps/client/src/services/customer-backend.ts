@@ -763,6 +763,11 @@ export interface CustomerBackend {
   subscribeToTableInvites(tableSessionId: string | null, onChange: (change: TableInviteChange | null) => void): Promise<RealtimeChannel>;
 }
 
+/** F2-1: o banco guarda centavos; os reais só aparecem na tela. Sem centavos (banco antigo), usa os reais. */
+export function moneyValue(cents: unknown, reais: unknown): number {
+  return cents == null || cents === '' ? numberValue(reais) : numberValue(cents) / 100;
+}
+
 function numberValue(value: unknown): number {
   const parsed = typeof value === 'number' ? value : Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -1373,8 +1378,9 @@ export const customerBackend: CustomerBackend = {
       })),
       items: (itemsResult.data ?? []).map((row) => ({
         id: row.id, restaurantId: row.restaurant_id, categoryId: row.category_id,
-        name: row.name, description: row.description, price: numberValue(row.price),
-        originalPrice: row.original_price == null ? null : numberValue(row.original_price),
+        name: row.name, description: row.description, price: moneyValue(row.price_cents, row.price),
+        originalPrice: row.original_price_cents == null && row.original_price == null
+          ? null : moneyValue(row.original_price_cents, row.original_price),
         imageUrl: row.image_url, preparationTime: row.preparation_time,
         allergens: stringArray(row.allergens), dietaryInfo: objectValue(row.dietary_info) as Record<string, boolean>,
         customizations: Array.isArray(row.customizations) ? row.customizations : [],
