@@ -1,6 +1,6 @@
 -- Reteste de 27/11, Jornadas (servidor): C1-4, E2-5, Q1-10, N1-3, O0-6, E1-1.
 begin;
-select plan(6);
+select plan(7);
 create function pg_temp.act(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$;
 create temp table _ctx(k text primary key, v uuid);
@@ -42,6 +42,11 @@ select is((select count(*) from public.notifications where user_id = pg_temp.ctx
 select pg_temp.act(pg_temp.ctx('owner'));
 select ok(exists (select 1 from jsonb_array_elements(public.restaurant_get_kds_queue(pg_temp.ctx('r'))) e
   where (e->>'order_id')::uuid = pg_temp.ctx('o') and e->>'dinerAllergies' like '%amendoim%'), 'alergia no ticket do KDS');
+-- 4b. N1-3: o bar também mostra a alergia e os alérgenos (validação de 29/11).
+insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents, diner_id, status, course)
+  select pg_temp.ctx('o'), oi.menu_item_id, 1, 10, 10, 1000, 1000, oi.diner_id, 'preparing', 'drink' from public.order_items oi where oi.order_id = pg_temp.ctx('o') limit 1;
+select ok(exists (select 1 from jsonb_array_elements(public.restaurant_get_bar_queue(pg_temp.ctx('r'))) e
+  where (e->>'order_id')::uuid = pg_temp.ctx('o') and e->>'dinerAllergies' like '%amendoim%' and e ? 'allergens'), 'alergia e alérgenos no ticket do bar');
 -- 5. O0-6: quem esteve na mesa entra na lista de clientes.
 select ok(public.restaurant_get_customers(pg_temp.ctx('r'), 500)::text like '%' || pg_temp.ctx('a') || '%', 'participante aparece nos clientes');
 -- 6. E1-1: reserva de 6 numa mesa de 2 pede junção de mesas na chegada.

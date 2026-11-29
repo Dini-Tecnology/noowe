@@ -12,7 +12,7 @@ import { CancelItemLink, useCancelKdsItem } from './shared/cancelKdsItem';
 import { minutesLabel } from './shared/useRestaurantOperations';
 
 // A RPC devolve name/table_number; o mapeamento é o mesmo da visão do barman.
-type BarKdsItem = BarQueueItem & { notes: string | null };
+type BarKdsItem = BarQueueItem;
 
 function statusColor(status: string, primary: string): string {
   if (status === 'ready') return '#22C55E';
@@ -32,7 +32,7 @@ export default function BarKDSScreen() {
     try {
       setError(null);
       const data = await supabaseApiAdapter.getBarQueue();
-      setItems((Array.isArray(data) ? data : []).map((row: RawBarQueueRow & { special_instructions?: string | null }) => ({ ...mapBarQueueRow(row), notes: row.special_instructions ?? null })));
+      setItems((Array.isArray(data) ? data : []).map((row: RawBarQueueRow) => mapBarQueueRow(row)));
     } catch (err) {
       setError(userErrorMessage(err, 'Erro ao carregar fila do bar'));
     } finally {

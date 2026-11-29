@@ -14,7 +14,7 @@ cliente rodou no simulador iOS (iPhone 17 Pro) com Metro local, e as contas de t
 |---|---|
 | pgTAP no banco de dev (`test-noowe.py`) | 125 de 125 arquivos. A rodada completa pegou um 502 da API do Supabase em 16 arquivos, que passaram ao repetir. 6 testes (50, 53, 61, 85, 107, 112) contavam dados reais do restaurante de teste (o uso ao vivo de hoje) e passaram a olhar só o que o próprio teste cria. O 112 também passou a considerar o token do cartão na conta NOOWE. |
 | Jest, app do cliente | 520 de 520 |
-| Jest, app do restaurante | 413 de 413 |
+| Jest, app do restaurante | 416 de 416 |
 | Deno, Edge Functions de pagamento | 133 de 133 (mais 41 de 41 nos arquivos alterados hoje) |
 | Typecheck e `lint:client` / `lint:restaurant` | sem erros |
 
@@ -62,8 +62,12 @@ ao vivo nesta rodada:
 | N3-5 Expedição | App do restaurante, Dono da Noowe Express: o pedido pronto aparece com "Liberar"; ao liberar, pedido e itens ficam `delivered` no banco e a tela mostra "Nada no passe agora". |
 | P2-4 Auditoria | Mostra os últimos 90 dias com autor, motivo e horário. Nesta validação o título passou a ser o nome da ação ("Nota fiscal bloqueada"), não o código do banco (`fiscal.emission_blocked`). Jest `auditActionLabel`. |
 
-KDS com alergias, "Lançar pedido" e o desfazer da assinatura dependem de um restaurante com mesas (QA · Três
-Serviços). **Falta o login de uma conta da equipe de lá no simulador** para refazê-los ao vivo.
+| S1-4 Lançar pedido | BRNDev Restaurant (Fine), Dono: "Sentar cliente" na S12 e "Lançar pedido" com Burrata e Malbec. O pedido entrou em preparo, a comanda mostrou R$ 146,00 e o `audit_logs` gravou "Pedido lançado pela equipe". |
+| OP-01 / invariante 5 | A Burrata foi só para o KDS da cozinha e o Malbec só para o do bar. Com a Burrata pronta o pedido seguiu `preparing`; com o Malbec pronto virou `ready` sozinho. A Expedição mostrou os dois itens juntos, e "Liberar" deixou tudo `delivered`. |
+| N1-3 / C1-1 alérgenos no KDS | Cozinha: "contém leite, glúten, castanhas". Bar: nesta validação passou a mostrar "contém sulfitos" (antes não mostrava nada). pgTAP 122 e Jest `kdsAllergyLabel`. |
+
+O desfazer do cancelamento da assinatura (MX-10) segue coberto por pgTAP 65/70/89 e Jest; nenhum restaurante de
+teste tem assinatura, e refazê-lo ao vivo cria uma cobrança no sandbox.
 
 ## Defeitos encontrados e corrigidos durante esta validação
 
@@ -80,6 +84,8 @@ Serviços). **Falta o login de uma conta da equipe de lá no simulador** para re
 7. Nenhum ponto do sistema pedia a reconsulta de uma cobrança pendente. Com webhook atrasado, o cartão aprovado
    ficava "Aguardando". Agora as telas de pagamento da mesa e do Quick pedem `payments-sync` a cada 15 s (Jest).
 8. A Auditoria do Dono mostrava o código técnico de cada ação. Agora mostra o nome (Jest).
+9. O KDS do bar não mostrava alérgenos nem a alergia de quem vai beber; só a cozinha mostrava. A fila do bar
+   passou a devolver os mesmos campos (pgTAP 122, Jest).
 
 ## Observações sem correção (decisão de produto)
 

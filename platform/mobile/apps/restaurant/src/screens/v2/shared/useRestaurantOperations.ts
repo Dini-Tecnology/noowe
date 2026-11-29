@@ -10,7 +10,7 @@ import { saoPauloDateKey } from './calendarDate';
 import { userErrorMessage } from '@okinawa/shared/utils/user-error-message';
 import { formatTableLabel } from './tableLabel';
 import { ACTIVE_CALL_STATUSES } from './liveStatus';
-import { kdsCardStatus } from './kdsItems';
+import { kdsCardStatus, kdsItemNotes } from './kdsItems';
 import { flattenMenuRows, type MenuItemSummary } from './menuRows';
 
 export { flattenMenuRows, type MenuItemSummary };
@@ -230,13 +230,7 @@ function itemLabel(item: RawOrderItem | RawKdsItem): string {
  * A alergia vem em maiúsculas para não passar despercebida.
  */
 export function kdsItemLabel(item: RawKdsItem): string {
-  const allergens = Array.isArray(item.allergens) ? item.allergens.filter(Boolean) : [];
-  return [
-    itemLabel(item),
-    item.special_instructions?.trim() ? `obs: ${item.special_instructions.trim()}` : null,
-    item.dinerAllergies?.trim() ? `ALERGIA: ${item.dinerAllergies.trim().toUpperCase()}` : null,
-    allergens.length ? `contém ${allergens.join(', ')}` : null,
-  ].filter(Boolean).join(' · ');
+  return [itemLabel(item), kdsItemNotes(item)].filter(Boolean).join(' · ');
 }
 
 export function shortOrderId(id: string): string {

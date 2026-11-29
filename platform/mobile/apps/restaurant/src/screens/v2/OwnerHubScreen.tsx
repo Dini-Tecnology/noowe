@@ -887,6 +887,7 @@ function BarmanQueueView({
               <View>
                 <Text style={[styles.reservationTitle, { color: colors.foreground }]}>{tableLabel}</Text>
                 <Text style={[styles.staffRole, { color: colors.foregroundSecondary }]}>{meta}</Text>
+                {item.notes ? <Text style={[styles.staffRole, { color: colors.foreground }]}>{item.notes}</Text> : null}
               </View>
               <View style={{ alignItems: 'flex-end', gap: 8 }}>
                 <StatusChip label={itemStatusLabel(isReady ? 'ready' : isPreparing ? 'preparing' : 'pending')} tone={tone} />
