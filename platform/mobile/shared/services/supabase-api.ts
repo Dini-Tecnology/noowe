@@ -718,7 +718,8 @@ export interface SupabaseApiAdapter {
   /** Saldo e valores prontos para cobrar uma comanda aberta. `baseCents` nulo é o saldo todo. */
   getSessionBill(tableSessionId: string, baseCents?: number | null, couponCode?: string | null): Promise<SessionBill>;
   /** Pagamento presencial: abate do mesmo saldo da comanda (ADR-032). */
-  recordBillPayment(tableSessionId: string, input: { method: string; baseCents?: number | null; waiveFee?: boolean; tipCents?: number; reason?: string | null; idempotencyKey: string; voucherKind?: string | null; couponCode?: string | null }): Promise<any>;
+  recordBillPayment(tableSessionId: string, input: { method: string; baseCents?: number | null; waiveFee?: boolean; tipCents?: number; reason?: string | null; idempotencyKey: string; voucherKind?: string | null; couponCode?: string | null; payerParticipantId?: string | null }): Promise<any>;
+  getSessionPayerOptions(tableSessionId: string): Promise<{ participantId: string; name: string; hasAccount: boolean }[]>;
   /** Inicia a cobrança por aproximação. A resposta nunca significa pago: quem confirma é o fornecedor. */
   startTapCharge(tableSessionId: string, input: { baseCents?: number | null; waiveFee?: boolean; reason?: string | null; couponCode?: string | null; idempotencyKey: string }): Promise<{ paymentId: string; amountCents: number; sdkPayload: Record<string, unknown> }>;
   setAcceptedVouchers(restaurantId: string, kinds: string[]): Promise<any>;
@@ -2559,9 +2560,15 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
       p_table_session_id: tableSessionId, p_payment_method: input.method, p_idempotency_key: input.idempotencyKey,
       p_base_cents: input.baseCents ?? null, p_waive_fee: input.waiveFee === true, p_tip_cents: input.tipCents ?? 0, p_reason: input.reason ?? null,
       p_voucher_kind: input.voucherKind ?? null, p_coupon_code: input.couponCode ?? null,
+      p_payer_participant_id: input.payerParticipantId ?? null,
     });
     if (error) throw error;
     return data;
+  },
+
+  async getSessionPayerOptions(tableSessionId) {
+    const data = await rpcData<unknown>('restaurant_session_payer_options', { p_table_session_id: tableSessionId });
+    return Array.isArray(data) ? (data as { participantId: string; name: string; hasAccount: boolean }[]) : [];
   },
 
   async startTapCharge(tableSessionId, input) {

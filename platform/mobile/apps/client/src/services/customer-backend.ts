@@ -490,6 +490,12 @@ export type DigitalReceipt = {
   familyTier: string | null;
   familyVisitCount: number | null;
   accessKey: string;
+  /** Número sequencial do comprovante (8 dígitos); nulo no comprovante montado no app. */
+  receiptNumber: string | null;
+  /** Onde foi pago: pelo app, no salão (garçom) ou no balcão (caixa). */
+  channel: 'app' | 'salon' | 'counter' | null;
+  refundedCents: number;
+  refundStatus: 'none' | 'partial' | 'refunded';
   createdAt: string;
   fiscal: ReceiptFiscal;
 };
@@ -721,6 +727,8 @@ export interface CustomerBackend {
     idempotencyKey?: string;
   }): Promise<TableCheckoutResult>;
   getReceipt(receiptId: string): Promise<DigitalReceipt>;
+  /** Comprovante do servidor para um pedido (Quick) ou para a mesa do pedido; nulo antes de o pagamento confirmar. */
+  getReceiptIdForOrder(orderId: string): Promise<string | null>;
   getOrderFiscal(orderId: string): Promise<ReceiptFiscal>;
   getLatestReviewableOrder(restaurantId: string): Promise<string | null>;
   updateReview(id: string, input: { rating: number; comment?: string }): Promise<void>;
@@ -2144,9 +2152,19 @@ export const customerBackend: CustomerBackend = {
       familyTier: optionalString(row.family_tier),
       familyVisitCount: row.family_visit_count == null ? null : numberValue(row.family_visit_count),
       accessKey: String(row.accessKey ?? ''),
+      receiptNumber: optionalString(row.receiptNumber),
+      channel: row.channel === 'salon' || row.channel === 'counter' || row.channel === 'app' ? row.channel : null,
+      refundedCents: numberValue(row.refundedCents),
+      refundStatus: row.refundStatus === 'refunded' || row.refundStatus === 'partial' ? row.refundStatus : 'none',
       createdAt: String(row.created_at),
       fiscal: parseReceiptFiscal(row.fiscal),
     };
+  },
+
+  async getReceiptIdForOrder(orderId) {
+    const { data, error } = await (getSupabaseClient() as any).rpc('customer_receipt_for_order', { p_order_id: orderId });
+    if (error) throw error;
+    return typeof data === 'string' && data ? data : null;
   },
 
   async getOrderFiscal(orderId) {

@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 import customerBackend, { type DigitalReceipt, type PaymentMethodType } from '../../services/customer-backend';
-import { rootNavigate, StateView } from './shared';
+import { moneyCents, rootNavigate, StateView } from './shared';
 import { quickReceiptFromOrder } from './quick-receipt';
 import { fiscalIsSettling, fiscalNotice } from './receipt-fiscal';
 
@@ -77,6 +77,8 @@ function receiptHtml(receipt: DigitalReceipt): string {
   `;
 }
 
+const RECEIPT_CHANNEL_LABELS = { app: 'Pago pelo app', salon: 'Pago no salão', counter: 'Pago no balcão' } as const;
+
 export default function DigitalReceiptScreen({ route, navigation }: any) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -89,6 +91,9 @@ export default function DigitalReceiptScreen({ route, navigation }: any) {
     queryKey: ['receipt', receiptId ?? orderId],
     queryFn: async () => {
       if (receiptId) return customerBackend.getReceipt(receiptId);
+      // O comprovante é sempre o do servidor (QA COMPROVANTES); o montado no app só cobre o intervalo antes de o pagamento confirmar.
+      const serverReceiptId = await customerBackend.getReceiptIdForOrder(orderId!);
+      if (serverReceiptId) return customerBackend.getReceipt(serverReceiptId);
       const [order, fiscal] = await Promise.all([customerBackend.getOrder(orderId!), customerBackend.getOrderFiscal(orderId!)]);
       return quickReceiptFromOrder(order, fiscal);
     },
@@ -249,11 +254,26 @@ export default function DigitalReceiptScreen({ route, navigation }: any) {
               <Text style={styles.totalValue}>{money(receipt.total + receipt.tip)}</Text>
             </View>
 
+            {receipt.refundStatus !== 'none' && (
+              <View style={styles.infoRow} testID="receipt-refund">
+                <Text style={[styles.infoLabel, { color: colors.error ?? colors.primary }]}>
+                  {receipt.refundStatus === 'refunded' ? 'Estornado' : 'Estorno parcial'}
+                </Text>
+                <Text style={[styles.infoValue, { color: colors.error ?? colors.primary }]}>-{moneyCents(receipt.refundedCents)}</Text>
+              </View>
+            )}
+
             <View style={styles.infoBox}>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Pagamento</Text>
                 <Text style={styles.infoValue}>{receipt.paymentMethod ? (PAYMENT_METHOD_LABELS[receipt.paymentMethod] ?? receipt.paymentMethod) : 'Confirmado'}</Text>
               </View>
+              {receipt.channel && (
+                <View style={styles.infoRow}>
+                  <Text style={styles.infoLabel}>Onde</Text>
+                  <Text style={styles.infoValue}>{RECEIPT_CHANNEL_LABELS[receipt.channel]}</Text>
+                </View>
+              )}
               {receipt.cashback > 0 && (
                 <View style={styles.infoRow}>
                   <Text style={styles.infoLabel}>Cashback ganho</Text>
@@ -282,7 +302,8 @@ export default function DigitalReceiptScreen({ route, navigation }: any) {
             <Text style={styles.accessKeyText} selectable>
               {fiscal?.status === 'authorized' && fiscal.accessKey
                 ? fiscal.accessKey
-                : receipt.simulated ? 'Recibo de simulação · Nenhum valor foi cobrado.' : `Comprovante ${receipt.accessKey}`}
+                : receipt.simulated ? 'Recibo de simulação · Nenhum valor foi cobrado.'
+                  : receipt.receiptNumber ? `Comprovante nº ${receipt.receiptNumber}` : `Comprovante ${receipt.accessKey}`}
             </Text>
             {fiscal?.status === 'authorized' && fiscal.danfeUrl && (
               <TouchableOpacity style={styles.fiscalLink} onPress={() => void WebBrowser.openBrowserAsync(fiscal.danfeUrl!)} accessibilityRole="link">

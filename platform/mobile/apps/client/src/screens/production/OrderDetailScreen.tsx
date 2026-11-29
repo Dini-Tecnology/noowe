@@ -525,6 +525,13 @@ export default function OrderDetailScreen({ route, navigation }: any) {
               </TouchableOpacity>
             )}
 
+            {/* QA COMPROVANTES: todo pedido pago tem o comprovante a um toque, no Quick e na mesa. */}
+            {(order.paymentStatus === 'confirmed' || order.paymentStatus === 'refunded' || (!!order.tableSessionId && !isActiveVisit)) && (
+              <TouchableOpacity onPress={() => navigation.navigate('DigitalReceipt', { orderId: order.id })} accessibilityRole="button" testID="order-receipt-link">
+                <Text style={{ color: colors.primary, fontWeight: '700', textAlign: 'center', paddingVertical: 10 }}>Ver comprovante</Text>
+              </TouchableOpacity>
+            )}
+
             {quick && (statusEvents.data?.length ?? 0) > 0 && (
               <View>
                 <Text style={styles.sectionTitle}>HISTÓRICO DO PEDIDO</Text>
