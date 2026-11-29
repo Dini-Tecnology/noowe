@@ -220,3 +220,9 @@ describe('histórico de status do pedido', () => {
     expect(describeQuickEvent({ field: 'fulfillment_status', toValue: 'accepted', reason: null })).toBe('Pedido aceito');
   });
 });
+
+test('F3-6: a grade da retirada agendada vem do restaurante', () => {
+  const { pickupSlotOptions } = jest.requireActual('../screens/production/quick-service-ui');
+  const slots: string[] = pickupSlotOptions(new Date('2026-10-01T12:07:30Z'), { stepMin: 30, leadMin: 0, count: 2 });
+  expect(slots).toEqual(['2026-10-01T12:30:00.000Z', '2026-10-01T13:00:00.000Z']);
+});

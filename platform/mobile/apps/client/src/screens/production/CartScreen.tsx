@@ -88,7 +88,9 @@ export default function CartScreen({ navigation, route }: any) {
   const callName = callNameDraft ?? defaultCallName;
   const [consumptionMode, setConsumptionMode] = useState<ConsumptionMode>('takeaway');
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
-  const pickupSlots = useMemo(() => pickupSlotOptions(), []);
+  const pickupSlots = useMemo(() => pickupSlotOptions(new Date(), {
+    stepMin: policies?.pickupSlotStepMin, leadMin: policies?.pickupSlotLeadMin, count: policies?.pickupSlotCount,
+  }), [policies?.pickupSlotStepMin, policies?.pickupSlotLeadMin, policies?.pickupSlotCount]);
   const scheduled = orderAhead && capabilities?.pickupSlots === true && cart.pickupIntent === 'scheduled';
   const comboDiscount = useMemo(() => cartComboDiscount(cart.items), [cart.items]);
   const quickIncomplete = orderAhead && (!callName.trim() || (scheduled && !selectedSlot));
