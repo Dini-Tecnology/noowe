@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Text } from 'react-native-paper';
+import { useNavigation } from '@react-navigation/native';
 import { Info } from 'lucide-react-native';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { itemStatusLabel } from '@okinawa/shared/utils/status-label';
@@ -24,6 +25,7 @@ const FILTER_TABS: { key: KdsFilter; label: string }[] = [
 
 export default function KitchenDisplayScreen() {
   const colors = useColors();
+  const navigation = useNavigation();
   const [activeTab, setActiveTab] = useState<KdsFilter>('preparing');
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [detailOrder, setDetailOrder] = useState<KdsOrder | null>(null);
@@ -59,7 +61,12 @@ export default function KitchenDisplayScreen() {
   const pendingOrder = pendingAction ? orders.find((o) => o.id === pendingAction) : null;
 
   return (
-    <V2Shell title="KDS Cozinha" subtitle="Kitchen Display System" showBack onRefresh={refresh}>
+    <V2Shell title="KDS Cozinha" subtitle="Kitchen Display System" showBack onRefresh={refresh}
+      headerRight={(
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir expedição" onPress={() => navigation.navigate('Expedition' as never)}>
+          <Text style={{ fontWeight: '700', color: colors.primary }}>Expedição</Text>
+        </TouchableOpacity>
+      )}>
       <View style={styles.stats}>
         {FILTER_TABS.map((tab) => {
           const tone = tab.key === 'queue' ? 'warning' : tab.key === 'preparing' ? 'info' : 'success';

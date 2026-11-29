@@ -67,6 +67,7 @@ import KitchenDisplayScreen from '../screens/v2/KitchenDisplayScreen';
 import TablesScreen from '../screens/v2/TablesScreen';
 import SettingsScreen from '../screens/v2/SettingsScreen';
 import BarKDSScreen from '../screens/v2/BarKDSScreen';
+import ExpeditionScreen from '../screens/v2/ExpeditionScreen';
 import MenuScreen from '../screens/v2/MenuScreen';
 import ReservationsScreen from '../screens/v2/ReservationsScreen';
 import StaffScreen from '../screens/v2/StaffScreen';
@@ -244,6 +245,7 @@ const GuardedFiscalSetup = withRoleGuard(FiscalSetupScreen, ['owner', 'manager']
 const GuardedFiscalDocuments = withRoleGuard(FiscalDocumentsScreen, ['owner', 'manager']);
 const GuardedWaiter = withRoleGuard(WaiterScreen, ['owner', 'manager', 'waiter', 'maitre']);
 const GuardedBarKDS = withRoleGuard(BarKDSScreen, ['owner', 'manager', 'barman', 'chef']);
+const GuardedExpedition = withRoleGuard(ExpeditionScreen, ['owner', 'manager', 'chef', 'waiter', 'maitre']);
 // Configuração do Quick muda regras de dinheiro (tolerância, estorno): só dono e gerente.
 const GuardedQuickService = withRoleGuard(QuickServiceScreen, ['owner', 'manager']);
 // Painel de pedidos: quem atende o balcão. O servidor decide quem cancela depois do preparo.
@@ -542,6 +544,7 @@ function MainStack() {
       <Stack.Screen name="Waiter" component={JourneyWaiter} options={scaleFadeScreenOptions} />
       <Stack.Screen name="Maitre" component={JourneyMaitre} options={scaleFadeScreenOptions} />
       <Stack.Screen name="BarKDS" component={GuardedBarKDS} options={scaleFadeScreenOptions} />
+      <Stack.Screen name="Expedition" component={GuardedExpedition} options={scaleFadeScreenOptions} />
       <Stack.Screen name="QRGenerator" component={GuardedQRGenerator} options={scaleFadeScreenOptions} />
       <Stack.Screen name="QRBatch" component={GuardedQRBatch} options={scaleFadeScreenOptions} />
       <Stack.Screen name="OrderPayment" component={OrderPaymentScreen} options={scaleFadeScreenOptions} />

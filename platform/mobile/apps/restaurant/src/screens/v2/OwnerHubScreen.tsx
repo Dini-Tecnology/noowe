@@ -511,6 +511,7 @@ export function DashboardTab({ onNavigate, colors }: { onNavigate: (s: string) =
   const secondaryActions: { title: string; screen: string; icon: IconComponent }[] = [
     { title: 'Relatórios', screen: 'Reports', icon: BarChart },
     { title: 'Bar KDS', screen: 'BarKDS', icon: Wine },
+    { title: 'Expedição', screen: 'Expedition', icon: ChefHat },
     { title: 'Clientes', screen: 'Customers', icon: Contact },
     { title: 'Fidelidade', screen: 'Loyalty', icon: Award },
     { title: 'Escalas', screen: 'Shifts', icon: CalendarClock },

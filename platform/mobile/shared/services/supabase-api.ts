@@ -322,6 +322,16 @@ export interface StaffInviteSent {
   expiresAt: string;
 }
 
+export interface ExpeditionOrder {
+  orderId: string;
+  label: string;
+  createdAt: string;
+  allergy: string | null;
+  ready: boolean;
+  heldCourses: string[];
+  items: { name: string; quantity: number; status: string; course: string | null }[];
+}
+
 export interface StaffTask {
   id: string;
   kind: string;
@@ -545,6 +555,10 @@ export interface SupabaseApiAdapter {
   /** Motivo obrigatório e audit_log no servidor. */
   retryFiscalDocument(documentId: string, reason: string): Promise<any>;
   fireCourse(orderId: string, course: string): Promise<any>;
+  /** N3-5 / O7-3: pedidos prontos para sair e cursos segurados para disparar. */
+  getExpedition(restaurantId: string): Promise<ExpeditionOrder[]>;
+  /** Libera o pedido inteiro; com alergia, quem libera confirma que conferiu (C1-2). */
+  releaseOrder(orderId: string, allergyConfirmed?: boolean): Promise<any>;
   getCookStations(restaurantId?: string): Promise<any>;
   createCookStation(restaurantId: string, data: Record<string, unknown>): Promise<any>;
   updateCookStation(stationId: string, data: Record<string, unknown>): Promise<any>;
@@ -1424,6 +1438,15 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
     });
     if (error) throw error;
     return data;
+  },
+
+  async getExpedition(restaurantId: string) {
+    const data = await rpcData<unknown>('restaurant_get_expedition', { p_restaurant_id: restaurantId });
+    return Array.isArray(data) ? (data as ExpeditionOrder[]) : [];
+  },
+
+  async releaseOrder(orderId: string, allergyConfirmed = false) {
+    return rpcData('restaurant_release_order', { p_order_id: orderId, p_allergy_confirmed: allergyConfirmed });
   },
 
   async fireCourse(orderId: string, course: string) {
