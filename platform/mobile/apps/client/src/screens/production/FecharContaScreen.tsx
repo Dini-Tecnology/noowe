@@ -47,7 +47,6 @@ export default function FecharContaScreen({ route, navigation }: any) {
     enabled: !!tableSessionId && !!bill.data?.items.length,
     retry: false,
   });
-  const myShare = plan.data?.shares.find((share) => share.participantId === me?.dinerId);
   const { shares } = useBillShares(tableSessionId);
   const summary = useQuery({
     queryKey: ['bill-summary', tableSessionId, bill.dataUpdatedAt, shares.dataUpdatedAt],
@@ -56,6 +55,8 @@ export default function FecharContaScreen({ route, navigation }: any) {
     placeholderData: (previous) => previous,
   });
   const balanceCents = summary.data?.balanceCents ?? plan.data?.balanceCents;
+  // O saldo do resumo manda: conta quitada (ex.: paga no salão) não deixa "Você paga" de uma prévia antiga.
+  const myShare = balanceCents === 0 ? undefined : plan.data?.shares.find((share) => share.participantId === me?.dinerId);
   // Enquanto a parte de cada um não chega, nada de "R$ 0,00" nem de "Encerrar visita" (QA PADRONIZAÇÃO 08).
   const hasItems = !!bill.data?.items.length;
   // Sem "minha parte" mas com o saldo conhecido, segue o fluxo normal (escolher como pagar); só sem nada é erro.

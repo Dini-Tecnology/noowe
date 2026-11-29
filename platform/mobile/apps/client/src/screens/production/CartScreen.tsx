@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -246,6 +246,16 @@ export default function CartScreen({ navigation, route }: any) {
   // Fine e Casual: a mesma comanda. O que muda (divisão, convite, chamar garçom) vem das capabilities.
   if (seatedHere && capabilities?.tableSession) {
     return <TableComandaScreen navigation={navigation} route={route} />;
+  }
+  // Sentado à mesa e capabilities ainda carregando: não piscar o carrinho vazio.
+  if (seatedHere && !capabilities) {
+    return (
+      <ScreenContainer edges={['top', 'bottom']}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} testID="comanda-loading">
+          <ActivityIndicator color={colors.primary} />
+        </View>
+      </ScreenContainer>
+    );
   }
 
   return (

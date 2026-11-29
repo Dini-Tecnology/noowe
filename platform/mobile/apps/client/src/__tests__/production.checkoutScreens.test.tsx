@@ -74,6 +74,7 @@ test('closing a bill creates the share on the server and goes to the real paymen
   mockPreview.mockResolvedValue(myPlan);
   mockCommit.mockResolvedValue(['sh1']);
   mockShares.mockReturnValue([]);
+  mockSummary.mockResolvedValue({ balanceCents: 2200, paidCents: 0, feeOrTipMode: 'service_fee', leftWithoutPaying: [] });
   const nav = navigation();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   const view = render(<QueryClientProvider client={client}><FecharContaScreen navigation={nav} route={{}} /></QueryClientProvider>);
@@ -156,5 +157,17 @@ test('Fechar Conta não mostra R$ 0,00 nem "Encerrar visita" enquanto a parte ca
   await waitFor(() => expect(view.getByText('Carregando sua parte…')).toBeTruthy());
   expect(view.queryByText('Encerrar visita sem saldo pendente')).toBeNull();
   expect(view.queryByText('R$ 0,00')).toBeNull();
+  client.clear();
+});
+
+test('conta quitada no salão: a prévia antiga não mostra "Você paga" nem "Pagar" (validação 29/11)', async () => {
+  mockBill.mockResolvedValue(soloBill);
+  mockPreview.mockResolvedValue(myPlan);
+  mockShares.mockReturnValue([]);
+  mockSummary.mockResolvedValue({ balanceCents: 0, paidCents: 2200, feeOrTipMode: 'service_fee', leftWithoutPaying: [] });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  const view = render(<QueryClientProvider client={client}><FecharContaScreen navigation={navigation()} route={{}} /></QueryClientProvider>);
+  await waitFor(() => expect(view.getByText('Encerrar visita sem saldo pendente')).toBeTruthy());
+  expect(view.queryByText('Pagar e concluir minha conta')).toBeNull();
   client.clear();
 });
