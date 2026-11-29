@@ -7,6 +7,7 @@ import { supabaseApiAdapter } from '@okinawa/shared/services/supabase-api';
 import { userErrorMessage } from '@okinawa/shared/utils/user-error-message';
 import { useRestaurantRole } from '../../../contexts/RestaurantRoleContext';
 import { V2ConfirmDialog } from './V2ConfirmDialog';
+import { StaffOrderSheet } from './StaffOrderSheet';
 
 /** Decisão 11: Garçom ou Gerente pede cortesia; Gerente ou Dono aprova. */
 export function canRequestCourtesy(roles: readonly string[]): boolean {
@@ -77,6 +78,8 @@ export function TableComandaDialog({
   const [subtotal, setSubtotal] = useState(0);
   // Nulo: o servidor não entrega o total pago a este perfil.
   const [paidCents, setPaidCents] = useState<number | null>(null);
+  const [ordering, setOrdering] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!visible || !tableId) return;
@@ -109,7 +112,7 @@ export function TableComandaDialog({
       }).catch(() => undefined);
     }, 15000);
     return () => { cancelled = true; clearInterval(timer); };
-  }, [visible, tableId]);
+  }, [visible, tableId, reloadKey]);
 
   const submitCourtesy = async () => {
     const item = courtesyItem;
@@ -161,6 +164,10 @@ export function TableComandaDialog({
                 {diners.length} pessoa{diners.length === 1 ? '' : 's'} · {formatCurrency(subtotal)}{paidCents === null ? '' : ` · pago ${formatCurrency(paidCents / 100)}`}
               </Text>
             </View>
+            <TouchableOpacity onPress={() => setOrdering(true)} accessibilityRole="button" accessibilityLabel="Lançar pedido" hitSlop={8}
+              testID="comanda-staff-order" style={{ marginRight: 12 }}>
+              <Text style={{ color: colors.primary, fontWeight: '800' }}>Lançar pedido</Text>
+            </TouchableOpacity>
             <TouchableOpacity onPress={onClose} accessibilityLabel="Fechar" hitSlop={8}>
               <X size={22} color={colors.foregroundSecondary} />
             </TouchableOpacity>
@@ -235,6 +242,8 @@ export function TableComandaDialog({
         onCancel={() => { setCourtesyItem(null); setCourtesyReason(''); }}
         onConfirm={() => void submitCourtesy()}
       />
+      <StaffOrderSheet visible={ordering} restaurantId={restaurantId ?? null} tableId={tableId} tableLabel={tableLabel}
+        onClose={() => setOrdering(false)} onSent={() => setReloadKey((n) => n + 1)} />
     </Modal>
   );
 }

@@ -555,6 +555,8 @@ export interface SupabaseApiAdapter {
   /** Motivo obrigatório e audit_log no servidor. */
   retryFiscalDocument(documentId: string, reason: string): Promise<any>;
   fireCourse(orderId: string, course: string): Promise<any>;
+  /** S1-4: o garçom lança o pedido da mesa; preço e titular vêm do servidor. */
+  placeTableOrder(tableId: string, items: { menu_item_id: string; quantity: number }[], idempotencyKey: string): Promise<any>;
   /** N3-5 / O7-3: pedidos prontos para sair e cursos segurados para disparar. */
   getExpedition(restaurantId: string): Promise<ExpeditionOrder[]>;
   /** Libera o pedido inteiro; com alergia, quem libera confirma que conferiu (C1-2). */
@@ -1447,6 +1449,10 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
 
   async releaseOrder(orderId: string, allergyConfirmed = false) {
     return rpcData('restaurant_release_order', { p_order_id: orderId, p_allergy_confirmed: allergyConfirmed });
+  },
+
+  async placeTableOrder(tableId, items, idempotencyKey) {
+    return rpcData('restaurant_place_table_order', { p_table_id: tableId, p_items: items, p_idempotency_key: idempotencyKey });
   },
 
   async fireCourse(orderId: string, course: string) {
