@@ -736,6 +736,7 @@ export interface SupabaseApiAdapter {
   choosePlan(restaurantId: string, planCode: string, cycle: BillingCycle): Promise<PlanSummary>;
   changePlan(restaurantId: string, planCode: string, cycle?: BillingCycle | null): Promise<PlanSummary>;
   cancelSubscription(restaurantId: string, reason: string): Promise<PlanSummary>;
+  undoCancelSubscription(restaurantId: string): Promise<PlanSummary>;
   listInvoices(restaurantId: string): Promise<PlanInvoice[]>;
   getCredits(restaurantId: string): Promise<CreditsView>;
   getPlanLocks(restaurantId: string): Promise<string[]>;
@@ -2620,6 +2621,10 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
   },
   async cancelSubscription(restaurantId: string, reason: string) {
     return rpcData<PlanSummary>('restaurant_cancel_subscription', { p_restaurant_id: restaurantId, p_reason: reason });
+  },
+
+  async undoCancelSubscription(restaurantId: string) {
+    return rpcData<PlanSummary>('restaurant_undo_cancel_subscription', { p_restaurant_id: restaurantId });
   },
   async listInvoices(restaurantId: string) {
     return rpcData<PlanInvoice[]>('restaurant_list_invoices', { p_restaurant_id: restaurantId });
