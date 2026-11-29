@@ -22,6 +22,11 @@ import { money, StateView, useQueryRefreshControl, tableLabel, translateOrderErr
 const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=80';
 
+const etaText = (call: unknown) => {
+  const eta = (call as { etaMin?: number } | null)?.etaMin;
+  return typeof eta === 'number' && eta > 0 ? ` e deve vir em até ${eta} min` : '';
+};
+
 const AVATAR_TONES = ['#EA580C', '#DB2777', '#2563EB', '#9333EA', '#0D9488', '#CA8A04'];
 
 type PersonGroup = {
@@ -94,7 +99,8 @@ export default function TableComandaScreen({ navigation }: any) {
         tableId: session!.tableId,
         type: 'waiter',
       }),
-    onSuccess: () => Alert.alert('Chamado enviado', 'Um garçom foi avisado.'),
+    // S1-2: confirmação com a previsão do restaurante.
+    onSuccess: (call) => Alert.alert('Chamado enviado', `Um garçom foi avisado${etaText(call)}.`),
     onError: (error: Error) => Alert.alert('Não foi possível chamar', error.message),
   });
 

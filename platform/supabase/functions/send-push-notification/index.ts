@@ -47,7 +47,13 @@ async function getFcmAccessToken() {
   return { accessToken: result.access_token, projectId: Deno.env.get("FIREBASE_PROJECT_ID") ?? credentials.project_id };
 }
 
+// S1-3: o chamado do cliente é discreto por padrão: a equipe recebe vibrando, sem som.
+export function isDiscreet(payload: Payload): boolean {
+  return payload.data?.taskKind === "call.created" || payload.data?.discreet === true;
+}
+
 async function sendFcm(device: Device, payload: Payload, auth: { accessToken: string; projectId: string }) {
+  const sound = isDiscreet(payload) ? undefined : "default";
   const response = await fetch(`https://fcm.googleapis.com/v1/projects/${auth.projectId}/messages:send`, {
     method: "POST",
     headers: { Authorization: `Bearer ${auth.accessToken}`, "Content-Type": "application/json" },
@@ -55,8 +61,8 @@ async function sendFcm(device: Device, payload: Payload, auth: { accessToken: st
       token: device.token,
       notification: { title: payload.title, body: payload.body },
       data: stringData({ ...payload.data, type: payload.type ?? "system", relatedId: payload.related_id, relatedType: payload.related_type }),
-      android: { priority: "high", notification: { channel_id: "noowe-default", sound: "default", color: "#FF4B22" } },
-      apns: { payload: { aps: { sound: "default", badge: 1 } } },
+      android: { priority: "high", notification: { channel_id: "noowe-default", ...(sound ? { sound } : {}), color: "#FF4B22" } },
+      apns: { payload: { aps: { ...(sound ? { sound } : {}), badge: 1 } } },
     } }),
   });
   const result = await response.json().catch(() => ({}));
@@ -66,7 +72,7 @@ async function sendFcm(device: Device, payload: Payload, auth: { accessToken: st
 async function sendExpo(devices: Device[], payload: Payload) {
   if (!devices.length) return [];
   const messages = devices.map((device) => ({
-    to: device.token, sound: "default", title: payload.title, body: payload.body,
+    to: device.token, sound: isDiscreet(payload) ? null : "default", title: payload.title, body: payload.body,
     // Os botões da notificação (Concluir, Assumir, Aprovar, Recusar) são registrados no app por categoria.
     ...(typeof payload.data?.category === "string" ? { categoryId: payload.data.category } : {}),
     data: { ...payload.data, type: payload.type ?? "system", relatedId: payload.related_id, relatedType: payload.related_type },

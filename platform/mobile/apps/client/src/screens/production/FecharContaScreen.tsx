@@ -93,9 +93,10 @@ export default function FecharContaScreen({ route, navigation }: any) {
         type: 'bill',
         message: `Fechar conta — total da mesa ${money(bill.data?.subtotal ?? 0)}`,
       }),
-    onSuccess: () => {
+    onSuccess: (call) => {
       billCooldown.start();
-      Alert.alert('Chamado enviado', 'A equipe foi avisada e vai preparar o fechamento da sua conta.');
+      const eta = (call as { etaMin?: number } | null)?.etaMin;
+      Alert.alert('Chamado enviado', `A equipe foi avisada e vai preparar o fechamento da sua conta${typeof eta === 'number' && eta > 0 ? `. Previsão: até ${eta} min` : ''}.`);
     },
     onError: (error: Error) => Alert.alert('Não foi possível chamar a equipe', error.message),
   });
