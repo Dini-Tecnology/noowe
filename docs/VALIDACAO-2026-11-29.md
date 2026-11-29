@@ -90,6 +90,11 @@ foi feito na BRNDev Restaurant, que ficou com o Profissional em trial até 29/12
    passou a devolver os mesmos campos (pgTAP 122, Jest).
 10. O pedido lançado pela equipe ficava sem `subtotal_cents`/`total_cents` (só os campos antigos em reais). Agora
     leva o total dos itens, como o pedido de mesa feito pelo cliente (pgTAP 124).
+11. O `supabase db lint` do CI achou duas funções que quebravam ao rodar. O check-in de quem foi chamado na fila
+    dava erro ao copiar as alergias (jsonb), e a nota sem forma de pagamento dava erro em vez de apontar o bloqueio
+    `payments` (este já existia antes). Corrigido nas duas funções (pgTAP 126).
+12. O pgTAP 118 dependia de uma conta de pagamento ativa que só existe no banco de dev; no CI falhava. Agora o teste
+    cria a própria conta.
 
 ## Observações sem correção (decisão de produto)
 
