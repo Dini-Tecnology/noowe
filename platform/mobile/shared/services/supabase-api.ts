@@ -322,6 +322,16 @@ export interface StaffInviteSent {
   expiresAt: string;
 }
 
+export interface ExpeditionOrder {
+  orderId: string;
+  label: string;
+  createdAt: string;
+  allergy: string | null;
+  ready: boolean;
+  heldCourses: string[];
+  items: { name: string; quantity: number; status: string; course: string | null }[];
+}
+
 export interface StaffTask {
   id: string;
   kind: string;
@@ -331,6 +341,7 @@ export interface StaffTask {
   priority: number;
   audienceRoles: string[];
   primaryRoles: string[];
+  createdAt?: string | null;
 }
 
 export interface RestaurantApproval {
@@ -544,6 +555,14 @@ export interface SupabaseApiAdapter {
   /** Motivo obrigatório e audit_log no servidor. */
   retryFiscalDocument(documentId: string, reason: string): Promise<any>;
   fireCourse(orderId: string, course: string): Promise<any>;
+  /** P2-4: trilha de auditoria dos últimos dias (Dono e Gerente). */
+  listAuditLogs(restaurantId: string, days?: number): Promise<{ id: string; action: string; entityType: string | null; reason: string | null; at: string; who: string }[]>;
+  /** S1-4: o garçom lança o pedido da mesa; preço e titular vêm do servidor. */
+  placeTableOrder(tableId: string, items: { menu_item_id: string; quantity: number }[], idempotencyKey: string): Promise<any>;
+  /** N3-5 / O7-3: pedidos prontos para sair e cursos segurados para disparar. */
+  getExpedition(restaurantId: string): Promise<ExpeditionOrder[]>;
+  /** Libera o pedido inteiro; com alergia, quem libera confirma que conferiu (C1-2). */
+  releaseOrder(orderId: string, allergyConfirmed?: boolean): Promise<any>;
   getCookStations(restaurantId?: string): Promise<any>;
   createCookStation(restaurantId: string, data: Record<string, unknown>): Promise<any>;
   updateCookStation(stationId: string, data: Record<string, unknown>): Promise<any>;
@@ -664,7 +683,8 @@ export interface SupabaseApiAdapter {
   claimMyStaffInvites(): Promise<number>;
   setReceptionist(restaurantId: string, userId: string, enabled: boolean): Promise<any>;
   setStaffRoles(restaurantId: string, userId: string, roles: string[], primaryRole: string): Promise<any>;
-  deactivateStaff(roleId: string): Promise<any>;
+  deactivateStaff(roleId: string, reason?: string | null): Promise<any>;
+  getMyDeactivation(): Promise<{ restaurantName: string; reason: string | null; at: string } | null>;
   reactivateStaff(roleId: string): Promise<any>;
   updateStaffRole(roleId: string, role: string): Promise<any>;
   removeStaffRole(roleId: string): Promise<any>;
@@ -718,7 +738,8 @@ export interface SupabaseApiAdapter {
   /** Saldo e valores prontos para cobrar uma comanda aberta. `baseCents` nulo é o saldo todo. */
   getSessionBill(tableSessionId: string, baseCents?: number | null, couponCode?: string | null): Promise<SessionBill>;
   /** Pagamento presencial: abate do mesmo saldo da comanda (ADR-032). */
-  recordBillPayment(tableSessionId: string, input: { method: string; baseCents?: number | null; waiveFee?: boolean; tipCents?: number; reason?: string | null; idempotencyKey: string; voucherKind?: string | null; couponCode?: string | null }): Promise<any>;
+  recordBillPayment(tableSessionId: string, input: { method: string; baseCents?: number | null; waiveFee?: boolean; tipCents?: number; reason?: string | null; idempotencyKey: string; voucherKind?: string | null; couponCode?: string | null; payerParticipantId?: string | null }): Promise<any>;
+  getSessionPayerOptions(tableSessionId: string): Promise<{ participantId: string; name: string; hasAccount: boolean }[]>;
   /** Inicia a cobrança por aproximação. A resposta nunca significa pago: quem confirma é o fornecedor. */
   startTapCharge(tableSessionId: string, input: { baseCents?: number | null; waiveFee?: boolean; reason?: string | null; couponCode?: string | null; idempotencyKey: string }): Promise<{ paymentId: string; amountCents: number; sdkPayload: Record<string, unknown> }>;
   setAcceptedVouchers(restaurantId: string, kinds: string[]): Promise<any>;
@@ -736,6 +757,7 @@ export interface SupabaseApiAdapter {
   choosePlan(restaurantId: string, planCode: string, cycle: BillingCycle): Promise<PlanSummary>;
   changePlan(restaurantId: string, planCode: string, cycle?: BillingCycle | null): Promise<PlanSummary>;
   cancelSubscription(restaurantId: string, reason: string): Promise<PlanSummary>;
+  undoCancelSubscription(restaurantId: string): Promise<PlanSummary>;
   listInvoices(restaurantId: string): Promise<PlanInvoice[]>;
   getCredits(restaurantId: string): Promise<CreditsView>;
   getPlanLocks(restaurantId: string): Promise<string[]>;
@@ -793,7 +815,6 @@ export interface SupabaseApiAdapter {
   getRestaurantDetail(id: string): Promise<any>;
   getPublicMenu(restaurantId: string): Promise<{ categories: any[]; items: any[] }>;
   // ── Customer table session / waitlist / service calls (RPCs from client_production_backend) ──
-  openTableSessionByQR(qrData: string): Promise<{ restaurantId: string; tableId: string; tableSessionId: string; tableNumber: string }>;
   joinWaitlist(restaurantId: string, partySize: number, preference?: string, hasKids?: boolean): Promise<any>;
   updateWaitlist(entryId: string, action: 'cancel' | 'arrive'): Promise<any>;
   callWaiterForTable(restaurantId: string, tableId: string, message?: string): Promise<any>;
@@ -1421,6 +1442,24 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
     });
     if (error) throw error;
     return data;
+  },
+
+  async getExpedition(restaurantId: string) {
+    const data = await rpcData<unknown>('restaurant_get_expedition', { p_restaurant_id: restaurantId });
+    return Array.isArray(data) ? (data as ExpeditionOrder[]) : [];
+  },
+
+  async releaseOrder(orderId: string, allergyConfirmed = false) {
+    return rpcData('restaurant_release_order', { p_order_id: orderId, p_allergy_confirmed: allergyConfirmed });
+  },
+
+  async placeTableOrder(tableId, items, idempotencyKey) {
+    return rpcData('restaurant_place_table_order', { p_table_id: tableId, p_items: items, p_idempotency_key: idempotencyKey });
+  },
+
+  async listAuditLogs(restaurantId, days = 90) {
+    const data = await rpcData<unknown>('restaurant_list_audit_logs', { p_restaurant_id: restaurantId, p_days: days, p_limit: 300 });
+    return Array.isArray(data) ? (data as any[]) : [];
   },
 
   async fireCourse(orderId: string, course: string) {
@@ -2212,12 +2251,18 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
     return data;
   },
 
-  async deactivateStaff(roleId: string) {
-    const { data, error } = await getSupabaseClient().rpc('restaurant_deactivate_staff', {
-      p_role_id: roleId,
+  async deactivateStaff(roleId: string, reason?: string | null) {
+    const { data, error } = await (getSupabaseClient() as any).rpc('restaurant_deactivate_staff', {
+      p_role_id: roleId, p_reason: reason ?? null,
     });
     if (error) throw error;
     return data;
+  },
+
+  async getMyDeactivation() {
+    const { data, error } = await (getSupabaseClient() as any).rpc('staff_my_deactivation');
+    if (error) throw error;
+    return data ? (data as { restaurantName: string; reason: string | null; at: string }) : null;
   },
 
   async reactivateStaff(roleId: string) {
@@ -2559,9 +2604,15 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
       p_table_session_id: tableSessionId, p_payment_method: input.method, p_idempotency_key: input.idempotencyKey,
       p_base_cents: input.baseCents ?? null, p_waive_fee: input.waiveFee === true, p_tip_cents: input.tipCents ?? 0, p_reason: input.reason ?? null,
       p_voucher_kind: input.voucherKind ?? null, p_coupon_code: input.couponCode ?? null,
+      p_payer_participant_id: input.payerParticipantId ?? null,
     });
     if (error) throw error;
     return data;
+  },
+
+  async getSessionPayerOptions(tableSessionId) {
+    const data = await rpcData<unknown>('restaurant_session_payer_options', { p_table_session_id: tableSessionId });
+    return Array.isArray(data) ? (data as { participantId: string; name: string; hasAccount: boolean }[]) : [];
   },
 
   async startTapCharge(tableSessionId, input) {
@@ -2621,6 +2672,10 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
   },
   async cancelSubscription(restaurantId: string, reason: string) {
     return rpcData<PlanSummary>('restaurant_cancel_subscription', { p_restaurant_id: restaurantId, p_reason: reason });
+  },
+
+  async undoCancelSubscription(restaurantId: string) {
+    return rpcData<PlanSummary>('restaurant_undo_cancel_subscription', { p_restaurant_id: restaurantId });
   },
   async listInvoices(restaurantId: string) {
     return rpcData<PlanInvoice[]>('restaurant_list_invoices', { p_restaurant_id: restaurantId });
@@ -2956,14 +3011,6 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
   },
 
   // ── Customer table session / waitlist / service calls ─────────────────────────
-  async openTableSessionByQR(qrData: string) {
-    const { data, error } = await getSupabaseClient().rpc('customer_open_table_session', {
-      p_qr_data: qrData,
-    });
-    if (error) throw error;
-    return data;
-  },
-
   async joinWaitlist(restaurantId: string, partySize: number, preference = 'qualquer', hasKids = false) {
     const { data, error } = await getSupabaseClient().rpc('customer_join_waitlist', {
       p_restaurant_id: restaurantId,

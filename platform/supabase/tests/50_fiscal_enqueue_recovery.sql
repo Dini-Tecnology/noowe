@@ -2,6 +2,11 @@
 -- nota duplicada e sem criar nota para o que nunca teria nota. A falha que persiste chega à gerência.
 begin;
 select plan(54);
+-- O restaurante de teste também é usado ao vivo no banco de dev: notas e avisos anteriores a este teste ficam de fora
+-- (uma nota parada de verdade segura o aviso pelo cooldown e é reenfileirada quando o teste configura o fiscal).
+delete from public.notifications where notification_type = 'fiscal_document_issue' and created_at < now()
+  and metadata->>'restaurant_id' = 'c1000000-0000-4000-8000-000000000002';
+delete from public.fiscal_documents where restaurant_id = 'c1000000-0000-4000-8000-000000000002' and created_at < now();
 
 create function pg_temp.act(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$;
@@ -97,7 +102,8 @@ create function pg_temp.posts_of(p_doc uuid) returns integer language sql as $$
     and convert_from(body, 'UTF8') like '%' || p_doc || '%' $$;
 create function pg_temp.notices() returns integer language sql as $$
   select count(*)::int from public.notifications
-  where user_id = 'c1000000-0000-4000-8000-000000000001' and notification_type = 'fiscal_document_issue' $$;
+  where user_id = 'c1000000-0000-4000-8000-000000000001' and notification_type = 'fiscal_document_issue'
+    and created_at >= now() $$; -- só os avisos desta transação: o banco de dev tem uso real do restaurante de teste
 
 do $$
 declare r uuid := 'c1000000-0000-4000-8000-000000000002';

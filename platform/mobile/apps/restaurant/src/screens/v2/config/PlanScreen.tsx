@@ -108,7 +108,7 @@ export default function PlanScreen() {
             {summary.isContract ? 'Por contrato' : `${formatCents(summary.priceCents ?? 0)} ${summary.cycle === 'annual' ? 'por ano' : 'por mês'}`}
           </Text>
           {summary.status === 'trial' && summary.trialEndsAt ? <Text style={muted}>Teste até {formatDate(summary.trialEndsAt)}, sem cartão.</Text> : null}
-          {summary.periodEnd ? <Text style={muted}>Próxima cobrança: {formatDate(summary.periodEnd)}</Text> : null}
+          {summary.periodEnd && !summary.cancelAt ? <Text style={muted}>Próxima cobrança: {formatDate(summary.periodEnd)}</Text> : null}
           {summary.nextPlanCode ? <Text style={muted}>Muda de plano no próximo ciclo.</Text> : null}
           {summary.cancelAt ? <Text style={{ color: colors.error ?? colors.primary, fontWeight: '700' }}>Cancelada: segue até {formatDate(summary.cancelAt)}.</Text> : null}
           {summary.promo ? (
@@ -266,7 +266,17 @@ export default function PlanScreen() {
                 accessibilityLabel="Motivo do cancelamento" style={[styles.input, { borderColor: colors.border, color: colors.foreground }]} />
               <Pressable accessibilityRole="button" disabled={busy} onPress={cancel}><Text style={{ color: colors.error ?? colors.primary, fontWeight: '700' }}>Cancelar assinatura</Text></Pressable>
             </View>
-          ) : null}
+          ) : (
+            // MX-10: enquanto o período vale, o Dono volta atrás sem escolher o plano de novo.
+            <View style={panel}>
+              <Text style={title}>Assinatura cancelada</Text>
+              <Text style={muted}>Mudou de ideia? O plano continua como está, sem nova escolha.</Text>
+              <Pressable accessibilityRole="button" disabled={busy} testID="plan-undo-cancel"
+                onPress={() => restaurantId && void act(() => supabaseApiAdapter.undoCancelSubscription(restaurantId), 'Cancelamento desfeito.')}>
+                <Text style={{ color: colors.primary, fontWeight: '700' }}>Desfazer cancelamento</Text>
+              </Pressable>
+            </View>
+          )}
         </>
       ) : null}
     </V2Shell>

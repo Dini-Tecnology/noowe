@@ -271,17 +271,20 @@ export function cartComboDiscount(items: { price: number; quantity: number; comb
 // Horários de retirada agendada (a capacidade por janela é do servidor)
 // ---------------------------------------------------------------------------
 
-const PICKUP_SLOT_STEP_MIN = 15;
-const PICKUP_SLOT_LEAD_MIN = 5;
-const PICKUP_SLOT_COUNT = 4;
+/** F3-6: a grade vem do restaurante (policies); estes valores só valem para servidor antigo, sem os campos. */
+const PICKUP_SLOT_DEFAULTS = { stepMin: 15, leadMin: 5, count: 4 } as const;
+export type PickupSlotGrid = { stepMin?: number | null; leadMin?: number | null; count?: number | null };
 
 /** Próximas janelas de retirada, alinhadas ao passo da grade. O servidor recusa janela cheia. */
-export function pickupSlotOptions(now: Date = new Date()): string[] {
+export function pickupSlotOptions(now: Date = new Date(), grid: PickupSlotGrid = {}): string[] {
+  const step = grid.stepMin ?? PICKUP_SLOT_DEFAULTS.stepMin;
+  const lead = grid.leadMin ?? PICKUP_SLOT_DEFAULTS.leadMin;
+  const count = grid.count ?? PICKUP_SLOT_DEFAULTS.count;
   const first = new Date(now);
   first.setSeconds(0, 0);
-  first.setMinutes(Math.ceil((first.getMinutes() + PICKUP_SLOT_LEAD_MIN) / PICKUP_SLOT_STEP_MIN) * PICKUP_SLOT_STEP_MIN);
-  return Array.from({ length: PICKUP_SLOT_COUNT }, (_, index) =>
-    new Date(first.getTime() + index * PICKUP_SLOT_STEP_MIN * 60_000).toISOString());
+  first.setMinutes(Math.ceil((first.getMinutes() + lead) / step) * step);
+  return Array.from({ length: count }, (_, index) =>
+    new Date(first.getTime() + index * step * 60_000).toISOString());
 }
 
 // ---------------------------------------------------------------------------

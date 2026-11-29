@@ -97,6 +97,8 @@ export default function StaffScreen() {
   const [saving, setSaving] = useState(false);
 
   const [deleting, setDeleting] = useState<DeleteState | null>(null);
+  // MX-26: o motivo vai para quem foi desativado (e fica no audit_log).
+  const [deactivateReason, setDeactivateReason] = useState('');
 
   const loadInvites = useCallback(async () => {
     if (!restaurantId) return;
@@ -201,8 +203,14 @@ export default function StaffScreen() {
         if (selectedRoles.includes('maitre')) {
           await supabaseApiAdapter.setReceptionist(restaurantId, editingMember.user_id, receptionist);
         }
-      } else if (inviteMode === 'link') {
-        if (foundUser) await supabaseApiAdapter.setStaffRoles(restaurantId, foundUser.id, selectedRoles, primaryRole);
+      } else if (inviteMode === 'link' && foundUser?.already_in_this_restaurant) {
+        await supabaseApiAdapter.setStaffRoles(restaurantId, foundUser.id, selectedRoles, primaryRole);
+      } else if (inviteMode === 'link' && foundUser) {
+        // MX-27: quem ainda não é da equipe recebe convite e só entra depois de aceitar.
+        const result = await supabaseApiAdapter.sendStaffInvite({ restaurantId, email: email.trim(), roles: selectedRoles, primaryRole });
+        setSent(result);
+        await loadInvites();
+        return;
       } else {
         const result = await supabaseApiAdapter.sendStaffInvite({
           restaurantId, email: email.trim() || undefined, roles: selectedRoles, primaryRole,
@@ -227,7 +235,7 @@ export default function StaffScreen() {
     if (!deleting) return;
     try {
       if (deleting.kind === 'deactivate') {
-        await supabaseApiAdapter.deactivateStaff(deleting.member.id);
+        await supabaseApiAdapter.deactivateStaff(deleting.member.id, deactivateReason.trim() || null);
       } else if (deleting.kind === 'reactivate') {
         await supabaseApiAdapter.reactivateStaff(deleting.member.id);
       } else {
@@ -350,7 +358,7 @@ export default function StaffScreen() {
                             <IconAction label="Editar função" onPress={() => openEdit(member)}>
                               <Pencil size={15} color={colors.foregroundSecondary} />
                             </IconAction>
-                            <IconAction label="Inativar" onPress={() => setDeleting({ kind: 'deactivate', member })}>
+                            <IconAction label="Inativar" onPress={() => { setDeactivateReason(''); setDeleting({ kind: 'deactivate', member }); }}>
                               <Ban size={15} color="#F59E0B" />
                             </IconAction>
                           </View>
@@ -663,6 +671,7 @@ export default function StaffScreen() {
           deleting?.kind === 'deactivate' ? 'Inativar' : deleting?.kind === 'reactivate' ? 'Reativar' : 'Excluir'
         }
         destructive={deleting?.kind !== 'reactivate'}
+        {...(deleting?.kind === 'deactivate' ? { reasonLabel: 'Motivo (a pessoa vai ver)', reason: deactivateReason, onReasonChange: setDeactivateReason } : {})}
         onCancel={() => setDeleting(null)}
         onConfirm={() => void confirmDeleteAction()}
       />

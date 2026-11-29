@@ -192,13 +192,26 @@ export const CALL_TEAM_REASONS = [
  * screen reachable from the fine_dining menu until a real recommendation
  * service exists.
  */
-const PAIRING_RULES: { keywords: string[]; suggestion: string }[] = [
-  { keywords: ['atum', 'salmão', 'peixe', 'ceviche', 'ostra', 'camarão', 'polvo', 'sushi', 'sashimi'], suggestion: 'Vinho branco seco ou espumante brut — realça o frescor dos frutos do mar.' },
-  { keywords: ['carne', 'wagyu', 'costela', 'picanha', 'cordeiro', 'filé', 'burrata'], suggestion: 'Tinto encorpado (Malbec ou Cabernet Sauvignon) — combina com a intensidade da carne.' },
-  { keywords: ['massa', 'risoto', 'queijo', 'trufa'], suggestion: 'Branco encorpado ou tinto leve, como um Pinot Noir.' },
-  { keywords: ['sobremesa', 'chocolate', 'doce', 'sorvete'], suggestion: 'Vinho de sobremesa (Late Harvest ou Porto) ou espumante moscatel.' },
-  { keywords: ['vegetal', 'salada', 'legume'], suggestion: 'Branco leve e ácido, como Sauvignon Blanc.' },
+const PAIRING_RULES: { keywords: string[]; suggestion: string; drinkKeywords: string[] }[] = [
+  { keywords: ['atum', 'salmão', 'peixe', 'ceviche', 'ostra', 'camarão', 'polvo', 'sushi', 'sashimi'], suggestion: 'Vinho branco seco ou espumante brut — realça o frescor dos frutos do mar.', drinkKeywords: ['branco', 'espumante', 'brut', 'sauvignon', 'chardonnay', 'prosecco'] },
+  { keywords: ['carne', 'wagyu', 'costela', 'picanha', 'cordeiro', 'filé', 'burrata'], suggestion: 'Tinto encorpado (Malbec ou Cabernet Sauvignon) — combina com a intensidade da carne.', drinkKeywords: ['tinto', 'malbec', 'cabernet', 'syrah', 'tannat'] },
+  { keywords: ['massa', 'risoto', 'queijo', 'trufa'], suggestion: 'Branco encorpado ou tinto leve, como um Pinot Noir.', drinkKeywords: ['pinot', 'chardonnay', 'branco', 'merlot'] },
+  { keywords: ['sobremesa', 'chocolate', 'doce', 'sorvete'], suggestion: 'Vinho de sobremesa (Late Harvest ou Porto) ou espumante moscatel.', drinkKeywords: ['porto', 'late harvest', 'moscatel', 'licor'] },
+  { keywords: ['vegetal', 'salada', 'legume'], suggestion: 'Branco leve e ácido, como Sauvignon Blanc.', drinkKeywords: ['sauvignon', 'branco', 'rosé', 'espumante'] },
 ];
+
+/**
+ * D1-1: a harmonização só sugere o que está no cardápio e disponível agora. Sem bebida compatível, não inventa: pede ao
+ * garçom. Sem bebida nenhuma no cardápio, mostra só o estilo, como dica.
+ */
+export function suggestPairingFromMenu(item: { name: string; description: string | null }, drinks: { name: string; description: string | null }[]): string {
+  const haystack = `${item.name} ${item.description ?? ''}`.toLowerCase();
+  const rule = PAIRING_RULES.find((r) => r.keywords.some((word) => haystack.includes(word)));
+  if (!drinks.length) return rule?.suggestion ?? DEFAULT_PAIRING;
+  const keywords = rule?.drinkKeywords ?? ['espumante', 'brut'];
+  const matches = drinks.filter((d) => keywords.some((k) => `${d.name} ${d.description ?? ''}`.toLowerCase().includes(k))).slice(0, 2);
+  return matches.length ? `Combina com ${matches.map((d) => d.name).join(' ou ')}.` : 'Peça ao garçom uma bebida da casa para este prato.';
+}
 const DEFAULT_PAIRING = 'Espumante brut — combina com praticamente qualquer prato do menu.';
 
 export function suggestPairing(itemName: string, itemDescription: string | null): string {

@@ -22,10 +22,11 @@ describe('CustomerBackend production contracts', () => {
     expect(JSON.stringify(mockRpc.mock.calls[0][1])).not.toContain('price');
   });
 
-  it('delegates QR validation to the transactional database RPC', async () => {
+  it('opens the table only through the check-in RPC, which checks capacity (INV-7)', async () => {
     mockRpc.mockResolvedValueOnce({ data: { restaurantId: 'r', tableId: 't', tableSessionId: 's', tableNumber: '10' }, error: null });
-    await expect(customerBackend.openTableSession('opaque-signed-token')).resolves.toEqual({ restaurantId: 'r', tableId: 't', tableSessionId: 's', tableNumber: '10' });
-    expect(mockRpc).toHaveBeenCalledWith('customer_open_table_session', { p_qr_data: 'opaque-signed-token' });
+    await customerBackend.checkIn('opaque-signed-token', 'casual_dining', 2);
+    expect(mockRpc.mock.calls[0][0]).toBe('customer_check_in');
+    expect((customerBackend as unknown as Record<string, unknown>).openTableSession).toBeUndefined();
   });
 
   it('asks the database for a real table QR when simulating a scan', async () => {
@@ -47,7 +48,7 @@ describe('CustomerBackend production contracts', () => {
 
   it('does not hide backend errors behind mock data', async () => {
     mockRpc.mockResolvedValueOnce({ data: null, error: new Error('unavailable') });
-    await expect(customerBackend.openTableSession('invalid')).rejects.toThrow('unavailable');
+    await expect(customerBackend.checkIn('invalid', 'casual_dining', 2)).rejects.toThrow('unavailable');
   });
 
   describe('@username table invites (ADR-011)', () => {

@@ -32,6 +32,13 @@ export function BillChargeModal({ tableSessionId, tableLabel, onClose, onCharged
   // Confirmado no "Aplicar": o servidor recalcula o que cobrar.
   const [coupon, setCoupon] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  // P1-1: quem pagou leva os pontos e o comprovante. Sem escolha, o pagamento fica sem dono (ninguém pontua).
+  const [payers, setPayers] = useState<{ participantId: string; name: string; hasAccount: boolean }[]>([]);
+  const [payerId, setPayerId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!tableSessionId) return;
+    supabaseApiAdapter.getSessionPayerOptions(tableSessionId).then(setPayers).catch(() => setPayers([]));
+  }, [tableSessionId]);
   // Repetir depois de uma falha usa a mesma chave: nunca lança o pagamento duas vezes.
   const key = useRef('');
   const tipKey = useRef('');
@@ -57,6 +64,7 @@ export function BillChargeModal({ tableSessionId, tableLabel, onClose, onCharged
       setCouponInput('');
       setBill(null);
       setBillFor(undefined);
+      setPayerId(null);
     }
   }
 
@@ -131,6 +139,7 @@ export function BillChargeModal({ tableSessionId, tableLabel, onClose, onCharged
       await supabaseApiAdapter.recordBillPayment(tableSessionId, {
         method, baseCents, waiveFee: hasFee && !keepFee, reason: reason.trim() || null, idempotencyKey: key.current, voucherKind: voucherKind ?? null, couponCode: couponRefused ? null : coupon || null,
         tipCents: method === 'voucher' ? 0 : tipCents,
+        ...(payerId ? { payerParticipantId: payerId } : {}),
       });
       await onCharged();
       void refreshMountedRemoteData();
@@ -161,6 +170,27 @@ export function BillChargeModal({ tableSessionId, tableLabel, onClose, onCharged
                   <Text style={{ color: colors.foregroundSecondary }}>{payer.baseCents != null ? formatCents(payer.baseCents) : 'Pago'}</Text>
                 </View>
               ))}
+            </View>
+          ) : null}
+
+          {payers.length ? (
+            <View>
+              <Text style={[styles.label, { color: colors.foregroundSecondary }]}>Quem está pagando? (pontos e comprovante)</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {payers.map((payer) => {
+                  const selected = payerId === payer.participantId;
+                  return (
+                    <Pressable key={payer.participantId} accessibilityRole="button" accessibilityState={{ selected }}
+                      onPress={() => setPayerId(selected ? null : payer.participantId)}
+                      style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, borderWidth: 1,
+                        borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primary : 'transparent' }}>
+                      <Text style={{ color: selected ? colors.primaryForeground : colors.foreground, fontSize: 13 }}>
+                        {payer.name}{payer.hasAccount ? '' : ' (sem app)'}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           ) : null}
 

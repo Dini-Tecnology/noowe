@@ -1,6 +1,11 @@
 -- QA Fiscal FX: CFOP do restaurante, disparo sem segredos vira bloqueio com aviso, NFS-e cancelada fica cancelada.
 begin;
 select plan(13);
+-- O restaurante de teste também é usado ao vivo no banco de dev: notas e avisos anteriores a este teste ficam de fora
+-- (uma nota parada de verdade segura o aviso pelo cooldown e é reenfileirada quando o teste configura o fiscal).
+delete from public.notifications where notification_type = 'fiscal_document_issue' and created_at < now()
+  and metadata->>'restaurant_id' = 'c1000000-0000-4000-8000-000000000002';
+delete from public.fiscal_documents where restaurant_id = 'c1000000-0000-4000-8000-000000000002' and created_at < now();
 
 create temp table _ctx(k text primary key, id uuid);
 

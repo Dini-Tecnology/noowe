@@ -10,12 +10,15 @@ const ACCT = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const CARD = "ffffffff-ffff-4fff-8fff-ffffffffffff";
 const NUMBER = "4111111111111111";
 
-function setup(over: { tokenizeThrows?: unknown; account?: string | null; rpcError?: any; customerId?: string | null } = {}) {
+function setup(over: { tokenizeThrows?: unknown; account?: string | null; rpcError?: any; customerId?: string | null; platform?: boolean } = {}) {
   const calls: { fn: string; args: any }[] = [];
   const provider: any[] = [];
   const deps: PaymentDeps = {
     rpc: async (fn, args) => {
       calls.push({ fn, args });
+      if (fn === "service_card_on_platform") return { data: over.platform === true, error: null };
+      if (fn === "service_platform_card_customer") return { data: { providerCustomerId: null, name: "Ana", email: "a@x.com" }, error: null };
+      if (fn === "service_platform_add_card") return { data: { id: CARD, last4: args.p_last4 }, error: null };
       if (fn === "service_payment_card_account") return { data: "account" in over ? over.account : ACCT, error: null };
       if (fn === "service_payment_account_secrets") return { data: { apiKey: "ak" }, error: null };
       if (fn === "service_payment_customer") return { data: { providerCustomerId: "customerId" in over ? over.customerId : "cus_1", name: "Ana", email: "a@x.com" }, error: null };
@@ -24,14 +27,14 @@ function setup(over: { tokenizeThrows?: unknown; account?: string | null; rpcErr
     },
     getUser: async (t) => (t === "tok" ? { id: USER } : null),
     provider: {
-      createCustomer: async (_k: string, i: any) => { provider.push({ createCustomer: i }); return { id: "cus_new" }; },
-      tokenizeCard: async (_k: string, i: any) => {
-        provider.push({ tokenize: i });
+      createCustomer: async (k: string, i: any) => { provider.push({ createCustomer: i, key: k }); return { id: "cus_new" }; },
+      tokenizeCard: async (k: string, i: any) => {
+        provider.push({ tokenize: i, key: k });
         if (over.tokenizeThrows) throw over.tokenizeThrows;
         return { creditCardNumber: "1111", creditCardBrand: "VISA", creditCardToken: "tok_asaas_123456" };
       },
     } as any,
-    env: () => undefined,
+    env: (n: string) => (n === "ASAAS_ROOT_API_KEY" ? "root_key" : undefined),
     now: () => new Date("2026-11-26T12:00:00Z"),
   };
   return { deps, calls, provider };
@@ -136,4 +139,16 @@ test("remove e set_default: chamam a RPC do próprio usuário; cartão alheio é
     assert.equal((await handleCards(req({ action, cardId: CARD }), nf.deps)).status, 404);
   }
   assert.equal((await handleCards(req({ action: "remove", cardId: "x" }), setup().deps)).status, 400);
+});
+
+test("PAG-02b: com a chave ligada, o cartão é tokenizado na conta da NOOWE e vale em qualquer restaurante", async () => {
+  const { deps, calls, provider } = setup({ platform: true });
+  const res = await handleCards(req({ action: "add", restaurantId: REST,
+    card: { number: NUMBER, ccv: "123", holderName: "ANA", expiryMonth: 12, expiryYear: 2030 },
+    holder: { cpf: "52998224725", postalCode: "01001000", addressNumber: "10", phone: "11999998888" } }), deps);
+  assert.equal(res.status, 200);
+  assert.ok(provider.every((p: any) => p.key === "root_key"), "cliente e token na conta da NOOWE");
+  assert.ok(calls.some((c) => c.fn === "service_platform_save_customer"));
+  assert.ok(calls.some((c) => c.fn === "service_platform_add_card" && c.args.p_account_id === undefined));
+  assert.ok(!calls.some((c) => c.fn === "service_payment_card_account" || c.fn === "service_payment_add_card"));
 });

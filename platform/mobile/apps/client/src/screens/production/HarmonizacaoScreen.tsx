@@ -6,7 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 import customerBackend from '../../services/customer-backend';
-import { suggestPairing } from './home-restaurant-ui';
+import { suggestPairingFromMenu } from './home-restaurant-ui';
 import { StateView, useQueryRefreshControl } from './shared';
 
 const FALLBACK_IMAGE =
@@ -25,7 +25,10 @@ export default function HarmonizacaoScreen({ route, navigation }: any) {
     enabled: !!restaurantId,
   });
   const refreshControl = useQueryRefreshControl(restaurantId ? [menu] : []);
-  const items = menu.data?.items ?? [];
+  // D1-1: bebidas são os itens das categorias de bebida (o cardápio só traz o que está disponível).
+  const drinkCategoryIds = new Set((menu.data?.categories ?? []).filter((c) => /bebida|vinho|drink|carta|bar/i.test(c.name)).map((c) => c.id));
+  const drinks = (menu.data?.items ?? []).filter((i) => i.categoryId && drinkCategoryIds.has(i.categoryId));
+  const items = (menu.data?.items ?? []).filter((i) => !(i.categoryId && drinkCategoryIds.has(i.categoryId)));
 
   const styles = useMemo(
     () =>
@@ -76,7 +79,7 @@ export default function HarmonizacaoScreen({ route, navigation }: any) {
                 <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
                 <View style={styles.pairingRow}>
                   <Ionicons name="wine-outline" size={15} color={colors.primary} />
-                  <Text style={styles.pairingText}>{suggestPairing(item.name, item.description)}</Text>
+                  <Text style={styles.pairingText}>{suggestPairingFromMenu(item, drinks)}</Text>
                 </View>
               </View>
             </View>

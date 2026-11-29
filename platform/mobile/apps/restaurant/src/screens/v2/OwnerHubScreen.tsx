@@ -81,6 +81,7 @@ import { PaymentActionsPanel } from './shared/PaymentActionsPanel';
 import { canApproveRequest } from './shared/staffRoles';
 import { getOptionalSupabaseSessionUser } from '@okinawa/shared/services/supabase-auth';
 import type { TableBill, ServiceCall } from './shared/useRestaurantOperations';
+import { minutesLabel } from './shared/useRestaurantOperations';
 import { BillChargeModal } from './shared/BillChargeModal';
 import { formatTableLabel } from './shared/tableLabel';
 import { waiterTableA11yLabel } from './shared/tableBill';
@@ -323,7 +324,6 @@ export default function OwnerHubScreen() {
         </View>
 
         <MyRolesTasksPanel />
-        <MyTipsPanel />
         <MyCashInHandCard />
         <ShiftsTodayCard />
         <WaiterAppShareCard />
@@ -382,6 +382,8 @@ export default function OwnerHubScreen() {
             </View>
           </>
         )}
+        {/* F1-5: a gorjeta do dia vem depois do trabalho, não antes. */}
+        <MyTipsPanel />
       </ScrollView>
     </ScreenContainer>
   );
@@ -509,6 +511,8 @@ export function DashboardTab({ onNavigate, colors }: { onNavigate: (s: string) =
   const secondaryActions: { title: string; screen: string; icon: IconComponent }[] = [
     { title: 'Relatórios', screen: 'Reports', icon: BarChart },
     { title: 'Bar KDS', screen: 'BarKDS', icon: Wine },
+    { title: 'Expedição', screen: 'Expedition', icon: ChefHat },
+    { title: 'Auditoria', screen: 'Audit', icon: Lock },
     { title: 'Clientes', screen: 'Customers', icon: Contact },
     { title: 'Fidelidade', screen: 'Loyalty', icon: Award },
     { title: 'Escalas', screen: 'Shifts', icon: CalendarClock },
@@ -873,7 +877,7 @@ function BarmanQueueView({
         const isReady = item.status === 'ready';
         const tone = isReady ? 'success' : isPreparing ? 'warning' : 'info';
         const tableLabel = item.tableLabel;
-        const meta = `${item.quantity}x ${item.name}${item.elapsedMinutes != null ? ` · ${item.elapsedMinutes}min` : ''}`;
+        const meta = `${item.quantity}x ${item.name}${item.elapsedMinutes != null ? ` · ${minutesLabel(item.elapsedMinutes)}` : ''}`;
         return (
           <View
             key={item.id}
@@ -883,6 +887,7 @@ function BarmanQueueView({
               <View>
                 <Text style={[styles.reservationTitle, { color: colors.foreground }]}>{tableLabel}</Text>
                 <Text style={[styles.staffRole, { color: colors.foregroundSecondary }]}>{meta}</Text>
+                {item.notes ? <Text style={[styles.staffRole, { color: colors.foreground }]}>{item.notes}</Text> : null}
               </View>
               <View style={{ alignItems: 'flex-end', gap: 8 }}>
                 <StatusChip label={itemStatusLabel(isReady ? 'ready' : isPreparing ? 'preparing' : 'pending')} tone={tone} />

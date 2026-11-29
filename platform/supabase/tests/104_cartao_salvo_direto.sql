@@ -1,7 +1,12 @@
 -- QA PAG-02 / PAG-05: cartão salvo na conta (só token, bandeira, final e validade), recusa na hora libera a reserva e
 -- pedido no cartão expira pelo prazo da política (card_hold_min).
 begin;
-select plan(7);
+select plan(8);
+-- Caminho por subconta (chave card_on_platform desligada). O cartão na conta da NOOWE é o 117.
+do $$ begin
+  perform set_config('noowe.param_author', 'teste 104', true);
+  update private.noowe_billing_settings set card_on_platform = false;
+end $$;
 update private.dev_flags set enabled = false where key in ('simulate_order_payment', 'simulate_pix_payment');
 
 create function pg_temp.act(p_uid uuid) returns void language sql as $$
@@ -109,6 +114,21 @@ begin
   assert res->>'status' = 'creating', 'outra tentativa abre nova cobrança';
 end $$;
 select pass('recusa do cartão falha a cobrança na hora e o pedido Quick não entra em produção');
+
+-- 5b. PAG-04: Pix criado sem QR é liberado na hora, com o motivo; a próxima tentativa abre outra cobrança.
+do $$
+declare res jsonb; t public.gateway_transactions;
+begin
+  res := public.service_payment_reserve_order(pg_temp.ctx('a'), pg_temp.ctx('o'), 'pix', gen_random_uuid());
+  assert not public.service_payment_release_failed((res->>'paymentId')::uuid, pg_temp.ctx('b'), 'x'), 'só o dono';
+  assert public.service_payment_release_failed((res->>'paymentId')::uuid, pg_temp.ctx('a'), 'QR não gerado (invalid_action)');
+  select * into t from public.gateway_transactions where id = (res->>'paymentId')::uuid;
+  assert t.status = 'failed' and t.error_message like 'QR não gerado%', t.status;
+  res := public.service_payment_reserve_order(pg_temp.ctx('a'), pg_temp.ctx('o'), 'pix', gen_random_uuid());
+  assert res->>'status' = 'creating', 'outra tentativa abre nova cobrança';
+  perform public.service_payment_release_failed((res->>'paymentId')::uuid, pg_temp.ctx('a'), 'limpeza');
+end $$;
+select pass('Pix sem QR falha a cobrança na hora, com o motivo gravado');
 
 -- 6. Cartão também expira pelo card_hold_min e a varredura cancela o pedido.
 do $$

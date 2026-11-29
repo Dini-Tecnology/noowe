@@ -519,10 +519,6 @@ class ApiService {
     return supabaseApiAdapter.createCustomerReservation(restaurantId, reservationTime, partySize, specialRequests);
   }
 
-  async openTableSessionByQR(qrData: string) {
-    return supabaseApiAdapter.openTableSessionByQR(qrData);
-  }
-
   async joinWaitlist(restaurantId: string, partySize: number, preference?: string, hasKids?: boolean) {
     return supabaseApiAdapter.joinWaitlist(restaurantId, partySize, preference, hasKids);
   }

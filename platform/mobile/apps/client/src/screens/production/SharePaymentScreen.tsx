@@ -11,6 +11,7 @@ import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 import { useVisitSession } from '../../contexts/VisitSessionContext';
 import { useBillShares } from '../../hooks/useBillShares';
 import { PixPendingPanel } from '../../components/quick/PixPendingPanel';
+import { usePaymentSync } from '../../hooks/usePaymentSync';
 import customerBackend from '../../services/customer-backend';
 import { billShares, type SharePayment } from '../../services/bill-shares';
 import { centsFromDigits, moneyCents, percentFromBps, StateView } from './shared';
@@ -60,6 +61,8 @@ export default function SharePaymentScreen({ route, navigation }: any) {
   const mine = list.filter((s) => s.participantId === me?.dinerId);
   const myOpen = mine.find((s) => s.status === 'open' || s.status === 'pending_payment');
   const myPaid = !myOpen && mine.some((s) => s.status === 'paid');
+  // Webhook atrasado: o servidor reconsulta o provedor enquanto a cobrança espera (PAG-02b, validação de 29/11).
+  usePaymentSync(myOpen?.status === 'pending_payment' ? payment?.paymentId ?? myOpen.paymentId : null, () => { void shares.refetch(); });
   const nameOf = (participantId: string | null) => {
     if (!participantId) return 'Pago no salão';
     const diner = bill.data?.participants.find((p) => p.dinerId === participantId);
@@ -108,6 +111,7 @@ export default function SharePaymentScreen({ route, navigation }: any) {
   });
 
   const pay = useMutation({
+    retry: false, // cobrança: o servidor já repete o que é seguro; aqui o cliente veria o dobro da espera
     mutationFn: async (selection: PaymentSelection | null) => {
       if (!myOpen || !canPay) throw new Error('Parcela indisponível.');
       const receiptDocument = receiptDocumentForPayment(receiptDoc);
@@ -143,6 +147,11 @@ export default function SharePaymentScreen({ route, navigation }: any) {
         return;
       }
       if ((error as { code?: string }).code === 'card_not_found') void queryClient.invalidateQueries({ queryKey: ['saved-cards'] });
+      // O Pix sem QR foi cancelado no servidor e a parcela voltou: a próxima tentativa é outra cobrança.
+      if ((error as { code?: string }).code === 'pix_qr_failed') {
+        keys.current.clear();
+        void queryClient.invalidateQueries({ queryKey: ['bill-shares', tableSessionId] });
+      }
       Alert.alert('Pagamento não iniciado', error.message);
     },
   });

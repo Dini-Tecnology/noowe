@@ -12,7 +12,10 @@ import { goToComanda } from '../../navigation/comanda';
 import { tableLabel } from './shared';
 
 /** Tempo na tela de boas-vindas antes de cair sozinho na comanda. */
-const AUTO_ADVANCE_MS = 1800;
+// G1-1: o QR abre a comanda em menos de 3 s. A boas-vindas só pisca, e o pedido de permissão de push vem
+// depois, já com a comanda na tela (não é mais uma tela no caminho).
+const AUTO_ADVANCE_MS = 300;
+const PUSH_PROMPT_DELAY_MS = 4000;
 
 /**
  * ADR-021: toda porta de entrada (QR, convite, reserva, fila) termina aqui — "Você está na Mesa
@@ -43,7 +46,7 @@ export default function TableWelcomeScreen({ navigation }: any) {
       navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
       return;
     }
-    void registerCustomerPushToken().catch(() => undefined);
+    setTimeout(() => { void registerCustomerPushToken().catch(() => undefined); }, PUSH_PROMPT_DELAY_MS);
     const timer = setTimeout(continueToComanda, AUTO_ADVANCE_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps

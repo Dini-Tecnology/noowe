@@ -22,8 +22,13 @@ export function useCancelKdsItem(onDone: () => void | Promise<void>) {
     if (!target || !reason.trim() || saving) return;
     setSaving(true);
     try {
-      await supabaseApiAdapter.updateOrderItemStatus(target.id, 'cancelled', reason.trim());
+      const result = (await supabaseApiAdapter.updateOrderItemStatus(target.id, 'cancelled', reason.trim())) as
+        { pendingApproval?: boolean } | null;
       setTarget(null);
+      // MX-24: item da comanda em que você também é cliente vai para o Gerente ou o Dono aprovar.
+      if (result?.pendingApproval) {
+        Alert.alert('Enviado para aprovação', 'Você está nesta comanda. O Gerente ou o Dono precisa aprovar o cancelamento.');
+      }
       await onDone();
     } catch (err) {
       Alert.alert('Não foi possível cancelar o item', userErrorMessage(err, 'Tente novamente.'));

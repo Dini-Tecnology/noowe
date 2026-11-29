@@ -225,6 +225,8 @@ export type CustomerMenuItem = {
   customizations: unknown[];
   isPopular: boolean;
   isKidsFriendly: boolean;
+  /** MX-06: serviços em que o item aparece; vazio = todos. */
+  serviceModels?: string[];
 };
 
 export type PlaceOrderItem = {
@@ -490,6 +492,12 @@ export type DigitalReceipt = {
   familyTier: string | null;
   familyVisitCount: number | null;
   accessKey: string;
+  /** Número sequencial do comprovante (8 dígitos); nulo no comprovante montado no app. */
+  receiptNumber: string | null;
+  /** Onde foi pago: pelo app, no salão (garçom) ou no balcão (caixa). */
+  channel: 'app' | 'salon' | 'counter' | null;
+  refundedCents: number;
+  refundStatus: 'none' | 'partial' | 'refunded';
   createdAt: string;
   fiscal: ReceiptFiscal;
 };
@@ -594,7 +602,6 @@ export interface CustomerBackend {
   /** ADR-013 §2.9: grupos de opções, ingredientes removíveis e upsell, por item. */
   getMenuCustomizations(restaurantId: string): Promise<MenuCustomizations>;
   getActiveVisit(): Promise<VisitSession | null>;
-  openTableSession(qrData: string): Promise<VisitSession>;
   resolveServiceQr(qrData: string): Promise<ServiceQrResolution>;
   checkIn(qrData: string, serviceModel: 'fine_dining' | 'casual_dining', partySize?: number): Promise<VisitSession>;
   /** Abre a mesa depois que a recepção liberou a abertura (solicitação do tipo `open`). */
@@ -683,6 +690,8 @@ export interface CustomerBackend {
     isKid?: boolean;
     kidAge?: number;
     kidAllergies?: string;
+    /** C1-6: criança de colo não ocupa lugar (seat_count 0) nem pede liberação de lugar. */
+    onLap?: boolean;
   }): Promise<TableDiner>;
   removeTableCompanion(dinerId: string): Promise<void>;
   searchUsersForTable(tableSessionId: string, query: string): Promise<TableUserSearchResult[]>;
@@ -722,6 +731,8 @@ export interface CustomerBackend {
     idempotencyKey?: string;
   }): Promise<TableCheckoutResult>;
   getReceipt(receiptId: string): Promise<DigitalReceipt>;
+  /** Comprovante do servidor para um pedido (Quick) ou para a mesa do pedido; nulo antes de o pagamento confirmar. */
+  getReceiptIdForOrder(orderId: string): Promise<string | null>;
   getOrderFiscal(orderId: string): Promise<ReceiptFiscal>;
   getLatestReviewableOrder(restaurantId: string): Promise<string | null>;
   updateReview(id: string, input: { rating: number; comment?: string }): Promise<void>;
@@ -744,6 +755,8 @@ export interface CustomerBackend {
   subscribeToUserNotifications(onInsert: (notification: UserNotificationInsert) => void): Promise<RealtimeChannel>;
   subscribeToWaitlistChanges(restaurantId: string, onChange: () => void): Promise<RealtimeChannel>;
   subscribeToOrderChanges(orderId: string, onChange: () => void): Promise<RealtimeChannel>;
+  /** N1-1: item bloqueado ou de volta aparece no cardápio na hora. */
+  subscribeToMenuChanges(restaurantId: string, onChange: () => void): RealtimeChannel;
   /** Qualquer pedido da comanda: o status do pedido é derivado dos itens no servidor, então basta `orders`. */
   subscribeToTableSessionOrders(tableSessionId: string, onChange: () => void): Promise<RealtimeChannel>;
   /** Invites addressed to me and, when given, every invite of that table session. */
@@ -1367,6 +1380,7 @@ export const customerBackend: CustomerBackend = {
         customizations: Array.isArray(row.customizations) ? row.customizations : [],
         isPopular: Boolean(row.is_popular),
         isKidsFriendly: Boolean((row as Record<string, unknown>).is_kids_friendly),
+        serviceModels: stringArray(objectValue((row as Record<string, unknown>).metadata).service_models),
       })),
     };
   },
@@ -1383,12 +1397,6 @@ export const customerBackend: CustomerBackend = {
     const { data, error } = await getSupabaseClient().rpc('customer_get_active_visit');
     if (error) throw error;
     return data ? data as unknown as VisitSession : null;
-  },
-
-  async openTableSession(qrData) {
-    const { data, error } = await getSupabaseClient().rpc('customer_open_table_session', { p_qr_data: qrData });
-    if (error) throw error;
-    return data as unknown as VisitSession;
   },
 
   async resolveServiceQr(qrData) {
@@ -1886,6 +1894,14 @@ export const customerBackend: CustomerBackend = {
   },
 
   async addTableCompanion(input) {
+    if (input.onLap) {
+      const { data, error } = await (getSupabaseClient() as any).rpc('customer_add_lap_child', {
+        p_table_session_id: input.tableSessionId, p_name: input.name.trim(),
+        p_kid_age: input.kidAge ?? null, p_kid_allergies: input.kidAllergies ?? null,
+      });
+      if (error) throw error;
+      return mapTableDiner(data);
+    }
     const { data, error } = await getSupabaseClient().rpc('customer_add_table_companion', {
       p_table_session_id: input.tableSessionId,
       p_name: input.name.trim(),
@@ -2151,9 +2167,19 @@ export const customerBackend: CustomerBackend = {
       familyTier: optionalString(row.family_tier),
       familyVisitCount: row.family_visit_count == null ? null : numberValue(row.family_visit_count),
       accessKey: String(row.accessKey ?? ''),
+      receiptNumber: optionalString(row.receiptNumber),
+      channel: row.channel === 'salon' || row.channel === 'counter' || row.channel === 'app' ? row.channel : null,
+      refundedCents: numberValue(row.refundedCents),
+      refundStatus: row.refundStatus === 'refunded' || row.refundStatus === 'partial' ? row.refundStatus : 'none',
       createdAt: String(row.created_at),
       fiscal: parseReceiptFiscal(row.fiscal),
     };
+  },
+
+  async getReceiptIdForOrder(orderId) {
+    const { data, error } = await (getSupabaseClient() as any).rpc('customer_receipt_for_order', { p_order_id: orderId });
+    if (error) throw error;
+    return typeof data === 'string' && data ? data : null;
   },
 
   async getOrderFiscal(orderId) {
@@ -2349,6 +2375,13 @@ export const customerBackend: CustomerBackend = {
       .on('postgres_changes', {
         event: '*', schema: 'public', table: 'order_items', filter: `order_id=eq.${orderId}`,
       }, onChange)
+      .subscribe();
+  },
+
+  subscribeToMenuChanges(restaurantId, onChange) {
+    const channelName = `customer-menu:${restaurantId}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+    return getSupabaseClient().channel(channelName)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items', filter: `restaurant_id=eq.${restaurantId}` }, onChange)
       .subscribe();
   },
 

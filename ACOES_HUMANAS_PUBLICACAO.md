@@ -267,3 +267,20 @@ SEMANA 5-6 (buffer):
 - Correcoes de rejeicao (se houver)
 - Launch!
 ```
+
+---
+
+## Reteste de 27/11 (QA de 28–29/11) — ações que só uma pessoa faz
+
+| # | Ação | Quem | Por quê |
+|---|---|---|---|
+| R1 | Criar o projeto Supabase de **produção**, separado do `eplivpvqemowmbivhfpx` (provisória nº 7). Aplicar as migrations do repositório do zero (`supabase db push`) e rodar `scripts/check-dev-flags.sh` contra ele antes do go-live: o script falha se algum atalho de teste estiver ligado. | Responsável + dev | O banco de dev mantém `simulate_table_scan` e `simulate_pix_payment` ligados para o QA. |
+| R2 | Assinar ou trocar o `docs/decisoes/ADR-034-carteiras-digitais-adiadas.md` (Apple Pay / Google Pay). | Pedro | PAG-03 é P0 sem decisão registrada. |
+| R3 | Revisar as provisórias de `docs/DECISOES-QA-2026-11-29.md` (pontos no salão, Quick no balcão, autocancelamento, estação, fatura sem CNPJ, FUNDADOR). | Pedro | Foram decididas no lugar dele. |
+| R4 | Responder com o contador quem é o vendedor de registro do cartão, agora que ele é cobrado na conta da NOOWE com split. | Pedro + contador | PAG-02b. |
+| R5 | Abrir chamado no suporte do Asaas se o Pix do sandbox continuar sem QR (`GET /payments/{id}/pixQrCode` → 400 `invalid_action` ou tempo esgotado). Levar os paymentIds de `gateway_transactions.last_error`. | Dev | PAG-04: o app agora diz o motivo e libera a parcela, mas o QR depende do Asaas. |
+| R6 | Pedir ao Asaas um cartão ou valor que o sandbox **recuse**. O 5184 0197 4037 3151 foi aprovado. | Dev | PAG-05. |
+| R7 | Cadastrar de novo os cartões de teste das contas QA: os salvos por subconta saíram da lista com o cartão na conta da NOOWE. | QA | PAG-02b. |
+| R8 | Na conta raiz do Asaas de **produção**, confirmar que a tokenização está liberada e que o webhook da conta aponta para `billing-webhook` (ele repassa as cobranças de cartão). | Responsável | PAG-02b. |
+| R9 | NotaAS: certificado A1, CSC de homologação da SEFAZ-SP, inscrição estadual e chave `ntaas_` colada em Config → Fiscal. | Pedro + contador | MX-11 / FX-1..4 seguem on hold. |
+| R10 | iPhone real (push, câmera, modo avião) e build Android. | Pedro / dev | Não dá para testar no simulador. |

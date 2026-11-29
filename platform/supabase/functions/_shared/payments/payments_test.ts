@@ -126,3 +126,39 @@ test("AsaasClient resolve a URL pela chave a cada chamada", async () => {
   await client.getCharge("$aact_prod_1", "p2");
   assert.deepEqual(urls, ["https://sb/payments/p1", "https://prod/payments/p2"]);
 });
+
+test("QR do Pix: repete em 400/timeout do sandbox e desiste depois de 3 tentativas", async () => {
+  let n = 0;
+  const flaky = new AsaasClient({ baseUrl: "https://x", sleep: async () => {}, fetchImpl: (async () => {
+    n++;
+    return n < 3 ? new Response(JSON.stringify({ errors: [{ code: "invalid_action" }] }), { status: 400 })
+      : new Response(JSON.stringify({ payload: "pix", expirationDate: "d" }), { status: 200 });
+  }) as typeof fetch });
+  assert.equal((await flaky.getPixQrCode("k", "pay_1")).payload, "pix");
+  assert.equal(n, 3);
+  n = 0;
+  const down = new AsaasClient({ baseUrl: "https://x", sleep: async () => {}, fetchImpl: (async () => {
+    n++; return new Response(JSON.stringify({ errors: [{ code: "invalid_action" }] }), { status: 400 });
+  }) as typeof fetch });
+  await assert.rejects(down.getPixQrCode("k", "pay_1"));
+  assert.equal(n, 3);
+  // 5xx/timeout também param em 3: sem a repetição interna do GET (antes eram 9 chamadas, até 135 s).
+  n = 0;
+  const unavailable = new AsaasClient({ baseUrl: "https://x", sleep: async () => {}, fetchImpl: (async () => {
+    n++; return new Response("{}", { status: 503 });
+  }) as typeof fetch });
+  await assert.rejects(unavailable.getPixQrCode("k", "pay_1"));
+  assert.equal(n, 3);
+});
+
+test("restaurantSplitRefund: split + ajuste = devido, sem passar do que já foi devolvido do split", async () => {
+  const { restaurantSplitRefund } = await import("./refunds.ts");
+  const charge: any = { split: [{ id: "s1", walletId: "w", totalValue: 46.51 }],
+    refunds: [{ status: "DONE", value: 10, refundedSplits: [{ splitId: "s1", value: 10 }] }] };
+  for (const [refund, noowe] of [[5000, 150], [5000, 0], [700, 0], [3651, 0]]) {
+    const plan = restaurantSplitRefund(charge, "w", refund, noowe);
+    assert.equal((plan.split?.value ?? 0) + plan.excessCents, refund - noowe);
+    assert.ok((plan.split?.value ?? 0) <= 3651, "nunca mais que o split que ainda resta");
+  }
+  assert.deepEqual(restaurantSplitRefund(charge, "outra", 1000, 0), { split: null, excessCents: 1000 });
+});

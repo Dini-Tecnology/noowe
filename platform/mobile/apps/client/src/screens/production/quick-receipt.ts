@@ -28,6 +28,10 @@ export function quickReceiptFromOrder(order: CustomerOrder, fiscal: ReceiptFisca
     familyTier: null,
     familyVisitCount: null,
     accessKey: order.pickupCode ? `Pedido ${order.pickupCode}` : order.orderNumber,
+    receiptNumber: null,
+    channel: null,
+    refundedCents: 0,
+    refundStatus: 'none',
     createdAt: order.pickedUpAt ?? order.createdAt,
     fiscal,
   };

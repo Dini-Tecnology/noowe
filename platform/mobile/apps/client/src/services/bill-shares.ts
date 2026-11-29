@@ -62,6 +62,8 @@ export type BillShare = {
   feeWaived: boolean;
   couponDiscountCents: number;
   status: BillShareStatus;
+  /** Cobrança em andamento desta parcela (para reconsultar o provedor). */
+  paymentId?: string | null;
 };
 
 export type ItemClaim = { orderItemId: string; participantId: string };
@@ -168,9 +170,23 @@ export async function invokePaymentsCreate(body: Record<string, unknown>): Promi
     const response = (error as { context?: Response }).context;
     const parsed = response && typeof response.json === 'function' ? await response.json().catch(() => null) : null;
     const code = (parsed as { error?: string } | null)?.error;
-    throw Object.assign(new Error(PAYMENT_ERRORS[code ?? ''] ?? 'Não foi possível criar a cobrança. Tente novamente.'), { code });
+    const serverMessage = (parsed as { message?: unknown } | null)?.message;
+    // O servidor manda o motivo real quando sabe (ex.: o QR do Pix não saiu); senão, o texto do código.
+    const message = (typeof serverMessage === 'string' && serverMessage) || PAYMENT_ERRORS[code ?? '']
+      || 'Não foi possível criar a cobrança. Tente novamente.';
+    throw Object.assign(new Error(message), { code });
   }
   return data;
+}
+
+/**
+ * Reconsulta no provedor uma cobrança parada em `pending` (payments-sync). Passa pela mesma fronteira do
+ * webhook, então repetir é inofensivo; serve para webhook atrasado não deixar a pessoa presa em "Aguardando".
+ */
+export async function syncPayment(paymentId: string): Promise<{ status: string }> {
+  const { data, error } = await getSupabaseClient().functions.invoke('payments-sync', { body: { paymentId } });
+  if (error) throw error;
+  return { status: String((data as { status?: unknown } | null)?.status ?? 'pending') };
 }
 
 export const billShares = {
@@ -200,13 +216,14 @@ export const billShares = {
 
   async list(tableSessionId: string): Promise<BillShare[]> {
     const { data, error } = await client().from('bill_shares')
-      .select('id, participant_id, mode, base_cents, service_fee_cents, amount_cents, tip_cents, fee_waived_at, coupon_discount_cents, status')
+      .select('id, participant_id, mode, base_cents, service_fee_cents, amount_cents, tip_cents, fee_waived_at, coupon_discount_cents, status, payment_id')
       .eq('table_session_id', tableSessionId).in('status', ['open', 'pending_payment', 'paid']).order('created_at');
     if (error) throw error;
     return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
       id: String(row.id), participantId: row.participant_id == null ? null : String(row.participant_id), mode: row.mode as SplitMode,
       baseCents: num(row.base_cents), feeCents: num(row.service_fee_cents), amountCents: num(row.amount_cents), tipCents: num(row.tip_cents),
       feeWaived: row.fee_waived_at != null, couponDiscountCents: num(row.coupon_discount_cents), status: row.status as BillShareStatus,
+      paymentId: row.payment_id == null ? null : String(row.payment_id),
     }));
   },
 
@@ -351,6 +368,7 @@ export const billShares = {
 };
 
 export const PAYMENT_ERRORS: Record<string, string> = {
+  pix_qr_failed: 'O banco não gerou o QR do Pix agora. Tente de novo em instantes ou pague com cartão.',
   payer_document_required: 'Informe seu CPF para gerar a cobrança.',
   invalid_receipt_document: 'O CPF da nota é inválido. Confira ou desmarque "CPF na nota".',
   payments_unavailable: 'Este restaurante ainda não aceita pagamento online.',

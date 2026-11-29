@@ -16,6 +16,8 @@ interface Customer {
   total_visits: number;
   total_spent: number;
   last_visit?: string;
+  avg_rating?: number | null;
+  last_review?: { rating: number; comment: string | null; at: string } | null;
 }
 
 interface Summary {
@@ -123,7 +125,14 @@ export default function CustomersScreen() {
                       </View>
                       <Text style={{ fontSize: 12, color: colors.foregroundSecondary, marginTop: 2 }}>
                         {customer.total_visits} visitas · Última {lastVisitLabel(customer.last_visit)} · Total {fmt(customer.total_spent)}
+                        {customer.avg_rating != null ? ` · Nota ${Number(customer.avg_rating).toFixed(1)}` : ''}
                       </Text>
+                      {/* P2-1: a última avaliação aparece no CRM. */}
+                      {customer.last_review?.comment ? (
+                        <Text style={{ fontSize: 12, color: colors.foregroundSecondary, fontStyle: 'italic' }} numberOfLines={2}>
+                          “{customer.last_review.comment}”
+                        </Text>
+                      ) : null}
                     </View>
                   </View>
                 );

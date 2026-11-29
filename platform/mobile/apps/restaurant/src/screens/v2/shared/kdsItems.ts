@@ -11,7 +11,24 @@ export type RawBarQueueRow = {
   status: string;
   order_created_at?: string | null;
   created_at?: string | null;
+  special_instructions?: string | null;
+  allergens?: string[] | null;
+  dinerAllergies?: string | null;
 };
+
+/**
+ * N1-3 / C1-1 / O7-4: observação, alergia de quem vai comer e alérgenos do prato, em qualquer estação.
+ * A alergia vem em maiúsculas para não passar despercebida.
+ */
+export function kdsItemNotes(item: Pick<RawBarQueueRow, 'special_instructions' | 'allergens' | 'dinerAllergies'>): string | null {
+  const allergens = Array.isArray(item.allergens) ? item.allergens.filter(Boolean) : [];
+  const parts = [
+    item.special_instructions?.trim() ? `obs: ${item.special_instructions.trim()}` : null,
+    item.dinerAllergies?.trim() ? `ALERGIA: ${item.dinerAllergies.trim().toUpperCase()}` : null,
+    allergens.length ? `contém ${allergens.join(', ')}` : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ') : null;
+}
 
 export type BarQueueItem = {
   id: string;
@@ -21,6 +38,7 @@ export type BarQueueItem = {
   quantity: number;
   status: string;
   elapsedMinutes: number | null;
+  notes: string | null;
 };
 
 export function mapBarQueueRow(raw: RawBarQueueRow, now: number = Date.now()): BarQueueItem {
@@ -39,6 +57,7 @@ export function mapBarQueueRow(raw: RawBarQueueRow, now: number = Date.now()): B
     quantity: raw.quantity ?? 1,
     status: raw.status,
     elapsedMinutes: Number.isNaN(parsed) ? null : Math.max(0, Math.round((now - parsed) / 60000)),
+    notes: kdsItemNotes(raw),
   };
 }
 

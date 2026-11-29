@@ -15,7 +15,7 @@ jest.mock('expo-web-browser', () => ({ openBrowserAsync: (...a: unknown[]) => mo
 jest.mock('@okinawa/shared/contexts/ThemeContext', () => ({ useColors: () => new Proxy({}, { get: () => '#333333' }) }));
 jest.mock('@okinawa/shared/components/ScreenContainer', () => ({ ScreenContainer: ({ children }: React.PropsWithChildren) => <>{children}</> }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-jest.mock('../screens/production/shared', () => ({ rootNavigate: jest.fn(), StateView: () => null }));
+jest.mock('../screens/production/shared', () => ({ rootNavigate: jest.fn(), StateView: () => null, moneyCents: (c: number) => `R$ ${(c / 100).toFixed(2)}` }));
 const mockGetReceipt = jest.fn();
 const mockGetOrder = jest.fn();
 const mockGetOrderFiscal = jest.fn();
@@ -23,6 +23,7 @@ jest.mock('../services/customer-backend', () => ({
   __esModule: true,
   default: {
     getReceipt: (...a: unknown[]) => mockGetReceipt(...a),
+    getReceiptIdForOrder: async () => null,
     getOrder: (...a: unknown[]) => mockGetOrder(...a),
     getOrderFiscal: (...a: unknown[]) => mockGetOrderFiscal(...a),
   },
@@ -37,6 +38,7 @@ const receipt = (fiscal: ReceiptFiscal): DigitalReceipt => ({
   simulated: false, id: 'r1', restaurantName: 'Casa', restaurantCnpj: null, items: [], subtotal: 60, serviceFeePercent: 10,
   serviceFee: 6, discount: 0, discountReason: null, total: 66, tip: 3, paymentMethod: 'pix', cashback: 0, pointsAwarded: 0,
   familyTier: null, familyVisitCount: null, accessKey: 'COMPROVANTE', createdAt: '2026-11-02T15:00:00Z', fiscal,
+  receiptNumber: null, channel: null, refundedCents: 0, refundStatus: 'none',
 });
 
 function renderScreen(params: Record<string, string>) {
@@ -107,4 +109,12 @@ test('situação desconhecida do servidor não vira nota', () => {
   expect(parseReceiptFiscal({ status: 'bogus', number: 1 }).status).toBe('none');
   expect(parseReceiptFiscal({ status: 'authorized', number: 12, series: 1 }).number).toBe('12');
   expect(parseReceiptFiscal(null).status).toBe('none');
+});
+
+test('COMPROVANTES: canal, número sequencial e estorno aparecem no comprovante', async () => {
+  mockGetReceipt.mockResolvedValue({ ...receipt(pending), receiptNumber: '00000042', channel: 'salon', refundedCents: 6900, refundStatus: 'refunded' });
+  const screen = renderScreen({ receiptId: 'r1' });
+  expect(await screen.findByText('Pago no salão')).toBeTruthy();
+  expect(screen.getByText('Comprovante nº 00000042')).toBeTruthy();
+  expect(screen.getByText('Estornado')).toBeTruthy();
 });

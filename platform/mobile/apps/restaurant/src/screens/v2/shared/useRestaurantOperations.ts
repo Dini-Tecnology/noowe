@@ -10,7 +10,7 @@ import { saoPauloDateKey } from './calendarDate';
 import { userErrorMessage } from '@okinawa/shared/utils/user-error-message';
 import { formatTableLabel } from './tableLabel';
 import { ACTIVE_CALL_STATUSES } from './liveStatus';
-import { kdsCardStatus } from './kdsItems';
+import { kdsCardStatus, kdsItemNotes } from './kdsItems';
 import { flattenMenuRows, type MenuItemSummary } from './menuRows';
 
 export { flattenMenuRows, type MenuItemSummary };
@@ -66,6 +66,9 @@ type RawKdsItem = {
   created_at?: string;
   order_created_at?: string;
   special_instructions?: string | null;
+  allergens?: string[] | null;
+  dinerAllergies?: string | null;
+  fromWaitlist?: boolean | null;
 };
 
 type RawTable = {
@@ -191,11 +194,17 @@ export function elapsedLabel(value?: string | null): string {
   if (!Number.isFinite(then)) return '';
 
   const diffMinutes = Math.max(0, Math.floor((Date.now() - then) / 60000));
-  if (diffMinutes < 1) return 'agora';
-  if (diffMinutes < 60) return `${diffMinutes}min`;
-  const hours = Math.floor(diffMinutes / 60);
-  const minutes = diffMinutes % 60;
-  return minutes ? `${hours}h ${minutes}min` : `${hours}h`;
+  return diffMinutes < 1 ? 'agora' : minutesLabel(diffMinutes);
+}
+
+/** F1-5: um só formato de tempo decorrido nas telas da equipe ("45min", "3h 5min", "2d 15h"), nunca "3805min". */
+export function minutesLabel(totalMinutes: number): string {
+  const m = Math.max(0, Math.floor(totalMinutes));
+  if (m < 60) return `${m}min`;
+  const hours = Math.floor(m / 60);
+  if (hours < 24) return m % 60 ? `${hours}h ${m % 60}min` : `${hours}h`;
+  const days = Math.floor(hours / 24);
+  return hours % 24 ? `${days}d ${hours % 24}h` : `${days}d`;
 }
 
 function clockLabel(value?: string | null): string {
@@ -214,6 +223,14 @@ function mapOrderStatus(status?: string): OrderStatus {
 function itemLabel(item: RawOrderItem | RawKdsItem): string {
   const quantity = toNumber(item.quantity, 1);
   return `${quantity}x ${item.name || 'Item'}`;
+}
+
+/**
+ * N1-3 / C1-1 / O7-4: o ticket do KDS mostra observação, alergia de quem vai comer e alérgenos do prato.
+ * A alergia vem em maiúsculas para não passar despercebida.
+ */
+export function kdsItemLabel(item: RawKdsItem): string {
+  return [itemLabel(item), kdsItemNotes(item)].filter(Boolean).join(' · ');
 }
 
 export function shortOrderId(id: string): string {
@@ -256,7 +273,7 @@ export function mapKdsRowsToOrders(rows: RawKdsItem[]): KdsOrder[] {
   for (const row of rows) {
     const existing = grouped.get(row.order_id);
     const item: [string, string] = [
-      itemLabel(row),
+      kdsItemLabel(row),
       row.expected_ready_at ? clockLabel(row.expected_ready_at) : elapsedLabel(row.created_at),
     ];
 
@@ -273,7 +290,10 @@ export function mapKdsRowsToOrders(rows: RawKdsItem[]): KdsOrder[] {
       itemIds: [row.id],
       itemStates: [{ id: row.id, status: row.status ?? 'pending' }],
       // Pedido sem mesa (retirada): quem a cozinha chama é o nome do cliente.
-      table: row.table_number ? `${formatTableLabel(row.table_number)}` : row.customer_name ? `Sem mesa · ${row.customer_name}` : 'Sem mesa',
+      // O6-7: quem pediu da fila ainda não tem mesa: o pedido vai para a Área de espera.
+      table: row.table_number ? `${formatTableLabel(row.table_number)}`
+        : row.fromWaitlist ? `Área de espera${row.customer_name ? ` · ${row.customer_name}` : ''}`
+          : row.customer_name ? `Sem mesa · ${row.customer_name}` : 'Sem mesa',
       meta: `${elapsedLabel(row.order_created_at || row.created_at)} na fila`,
       status: kdsCardStatus([{ id: row.id, status: row.status ?? 'pending' }]),
       items: [item],

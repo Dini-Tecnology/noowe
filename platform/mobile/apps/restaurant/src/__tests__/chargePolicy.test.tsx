@@ -7,6 +7,7 @@ import { parsePresets, presetsText, toggleSplitMode } from '../screens/v2/config
 
 const mockBill = jest.fn();
 const mockRecord = jest.fn();
+const mockPayers = jest.fn();
 const mockPolicies = jest.fn();
 const mockUpdate = jest.fn();
 const mockAbsorb = jest.fn().mockResolvedValue({});
@@ -27,6 +28,7 @@ jest.mock('@okinawa/shared/services/supabase-api', () => ({ supabaseApiAdapter: 
   setConvenienceAbsorbed: (...a: unknown[]) => mockAbsorb(...a),
   startTapCharge: (...a: unknown[]) => mockTap(...a),
   tipNeedsConfirm: (...a: unknown[]) => mockTipConfirm(...a),
+  getSessionPayerOptions: (...a: unknown[]) => mockPayers(...a),
 } }));
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 
@@ -37,9 +39,11 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockBill.mockResolvedValue(bill);
   mockRecord.mockResolvedValue({});
+  mockPayers.mockResolvedValue([]);
 });
 
 describe('cobrança presencial (G5)', () => {
+
   it('mostra o saldo com a taxa, vindos do servidor, e cobra o saldo todo', async () => {
     const view = scene();
     await waitFor(() => expect(view.getByText(/66,00/)).toBeTruthy());
@@ -269,5 +273,18 @@ describe('taxa ou gorjeta por serviço (G5)', () => {
     expect(view.queryByText('Formas de dividir a conta')).toBeNull();
     fireEvent.press(view.getByText('Salvar Quick Service'));
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('r1', 'quick_service', expect.objectContaining({ tipDefaultBps: null, splitModes: null })));
+  });
+});
+
+describe('quem pagou no salão (P1-1)', () => {
+  it('P1-1: o garçom diz quem está pagando; o pagamento vai com essa pessoa', async () => {
+    mockPayers.mockResolvedValue([{ participantId: 'p-ana', name: 'Ana', hasAccount: true }, { participantId: 'p-bia', name: 'Bia', hasAccount: false }]);
+    const view = scene();
+    await waitFor(() => expect(view.getByText('Ana')).toBeTruthy());
+    expect(view.getByText('Bia (sem app)')).toBeTruthy();
+    fireEvent.press(view.getByText('Ana'));
+    await waitFor(() => expect(view.getByText(/66,00/)).toBeTruthy());
+    fireEvent.press(view.getByText('Dinheiro'));
+    await waitFor(() => expect(mockRecord).toHaveBeenCalledWith('s1', expect.objectContaining({ method: 'cash', payerParticipantId: 'p-ana' })));
   });
 });

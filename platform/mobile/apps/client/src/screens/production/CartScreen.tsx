@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -17,7 +17,7 @@ import InviteToTableSheet from '../../components/table/InviteToTableSheet';
 import SessionOrdersSection from '../../components/table/SessionOrdersSection';
 import { openInComanda } from '../../navigation/comanda';
 import { useTableInvitesRealtime } from '../../hooks/useTableUserInvites';
-import CasualDiningComandaScreen from './CasualDiningComandaScreen';
+import TableComandaScreen from './TableComandaScreen';
 import { money, tableLabel, translateOrderError } from './shared';
 
 const FALLBACK_IMAGE =
@@ -50,14 +50,16 @@ export default function CartScreen({ navigation, route }: any) {
   const queryClient = useQueryClient();
   // The comanda belongs to whichever restaurant the customer is seated at —
   // that's the session, not the (possibly empty) draft cart.
+  // Sentado neste restaurante (carrinho vazio ou do mesmo lugar): vale a sessão. Enviar o pedido zera o
+  // restaurantId do carrinho, e era isso que derrubava o Fine no "carrinho vazio" (QA PADRONIZAÇÃO).
+  const seatedHere = !!session?.tableSessionId && (!cart.restaurantId || cart.restaurantId === session.restaurantId);
   const { capabilities, policies, type: serviceModel } = useServiceTypeFor(
-    cart.restaurantId ?? session?.restaurantId,
+    seatedHere ? session?.restaurantId : cart.restaurantId ?? session?.restaurantId,
     session?.serviceModel,
   );
   // Every journey decision below reads the restaurant's server capabilities,
   // never the service model name (CLAUDE.md, regra estrutural).
   const tableWithGuests = capabilities?.consumptionUnit === 'table_with_guests';
-  const perPersonComanda = capabilities?.consumptionUnit === 'per_person';
   const individualCart = capabilities?.consumptionUnit === 'individual_cart';
   const prepaidCheckout = capabilities?.prepaidRequired === true;
   // Until capabilities arrive, keep requiring a table: ordering without one is
@@ -86,7 +88,9 @@ export default function CartScreen({ navigation, route }: any) {
   const callName = callNameDraft ?? defaultCallName;
   const [consumptionMode, setConsumptionMode] = useState<ConsumptionMode>('takeaway');
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
-  const pickupSlots = useMemo(() => pickupSlotOptions(), []);
+  const pickupSlots = useMemo(() => pickupSlotOptions(new Date(), {
+    stepMin: policies?.pickupSlotStepMin, leadMin: policies?.pickupSlotLeadMin, count: policies?.pickupSlotCount,
+  }), [policies?.pickupSlotStepMin, policies?.pickupSlotLeadMin, policies?.pickupSlotCount]);
   const scheduled = orderAhead && capabilities?.pickupSlots === true && cart.pickupIntent === 'scheduled';
   const comboDiscount = useMemo(() => cartComboDiscount(cart.items), [cart.items]);
   const quickIncomplete = orderAhead && (!callName.trim() || (scheduled && !selectedSlot));
@@ -239,8 +243,19 @@ export default function CartScreen({ navigation, route }: any) {
     [colors],
   );
 
-  if (perPersonComanda && session?.tableSessionId) {
-    return <CasualDiningComandaScreen navigation={navigation} route={route} />;
+  // Fine e Casual: a mesma comanda. O que muda (divisão, convite, chamar garçom) vem das capabilities.
+  if (seatedHere && capabilities?.tableSession) {
+    return <TableComandaScreen navigation={navigation} route={route} />;
+  }
+  // Sentado à mesa e capabilities ainda carregando: não piscar o carrinho vazio.
+  if (seatedHere && !capabilities) {
+    return (
+      <ScreenContainer edges={['top', 'bottom']}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} testID="comanda-loading">
+          <ActivityIndicator color={colors.primary} />
+        </View>
+      </ScreenContainer>
+    );
   }
 
   return (

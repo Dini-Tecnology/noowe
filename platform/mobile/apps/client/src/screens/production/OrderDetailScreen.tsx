@@ -519,13 +519,17 @@ export default function OrderDetailScreen({ route, navigation }: any) {
             )}
 
             {showPayCta && (
-              <>
-                <TouchableOpacity style={styles.payCta} onPress={openCheckout} accessibilityRole="button" accessibilityLabel="Ir para pagamento">
-                  <Ionicons name="card-outline" size={20} color={colors.primaryForeground} />
-                  <Text style={styles.payCtaText}>Pagar & Fechar Conta · {money(order.total)}</Text>
-                </TouchableOpacity>
-                <Text style={styles.payCtaHint}>Pagamento simulado — nenhum valor é cobrado</Text>
-              </>
+              <TouchableOpacity style={styles.payCta} onPress={openCheckout} accessibilityRole="button" accessibilityLabel="Ir para pagamento">
+                <Ionicons name="card-outline" size={20} color={colors.primaryForeground} />
+                <Text style={styles.payCtaText}>Fechar conta</Text>
+              </TouchableOpacity>
+            )}
+
+            {/* QA COMPROVANTES: todo pedido pago tem o comprovante a um toque, no Quick e na mesa. */}
+            {(order.paymentStatus === 'confirmed' || order.paymentStatus === 'refunded' || (!!order.tableSessionId && !isActiveVisit)) && (
+              <TouchableOpacity onPress={() => navigation.navigate('DigitalReceipt', { orderId: order.id })} accessibilityRole="button" testID="order-receipt-link">
+                <Text style={{ color: colors.primary, fontWeight: '700', textAlign: 'center', paddingVertical: 10 }}>Ver comprovante</Text>
+              </TouchableOpacity>
             )}
 
             {quick && (statusEvents.data?.length ?? 0) > 0 && (

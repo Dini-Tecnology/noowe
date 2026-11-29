@@ -16,7 +16,7 @@ test('mostra bebida, mesa e observação com os campos que restaurant_get_bar_qu
   const view = render(<BarKDSScreen />);
   await waitFor(() => expect(view.getByText('2x Suco de laranja')).toBeTruthy());
   expect(view.getByText(/Mesa 1/)).toBeTruthy();
-  expect(view.getByText('sem gelo')).toBeTruthy();
+  expect(view.getByText('obs: sem gelo')).toBeTruthy();
 });
 
 // AUD-ITEM (QA 25/11): o bar cancela um item só com motivo digitado; o motivo vai ao servidor.

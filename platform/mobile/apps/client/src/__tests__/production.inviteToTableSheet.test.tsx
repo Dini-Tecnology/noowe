@@ -52,6 +52,10 @@ function renderSheet(props: Partial<InviteToTableSheetProps> = {}) {
       />
     </QueryClientProvider>,
   );
+  // G2-9: a folha abre no link; os testes do @usuário começam trocando de aba.
+  if (props.userInviteEnabled !== false && (props.searchMinChars === undefined || props.searchMinChars !== null) && view.queryByText('Por @usuário')) {
+    fireEvent.press(view.getByText('Por @usuário'));
+  }
   return { view, client, onClose };
 }
 
@@ -79,11 +83,13 @@ describe('Convidar para a mesa · quem convida', () => {
     client.clear();
   });
 
-  it('opens straight on the link when only the link is enabled', () => {
+  it('opens straight on the link when only the link is enabled, and generates it once (G2-9)', async () => {
     const { view, client } = renderSheet({ userInviteEnabled: false });
     expect(view.queryByText('Por @usuário')).toBeNull();
     expect(view.queryByTestId('invite-search-input')).toBeNull();
-    expect(view.getByText('Gerar convite')).toBeTruthy();
+    await waitFor(() => expect(mockCreateLink).toHaveBeenCalledTimes(1));
+    // Sem convite (falhou ou veio vazio), o botão continua para tentar de novo.
+    await waitFor(() => expect(view.getByText('Gerar convite')).toBeTruthy());
     client.clear();
   });
 
@@ -91,7 +97,6 @@ describe('Convidar para a mesa · quem convida', () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
     mockCreateLink.mockResolvedValue({ url: 'https://noowebr.com/t/invite/abc', code: '123456', expiresAt: '2026-10-13T20:00:00.000Z' });
     const { view, client } = renderSheet({ userInviteEnabled: false });
-    fireEvent.press(view.getByText('Gerar convite'));
     await waitFor(() => expect(view.getByTestId('invite-code').props.children).toBe('123 456'));
     expect(view.getByTestId('invite-qr')).toBeTruthy();
     expect(mockCreateLink).toHaveBeenCalledWith('s1');
@@ -214,14 +219,28 @@ describe('Convidar para a mesa · quem convida', () => {
       </QueryClientProvider>
     );
     const view = render(sheet(true));
-    fireEvent.press(view.getByText('Gerar convite'));
     await waitFor(() => expect(view.getByTestId('invite-code')).toBeTruthy());
     view.rerender(sheet(true));
     expect(view.getByTestId('invite-code')).toBeTruthy();
     view.rerender(sheet(false));
     view.rerender(sheet(true));
-    expect(view.queryByTestId('invite-code')).toBeNull();
-    expect(view.getByText('Gerar convite')).toBeTruthy();
+    // Reabrir nunca reaproveita o convite antigo: gera outro.
+    await waitFor(() => expect(mockCreateLink).toHaveBeenCalledTimes(2));
+    client.clear();
+  });
+});
+
+describe('Convite em 2 toques (G2-9)', () => {
+  it('abre no link com o convite já gerado: o próximo toque é compartilhar', async () => {
+    mockCreateLink.mockResolvedValue({ id: 'i1', code: '123456', url: 'https://noowe/i/abc', expiresAt: null });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    const view = render(
+      <QueryClientProvider client={client}>
+        <InviteToTableSheet visible onClose={jest.fn()} tableSessionId="s1" restaurantName="Noowe" userInviteEnabled guestLinkEnabled searchMinChars={3} />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(view.getByText('Compartilhar link e código')).toBeTruthy());
+    expect(mockCreateLink).toHaveBeenCalledTimes(1);
     client.clear();
   });
 });

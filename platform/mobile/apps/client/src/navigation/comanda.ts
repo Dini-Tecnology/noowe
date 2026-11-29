@@ -22,6 +22,7 @@ export const EXPERIENCE_ROUTES: readonly string[] = [
   'ModoFamilia',
   'KidsActivities',
   'PaymentSuccess',
+  'DigitalReceipt',
   'TableWelcome',
   'QrScanner',
 ];

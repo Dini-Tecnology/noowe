@@ -1,8 +1,8 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import Toast from 'react-native-toast-message';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
@@ -63,6 +63,18 @@ export default function MenuScreen({ route, navigation }: any) {
     queryFn: () => customerBackend.getMenu(restaurantId!),
     enabled: !!restaurantId,
   });
+  // N1-1: item que a cozinha bloqueia some do cardápio na hora, sem esperar o cache de 5 min.
+  const menuClient = useQueryClient();
+  useEffect(() => {
+    if (!restaurantId) return undefined;
+    let channel: ReturnType<typeof customerBackend.subscribeToMenuChanges> | undefined;
+    try {
+      channel = customerBackend.subscribeToMenuChanges(restaurantId, () => {
+        void menuClient.invalidateQueries({ queryKey: ['menu', restaurantId] });
+      });
+    } catch { return undefined; }
+    return () => { void channel?.unsubscribe(); };
+  }, [restaurantId, menuClient]);
   // ADR-013 §2.9: grupos de opções, ingredientes removíveis e upsell. Se a leitura falhar, o
   // cardápio continua; o servidor recusa com mensagem clara o item que exige escolha.
   const customizations = useQuery({
@@ -95,9 +107,10 @@ export default function MenuScreen({ route, navigation }: any) {
     [menu.data],
   );
   const filteredItems = useMemo(() => {
-    const items = menu.data?.items ?? [];
+    // MX-06: item marcado para outros serviços não aparece nesta jornada (dado do item, não ramificação de tela).
+    const items = (menu.data?.items ?? []).filter((item) => !item.serviceModels?.length || !journeyModel || item.serviceModels.includes(journeyModel));
     return selectedCategory === 'all' ? items : items.filter((item) => item.categoryId === selectedCategory);
-  }, [menu.data?.items, selectedCategory]);
+  }, [menu.data?.items, selectedCategory, journeyModel]);
   // "Monte seu Combo" only makes sense while browsing the Combos tab — showing
   // it on every tab would suggest you can build a combo out of desserts.
   const combosCategoryId = useMemo(

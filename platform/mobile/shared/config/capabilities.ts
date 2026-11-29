@@ -74,6 +74,10 @@ export type RestaurantCapabilityPolicies = {
   comboDiscountBps: number | null;
   pickupCapacityPerSlot: number | null;
   pickupExpiryMin: number | null;
+  /** F3-6: grade da retirada agendada (parâmetros do restaurante). Ausente em servidor antigo. */
+  pickupSlotStepMin?: number | null;
+  pickupSlotLeadMin?: number | null;
+  pickupSlotCount?: number | null;
   stampsPerReward: number | null;
   /** ADR-013 — regras de aceite, retirada e pagamento do Quick Service. */
   noPickupPolicy: NoPickupPolicy | null;

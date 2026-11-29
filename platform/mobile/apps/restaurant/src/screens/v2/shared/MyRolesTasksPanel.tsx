@@ -7,6 +7,7 @@ import { supabaseApiAdapter, type StaffTask } from '@okinawa/shared/services/sup
 import { useRestaurantRole } from '../../../contexts/RestaurantRoleContext';
 import { filterTasksByRole, taskFilterRoles, taskRoleTag } from './roleTasks';
 import { ROLE_LABELS } from './staffRoles';
+import { elapsedLabel } from './useRestaurantOperations';
 
 /**
  * Tarefas de todas as funções da pessoa, com etiqueta e filtro. Só aparece para quem acumula funções. A aba de
@@ -77,7 +78,11 @@ export function MyRolesTasksPanel() {
             <View key={task.id} style={[styles.row, { borderTopColor: colors.border }]}>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '600', color: colors.foreground }}>{task.title}</Text>
-                {task.detail ? <Text style={{ fontSize: 12, color: colors.foregroundSecondary }}>{task.detail}</Text> : null}
+                {task.detail || task.createdAt ? (
+                  <Text style={{ fontSize: 12, color: colors.foregroundSecondary }}>
+                    {[task.detail, task.createdAt ? (elapsedLabel(task.createdAt) === 'agora' ? 'agora' : `há ${elapsedLabel(task.createdAt)}`) : null].filter(Boolean).join(' · ')}
+                  </Text>
+                ) : null}
               </View>
               {tag ? (
                 <View style={[styles.tag, { backgroundColor: colors.backgroundSecondary }]}>

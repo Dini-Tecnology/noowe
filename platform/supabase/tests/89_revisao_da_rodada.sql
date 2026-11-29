@@ -46,7 +46,8 @@ begin
   perform public.restaurant_apply_promo_code(pg_temp.ctx('r'), 'FUNDADOR');
   select count(*) into n from public.subscription_invoices where restaurant_id = pg_temp.ctx('r') and kind = 'renewal' and status in ('open', 'overdue');
   assert n = 0, 'nenhuma fatura cheia em aberto: ' || n;
-  assert (select status from public.subscription_invoices where restaurant_id = pg_temp.ctx('r') and kind = 'renewal' order by created_at limit 1) = 'void', 'a antiga é anulada';
+  -- As faturas nascem na mesma transação (mesmo created_at): conferir pela existência, não pela ordem.
+  assert exists (select 1 from public.subscription_invoices where restaurant_id = pg_temp.ctx('r') and kind = 'renewal' and status = 'void'), 'a antiga é anulada';
 end $$;
 select pass('código de fundador no fim do teste: a fatura cheia já gerada é anulada, sem duas faturas para o mesmo período');
 

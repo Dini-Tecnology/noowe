@@ -185,3 +185,26 @@ test("ao confirmar o estorno total, registra só o split devolvido com done = tr
   assert.equal(calls.find((c) => c.fn === "service_refund_split_returned")!.args.p_cents, 50);
   assert.ok(calls.findIndex((c) => c.fn === "service_refund_split_returned") < calls.findIndex((c) => c.fn === "service_payment_apply_event"));
 });
+
+// ---- PAG-02b: cartão cobrado na conta da NOOWE, com split ao restaurante ------------------------------------------
+test("conta da NOOWE: estorno total devolve o split do restaurante e o resto vira ajuste na fatura", async () => {
+  // R$ 50,00; split do restaurante R$ 46,51; mesmo dia: a NOOWE devolve a parte dela (R$ 1,50).
+  const platformJob = { ...job, amountCents: 5000, chargeAccount: "platform", restaurantWalletId: "w_rest", returnSplitCents: 150 };
+  const { deps, calls, refunds } = setup({ job: platformJob, split: [{ id: "spl_r", walletId: "w_rest", fixedValue: 46.51, totalValue: 46.51 }] });
+  await handleRefund(req(), deps);
+  assert.equal(refunds[0][0], "service-key", "usa a chave da conta da NOOWE (ASAAS_ROOT_API_KEY)");
+  assert.deepEqual(refunds[0][4], [{ id: "spl_r", value: 4651 }]);
+  const excess = calls.find((c) => c.fn === "service_refund_platform_excess")!.args;
+  // Invariante 4: split devolvido + ajuste = valor estornado − parte da NOOWE devolvida.
+  assert.equal(4651 + excess.p_cents, 5000 - 150);
+  assert.equal(calls.find((c) => c.fn === "service_refund_split_returned")!.args.p_cents, 150);
+  assert.ok(!calls.some((c) => c.fn === "service_payment_account_secrets"), "não usa a chave da subconta");
+});
+
+test("conta da NOOWE: estorno parcial sai todo do split do restaurante, sem ajuste", async () => {
+  const platformJob = { ...job, total: false, amountCents: 1000, chargeAccount: "platform", restaurantWalletId: "w_rest", returnSplitCents: 0 };
+  const { deps, calls, refunds } = setup({ job: platformJob, split: [{ id: "spl_r", walletId: "w_rest", fixedValue: 46.51 }] });
+  await handleRefund(req(), deps);
+  assert.deepEqual(refunds[0][4], [{ id: "spl_r", value: 1000 }]);
+  assert.equal(calls.find((c) => c.fn === "service_refund_platform_excess")!.args.p_cents, 0);
+});

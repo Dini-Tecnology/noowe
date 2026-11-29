@@ -67,6 +67,7 @@ import KitchenDisplayScreen from '../screens/v2/KitchenDisplayScreen';
 import TablesScreen from '../screens/v2/TablesScreen';
 import SettingsScreen from '../screens/v2/SettingsScreen';
 import BarKDSScreen from '../screens/v2/BarKDSScreen';
+import ExpeditionScreen from '../screens/v2/ExpeditionScreen';
 import MenuScreen from '../screens/v2/MenuScreen';
 import ReservationsScreen from '../screens/v2/ReservationsScreen';
 import StaffScreen from '../screens/v2/StaffScreen';
@@ -106,6 +107,7 @@ import ConfigPaymentsScreen from '../screens/v2/config/ConfigPaymentsScreen';
 import PaymentAccountScreen from '../screens/v2/config/PaymentAccountScreen';
 import ConfigMarketplaceScreen from '../screens/v2/config/ConfigMarketplaceScreen';
 import PlanScreen from '../screens/v2/config/PlanScreen';
+import AuditScreen from '../screens/v2/config/AuditScreen';
 import FiscalSetupScreen from '../screens/fiscal/FiscalSetupScreen';
 import FiscalDocumentsScreen from '../screens/fiscal/FiscalDocumentsScreen';
 import UserAccountScreen from '../screens/v2/UserAccountScreen';
@@ -164,16 +166,33 @@ function withRoleGuard<P extends object>(
           <Text style={{ fontSize: 18, fontWeight: '700', color: '#1A1A1A', marginBottom: 8 }}>
             Acesso restrito
           </Text>
-          <Text style={{ color: '#6B7280', textAlign: 'center' }}>
-            {serverRole
-              ? `Seu perfil (${serverRole}) não tem permissão para acessar esta área.`
-              : 'Sem permissão de acesso. Contacte o administrador do restaurante.'}
-          </Text>
+          {serverRole ? (
+            <Text style={{ color: '#6B7280', textAlign: 'center' }}>
+              {`Seu perfil (${serverRole}) não tem permissão para acessar esta área.`}
+            </Text>
+          ) : <NoAccessReason />}
         </View>
       );
     }
     return <Component {...props} />;
   };
+}
+
+/** MX-26: quem foi desativado vê de qual restaurante e o motivo, não uma mensagem genérica. */
+function NoAccessReason() {
+  const [info, setInfo] = React.useState<{ restaurantName: string; reason: string | null } | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    supabaseApiAdapter.getMyDeactivation().then((d) => { if (alive) setInfo(d); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+  return (
+    <Text style={{ color: '#6B7280', textAlign: 'center' }}>
+      {info
+        ? `Seu acesso a ${info.restaurantName} foi desativado${info.reason ? `: ${info.reason}` : '.'} Fale com o gerente ou o dono.`
+        : 'Sem permissão de acesso. Contacte o administrador do restaurante.'}
+    </Text>
+  );
 }
 
 /** Keeps operational screens aligned with the journey exposed to customers. */
@@ -222,11 +241,13 @@ const GuardedConfigKitchen = withRoleGuard(ConfigKitchenScreen, ['owner', 'manag
 const GuardedConfigPayments = withRoleGuard(ConfigPaymentsScreen, ['owner', 'manager']);
 const GuardedPaymentAccount = withRoleGuard(PaymentAccountScreen, ['owner', 'manager']);
 const GuardedPlan = withRoleGuard(PlanScreen, ['owner']);
+const GuardedAudit = withRoleGuard(AuditScreen, ['owner', 'manager']);
 const GuardedConfigMarketplace = withRoleGuard(ConfigMarketplaceScreen, ['owner', 'manager']);
 const GuardedFiscalSetup = withRoleGuard(FiscalSetupScreen, ['owner', 'manager']);
 const GuardedFiscalDocuments = withRoleGuard(FiscalDocumentsScreen, ['owner', 'manager']);
 const GuardedWaiter = withRoleGuard(WaiterScreen, ['owner', 'manager', 'waiter', 'maitre']);
 const GuardedBarKDS = withRoleGuard(BarKDSScreen, ['owner', 'manager', 'barman', 'chef']);
+const GuardedExpedition = withRoleGuard(ExpeditionScreen, ['owner', 'manager', 'chef', 'waiter', 'maitre']);
 // Configuração do Quick muda regras de dinheiro (tolerância, estorno): só dono e gerente.
 const GuardedQuickService = withRoleGuard(QuickServiceScreen, ['owner', 'manager']);
 // Painel de pedidos: quem atende o balcão. O servidor decide quem cancela depois do preparo.
@@ -525,6 +546,7 @@ function MainStack() {
       <Stack.Screen name="Waiter" component={JourneyWaiter} options={scaleFadeScreenOptions} />
       <Stack.Screen name="Maitre" component={JourneyMaitre} options={scaleFadeScreenOptions} />
       <Stack.Screen name="BarKDS" component={GuardedBarKDS} options={scaleFadeScreenOptions} />
+      <Stack.Screen name="Expedition" component={GuardedExpedition} options={scaleFadeScreenOptions} />
       <Stack.Screen name="QRGenerator" component={GuardedQRGenerator} options={scaleFadeScreenOptions} />
       <Stack.Screen name="QRBatch" component={GuardedQRBatch} options={scaleFadeScreenOptions} />
       <Stack.Screen name="OrderPayment" component={OrderPaymentScreen} options={scaleFadeScreenOptions} />
@@ -552,6 +574,7 @@ function MainStack() {
       <Stack.Screen name="ConfigPayments" component={GuardedConfigPayments} options={scaleFadeScreenOptions} />
       <Stack.Screen name="PaymentAccount" component={GuardedPaymentAccount} options={scaleFadeScreenOptions} />
       <Stack.Screen name="Plan" component={GuardedPlan} options={scaleFadeScreenOptions} />
+      <Stack.Screen name="Audit" component={GuardedAudit} options={scaleFadeScreenOptions} />
       <Stack.Screen name="ConfigMarketplace" component={GuardedConfigMarketplace} options={scaleFadeScreenOptions} />
       <Stack.Screen name="FiscalSetup" component={GuardedFiscalSetup} options={scaleFadeScreenOptions} />
       <Stack.Screen name="FiscalDocuments" component={GuardedFiscalDocuments} options={scaleFadeScreenOptions} />

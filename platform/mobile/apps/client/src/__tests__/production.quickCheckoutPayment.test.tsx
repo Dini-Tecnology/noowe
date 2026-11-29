@@ -147,14 +147,17 @@ test('CPF exigido na primeira cobrança é pedido e reenviado com a mesma chave'
   client.clear();
 });
 
-test('restaurante sem pagamento online avisa antes e não cria pedido', async () => {
+// RV-05 (decisão provisória de 29/11): sem pagamento online, qualquer valor vira "Pague no balcão".
+test('restaurante sem pagamento online: acima do mínimo também faz o pedido para pagar no balcão', async () => {
   mockMode.mockResolvedValue('unavailable');
+  mockPayAtCounter.mockResolvedValue({ orderId: 'o1', orderNumber: '8' });
   const { view, client } = renderScreen();
-  await waitFor(() => expect(view.getByText('Este restaurante ainda não aceita pagamento online.')).toBeTruthy());
+  await waitFor(() => expect(view.getByText('Este restaurante não recebe pelo app. Faça o pedido e pague no balcão.')).toBeTruthy());
   expect(view.queryByTestId('receipt-document-switch')).toBeNull();
-  fireEvent.press(view.getByLabelText('Li e aceito a política de retirada'));
-  fireEvent.press(view.getByTestId('pay-button'));
-  expect(mockPlace).not.toHaveBeenCalled();
+  await acceptAndPay(view);
+  await waitFor(() => expect(view.getByText('Pague no balcão · Pedido nº 8')).toBeTruthy());
+  expect(mockPayAtCounter).toHaveBeenCalledWith('o1');
+  expect(mockStart).not.toHaveBeenCalled();
   client.clear();
 });
 
@@ -263,7 +266,7 @@ test('restaurante sem pagamento online: abaixo do mínimo faz o pedido para paga
   mockPayAtCounter.mockResolvedValue({ orderId: 'o1', orderNumber: '7' });
   const { view, client } = renderScreen();
   await waitFor(() => expect(view.getByText('Fazer pedido e pagar no balcão')).toBeTruthy());
-  expect(view.getByText('O valor está abaixo do mínimo para pagar pelo app. Faça o pedido e pague no balcão.')).toBeTruthy();
+  expect(view.getByText('Este restaurante não recebe pelo app. Faça o pedido e pague no balcão.')).toBeTruthy();
   await acceptAndPay(view);
   await waitFor(() => expect(view.getByText('Pague no balcão · Pedido nº 7')).toBeTruthy());
   expect(mockPayAtCounter).toHaveBeenCalledWith('o1');

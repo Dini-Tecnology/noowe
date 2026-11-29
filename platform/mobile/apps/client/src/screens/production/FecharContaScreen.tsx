@@ -47,7 +47,6 @@ export default function FecharContaScreen({ route, navigation }: any) {
     enabled: !!tableSessionId && !!bill.data?.items.length,
     retry: false,
   });
-  const myShare = plan.data?.shares.find((share) => share.participantId === me?.dinerId);
   const { shares } = useBillShares(tableSessionId);
   const summary = useQuery({
     queryKey: ['bill-summary', tableSessionId, bill.dataUpdatedAt, shares.dataUpdatedAt],
@@ -56,6 +55,14 @@ export default function FecharContaScreen({ route, navigation }: any) {
     placeholderData: (previous) => previous,
   });
   const balanceCents = summary.data?.balanceCents ?? plan.data?.balanceCents;
+  // O saldo do resumo manda: conta quitada (ex.: paga no salão) não deixa "Você paga" de uma prévia antiga.
+  const myShare = balanceCents === 0 ? undefined : plan.data?.shares.find((share) => share.participantId === me?.dinerId);
+  // Enquanto a parte de cada um não chega, nada de "R$ 0,00" nem de "Encerrar visita" (QA PADRONIZAÇÃO 08).
+  const hasItems = !!bill.data?.items.length;
+  // Sem "minha parte" mas com o saldo conhecido, segue o fluxo normal (escolher como pagar); só sem nada é erro.
+  const summaryKnown = summary.data != null;
+  const planFailed = hasItems && !summaryKnown && (plan.isError || summary.isError);
+  const loadingShare = hasItems && !planFailed && (!summaryKnown || (!plan.data && !plan.isError));
   const leftWithoutPaying = me?.isHost ? summary.data?.leftWithoutPaying ?? [] : [];
   // Parcela já criada (ou cobrança em andamento): retoma em vez de refazer a divisão.
   const myActiveShare = shares.data?.find((share) => share.participantId === me?.dinerId && (share.status === 'open' || share.status === 'pending_payment'));
@@ -87,9 +94,10 @@ export default function FecharContaScreen({ route, navigation }: any) {
         type: 'bill',
         message: `Fechar conta — total da mesa ${money(bill.data?.subtotal ?? 0)}`,
       }),
-    onSuccess: () => {
+    onSuccess: (call) => {
       billCooldown.start();
-      Alert.alert('Chamado enviado', 'A equipe foi avisada e vai preparar o fechamento da sua conta.');
+      const eta = (call as { etaMin?: number } | null)?.etaMin;
+      Alert.alert('Chamado enviado', `A equipe foi avisada e vai preparar o fechamento da sua conta${typeof eta === 'number' && eta > 0 ? `. Previsão: até ${eta} min` : ''}.`);
     },
     onError: (error: Error) => Alert.alert('Não foi possível chamar a equipe', error.message),
   });
@@ -250,7 +258,7 @@ export default function FecharContaScreen({ route, navigation }: any) {
               )}
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Sua parte do consumo</Text>
-                <Text style={styles.summaryValue}>{moneyCents(myShare?.baseCents ?? 0)}</Text>
+                <Text style={styles.summaryValue}>{loadingShare || planFailed ? '—' : moneyCents(myShare?.baseCents ?? 0)}</Text>
               </View>
               {summary.data?.feeOrTipMode !== 'tip' && (myShare?.feeCents ?? 0) > 0 && (
                 <View style={styles.summaryRow}>
@@ -260,7 +268,7 @@ export default function FecharContaScreen({ route, navigation }: any) {
               )}
               <View style={styles.payRow}>
                 <Text style={styles.payLabel}>Você paga</Text>
-                <Text style={styles.payValue}>{moneyCents(myShare?.amountCents ?? 0)}</Text>
+                <Text style={styles.payValue}>{loadingShare || planFailed ? '—' : moneyCents(myShare?.amountCents ?? 0)}</Text>
               </View>
               <Text style={styles.summaryLabel}>
                 {summary.data?.feeOrTipMode === 'tip'
@@ -272,17 +280,20 @@ export default function FecharContaScreen({ route, navigation }: any) {
             <TouchableOpacity
               style={styles.cta}
               onPress={() => {
+                if (planFailed) { void plan.refetch(); return; }
+                if (loadingShare) return;
                 if (myActiveShare) navigation.navigate('SharePayment', { tableSessionId, restaurantName: restaurant.data?.name });
                 else if (myShare) payMine.mutate();
                 // Ainda há saldo, mas nada marcado como seu: a pessoa escolhe como ajudar a quitar.
                 else if ((balanceCents ?? 0) > 0) navigation.navigate('SplitBill', { tableSessionId, restaurantName: restaurant.data?.name });
                 else finishVisit.mutate();
               }}
-              disabled={finishVisit.isPending || payMine.isPending}
+              disabled={finishVisit.isPending || payMine.isPending || loadingShare}
               accessibilityRole="button"
+              testID="fechar-conta-cta"
             >
               <Text style={styles.ctaText}>
-                {myActiveShare
+                {planFailed ? 'Não carregou sua parte · Tentar de novo' : loadingShare ? 'Carregando sua parte…' : myActiveShare
                   ? 'Continuar pagamento'
                   : myShare
                     ? (payMine.isPending ? 'Preparando…' : 'Pagar e concluir minha conta')

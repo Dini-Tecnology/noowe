@@ -239,3 +239,19 @@ test("QA PAG-05: cartão recusado depois (captura recusada / reprovado na análi
     assert.equal(applied()[0].args.p_gateway_status, "failed");
   }
 });
+
+// ---- PAG-02b: avisos da conta da NOOWE chegam pela billing-webhook -----------------------------------------------
+test("conta da NOOWE: só aplica cobrança marcada como dela; a da subconta vira órfã", async () => {
+  const { processPaymentEvent } = await import("./handler.ts");
+  const event = { id: "evt_p", event: "PAYMENT_CONFIRMED", payment: { id: "pay_asaas", externalReference: PAY, status: "CONFIRMED", value: 12.34 } };
+  const marked = await setup({ local: { paymentId: PAY, provider: "asaas", paymentAccountId: ACCT, providerRef: "pay_asaas", status: "pending", chargeAccount: "platform" } });
+  await processPaymentEvent(event, { accountId: null, apiKey: "root", platform: true }, marked.deps);
+  assert.equal(marked.applied().length, 1);
+  const sub = await setup();
+  await processPaymentEvent(event, { accountId: null, apiKey: "root", platform: true }, sub.deps);
+  assert.equal(sub.applied().length, 0, "cobrança da subconta não é tratada pelo aviso da conta da NOOWE");
+  // E o aviso da subconta não trata cobrança da conta da NOOWE.
+  const cross = await setup({ local: { paymentId: PAY, provider: "asaas", paymentAccountId: ACCT, providerRef: "pay_asaas", status: "pending", chargeAccount: "platform" } });
+  await handleWebhook(req("PAYMENT_CONFIRMED"), cross.deps);
+  assert.equal(cross.applied().length, 0);
+});

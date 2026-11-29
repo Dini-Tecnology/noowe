@@ -51,7 +51,7 @@ begin
 end $$;
 select pass('a fatura chega ao provedor, com o CNPJ do perfil e vencimento válido');
 
--- Sem cobrança, não há atraso; quem corrige depois ainda recebe.
+-- MX-10 (reteste de 27/11): sem cobrança no Asaas a fatura também vence, e o Dono é avisado do que falta; quem corrige depois ainda recebe.
 do $$
 declare r uuid := pg_temp.ctx('r'); i public.subscription_invoices;
 begin
@@ -59,8 +59,7 @@ begin
   i := private.invoice_create(r, 'renewal', now(), now() + interval '1 month', 19900, 'Plano');
   update public.subscription_invoices set due_at = now() - interval '40 days', attempts = 6, claimed_at = now() - interval '2 days' where id = i.id;
   perform private.subscription_tick();
-  assert (select status from public.subscription_invoices where id = i.id) = 'open', 'sem cobrança não vence';
-  assert not (select coalesce((select orders_suspended from private.restaurant_billing_flags where restaurant_id = r), false)), 'nem suspende';
+  assert (select status from public.subscription_invoices where id = i.id) = 'overdue', 'sem cobrança também vence';
   perform public.service_invoice_attach(i.id, null, null, null, 'Restaurante sem CNPJ para gerar a fatura');
   assert exists (select 1 from public.notifications n where n.metadata->>'kind' = 'plan_invoice_blocked'), 'o Dono é avisado';
   -- Com cobrança, o atraso corre.

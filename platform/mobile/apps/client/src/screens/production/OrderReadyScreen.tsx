@@ -42,9 +42,13 @@ export default function OrderReadyScreen() {
     queryKey: ['orders', orderId],
     queryFn: () => customerBackend.getOrder(orderId),
     enabled: !!orderId,
+    // QUICK-RT: se o aviso em tempo real não chegar, a retirada aparece mesmo assim em poucos segundos.
+    refetchInterval: (current) => (current.state.data && ['ready', 'checking'].includes(current.state.data.fulfillmentStatus) ? 10_000 : false),
   });
   const order = query.data;
-  const { policies } = useServiceTypeFor(order?.restaurantId, order?.serviceModel);
+  const { policies, capabilities } = useServiceTypeFor(order?.restaurantId, order?.serviceModel);
+  // P1-6: o loyalty_mode do restaurante decide se há cartão de selos para mostrar.
+  const usesStamps = capabilities?.loyaltyMode === 'stamps' || capabilities?.loyaltyMode === 'mixed';
 
   // Offline: sem pedido carregado, usa o que ficou guardado no aparelho.
   const [cached, setCached] = useState<CachedPickup | null>(null);
@@ -222,7 +226,7 @@ export default function OrderReadyScreen() {
         )}
 
         {/* Quick Service premia com selo na retirada (ADR-005), não com pontos por pedido. */}
-        {(ready || pickedUp) && (
+        {(ready || pickedUp) && usesStamps && (
           <View style={styles.stampCard}>
             <Ionicons name="ribbon-outline" size={24} color={colors.primary} />
             <View style={{ flex: 1 }}>

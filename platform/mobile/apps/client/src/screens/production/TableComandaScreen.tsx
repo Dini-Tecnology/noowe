@@ -22,6 +22,11 @@ import { money, StateView, useQueryRefreshControl, tableLabel, translateOrderErr
 const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=80';
 
+const etaText = (call: unknown) => {
+  const eta = (call as { etaMin?: number } | null)?.etaMin;
+  return typeof eta === 'number' && eta > 0 ? ` e deve vir em até ${eta} min` : '';
+};
+
 const AVATAR_TONES = ['#EA580C', '#DB2777', '#2563EB', '#9333EA', '#0D9488', '#CA8A04'];
 
 type PersonGroup = {
@@ -34,13 +39,11 @@ type PersonGroup = {
 };
 
 /**
- * "Comanda" — the running tab of a casual dining table, grouped by person
- * ("Você R$176", "Maria R$58" …). Unlike fine dining's Fechar Conta, this is
- * the everyday view a family checks mid-meal, not the payment step: it shows
- * what has already been sent to the kitchen, plus a way to add more from the
- * still-unsent cart.
+ * "Comanda" — a conta corrente da mesa, por pessoa ("Você R$176", "Maria R$58"…). É a mesma tela em todo serviço
+ * com mesa (Fine e Casual): mostra o que já foi enviado, o que falta enviar e o caminho para pagar. Dividir,
+ * convidar e chamar garçom aparecem pelas capabilities, nunca pelo nome do serviço.
  */
-export default function CasualDiningComandaScreen({ navigation }: any) {
+export default function TableComandaScreen({ navigation }: any) {
   const colors = useColors();
   const cart = useCart();
   const { session, offline } = useVisitSession();
@@ -96,7 +99,8 @@ export default function CasualDiningComandaScreen({ navigation }: any) {
         tableId: session!.tableId,
         type: 'waiter',
       }),
-    onSuccess: () => Alert.alert('Chamado enviado', 'Um garçom foi avisado.'),
+    // S1-2: confirmação com a previsão do restaurante.
+    onSuccess: (call) => Alert.alert('Chamado enviado', `Um garçom foi avisado${etaText(call)}.`),
     onError: (error: Error) => Alert.alert('Não foi possível chamar', error.message),
   });
 
@@ -134,6 +138,11 @@ export default function CasualDiningComandaScreen({ navigation }: any) {
 
   const goToMenu = useCallback(
     () => navigation.navigate('Menu', { restaurantId: session?.restaurantId }),
+    [navigation, session],
+  );
+
+  const openCheckout = useCallback(
+    () => navigation.navigate('FecharConta', { tableSessionId: session?.tableSessionId }),
     [navigation, session],
   );
 
@@ -380,10 +389,16 @@ export default function CasualDiningComandaScreen({ navigation }: any) {
             </TouchableOpacity>
           )}
 
-          {groups.length > 0 && (bill.data?.participants.length ?? 0) > 1 && (
-            <TouchableOpacity style={styles.splitBtn} onPress={openSplitBill} activeOpacity={0.9} accessibilityRole="button">
-              <Ionicons name="git-branch-outline" size={18} color={colors.primaryForeground} />
-              <Text style={styles.splitBtnText}>Dividir Conta</Text>
+          {capabilities?.splitBill && groups.length > 0 && (bill.data?.participants.length ?? 0) > 1 && (
+            <TouchableOpacity style={styles.addMoreBtn} onPress={openSplitBill} activeOpacity={0.9} accessibilityRole="button">
+              <Text style={styles.addMoreText}>Dividir Conta</Text>
+            </TouchableOpacity>
+          )}
+
+          {groups.length > 0 && (
+            <TouchableOpacity style={styles.splitBtn} onPress={openCheckout} activeOpacity={0.9} accessibilityRole="button" testID="comanda-pay-button">
+              <Ionicons name="card-outline" size={18} color={colors.primaryForeground} />
+              <Text style={styles.splitBtnText}>Fechar conta</Text>
             </TouchableOpacity>
           )}
         </ScrollView>

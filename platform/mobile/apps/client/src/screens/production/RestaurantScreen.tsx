@@ -99,6 +99,8 @@ export default function RestaurantScreen({ route, navigation }: any) {
     queryFn: async () => (await customerBackend.getQuickServiceStatus([restaurantId]))[restaurantId] ?? null,
     enabled: orderAhead,
     staleTime: 30 * 1000,
+    // APP-02: aberto na virada do dia, o estado ("Encerrando pedidos") se atualiza sem reiniciar o app.
+    refetchInterval: 60 * 1000,
   });
   const myOrders = useQuery({
     queryKey: ['orders', 'restaurant', restaurantId],

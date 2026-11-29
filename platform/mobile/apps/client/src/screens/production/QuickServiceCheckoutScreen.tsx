@@ -22,9 +22,9 @@ import { savedCards as savedCardsApi } from '../../services/saved-cards';
 import { PaymentPending, PaymentSheet, type PaymentSelection } from '../../components/payment/PaymentSheet';
 import { centsFromDigits, money, moneyCents, percentFromBps, translateOrderError } from './shared';
 import { formatDistance, isFarFromRestaurant, pickupPolicyText } from './quick-service-ui';
+import { usePaymentSync } from '../../hooks/usePaymentSync';
 import { INVALID_RECEIPT_DOCUMENT, RECEIPT_DOCUMENT_OFF, receiptDocumentForPayment, taxDocumentConsentForPayment } from '../../components/payment/ReceiptDocumentField';
 
-const HEADER_GRADIENT = ['#FF5724', '#F97316', '#F59E0B'] as const;
 
 // Só o que o provedor cobra de verdade (ADR-020): Pix e cartão salvo. Carteiras ficam fora até existir cobrança real.
 const slotOf = (selection: PaymentSelection | null) => (selection?.kind === 'card' ? `card:${selection.cardId}` : 'pix');
@@ -37,7 +37,7 @@ export type QuickCheckoutParams = {
 };
 
 /** Cobrança criada e ainda não confirmada: Pix com `code`; cartão salvo sem código, esperando o webhook. */
-type PendingCharge = { orderId: string; code: string | null; expiresAt: string | null; simulated: boolean; approved?: boolean; counterNumber?: string | null };
+type PendingCharge = { orderId: string; paymentId?: string | null; code: string | null; expiresAt: string | null; simulated: boolean; approved?: boolean; counterNumber?: string | null };
 
 /**
  * Checkout do Skip the Line: cria o pedido e a cobrança no provedor que o servidor indicar.
@@ -63,7 +63,8 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
   const lastAppliedCoupon = useRef('');
   // Cupom digitado e não aplicado não pode sumir em silêncio: pagar espera o "Aplicar".
   const couponPending = couponInput.trim() !== couponCode;
-  const [tipBps, setTipBps] = useState(0);
+  // Gorjeta: o padrão vem do servidor (tipDefaultBps), como na mesa; null = a pessoa ainda não escolheu.
+  const [tipChoiceBps, setTipBps] = useState<number | null>(null);
   const [tipDigits, setTipDigits] = useState('');
   const tipCents = tipDigits ? parseInt(tipDigits, 10) : 0;
   const checkoutKey = useRef(Crypto.randomUUID());
@@ -72,6 +73,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
   const { policies } = useServiceTypeFor(cart.restaurantId, 'quick_service');
   const tipOptions = policies?.feeOrTipMode === 'tip' ? policies.tipPresetsBps : [];
   const tipOffered = tipOptions.length > 0;
+  const tipBps = tipChoiceBps ?? (tipOffered ? policies?.tipDefaultBps ?? 0 : 0);
   const restaurant = useQuery({
     queryKey: ['restaurant', cart.restaurantId],
     queryFn: () => customerBackend.getRestaurant(cart.restaurantId!),
@@ -114,6 +116,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
   });
 
   const place = useMutation({
+    retry: false, // cobrança: o servidor já repete o que é seguro; aqui o cliente veria o dobro da espera
     mutationFn: async (selection: PaymentSelection | null) => {
       const orderItems: PlaceOrderItem[] = cartOrderItems(cart.items);
       if (!orderItems.length) throw new Error('A comanda está vazia.');
@@ -146,7 +149,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
         if (paidWithCoupon || fresh?.paymentStatus === 'confirmed') return { order, payment: { paymentStatus: 'confirmed' } as any, slot: '' };
       }
       // RV-05: abaixo do mínimo online não há cobrança no app. O pedido espera o caixa confirmar no balcão.
-      if (noMethod) {
+      if (payAtCounter) {
         const counter = await customerBackend.payAtCounter(order.id);
         return { order, payment: { paymentStatus: 'pending', counter: true, orderNumber: counter.orderNumber } as any, slot: '' };
       }
@@ -181,7 +184,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
         return undefined;
       }
       if (payment.paymentStatus === 'pending' && (payment.pixCode || payment.cardResult)) {
-        setPix({ orderId: order.id, code: payment.pixCode, expiresAt: payment.paymentExpiresAt, simulated: payment.simulated, approved: payment.cardResult === 'approved' });
+        setPix({ orderId: order.id, paymentId: payment.transactionId || null, code: payment.pixCode, expiresAt: payment.paymentExpiresAt, simulated: payment.simulated, approved: payment.cardResult === 'approved' });
         return undefined;
       }
       Alert.alert('Pagamento não confirmado', 'O pagamento ainda não foi confirmado. Tente novamente.');
@@ -192,6 +195,12 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
       if ((error as { code?: string }).code === 'card_required_saved') { navigation.navigate('AddCard', { restaurantId: cart.restaurantId }); return; }
       if ((error as { code?: string }).code === 'card_not_found') { void queryClient.invalidateQueries({ queryKey: ['saved-cards'] }); }
       if ((error as { code?: string }).code === 'invalid_receipt_document') { Alert.alert('CPF na nota', INVALID_RECEIPT_DOCUMENT); return; }
+      // O Pix sem QR foi cancelado no servidor: a próxima tentativa é outra cobrança.
+      if ((error as { code?: string }).code === 'pix_qr_failed') {
+        chargeKeys.current.clear();
+        Alert.alert('Pix não gerado', (error as Error).message);
+        return;
+      }
       const kind = quickOrderErrorKind(error);
       const existingOrderId = duplicateOrderId(error);
       if (kind === 'duplicate' && existingOrderId) {
@@ -240,6 +249,8 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
     enabled: !!pix,
     refetchInterval: 4000,
   });
+  // Webhook atrasado: o servidor reconsulta o provedor enquanto a cobrança espera.
+  usePaymentSync(pix?.paymentId, () => { void pixOrder.refetch(); });
   const resetPix = useCallback(() => {
     // A chave de idempotência acompanha o pedido: um novo pedido precisa de uma nova chave.
     checkoutKey.current = Crypto.randomUUID();
@@ -260,6 +271,9 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
   // Abaixo do mínimo de um meio, ele some (resposta 79). Pedido zerado pelo cupom não precisa de meio.
   const zeroTotal = quote.data?.totalCents === 0;
   const noMethod = !!quote.data && !zeroTotal && quote.data.pixAvailable === false && quote.data.cardAvailable === false;
+  // RV-05 (decisão de 29/11): sem pagamento online, qualquer valor é pago no balcão. A regra é do servidor
+  // (private.quick_counter_allowed); a tela só oferece o caminho.
+  const payAtCounter = noMethod || (paymentUnavailable && !zeroTotal);
   // Outro cupom é outro valor: a cobrança antiga não serve mais.
   const applyCoupon = useCallback(() => {
     setCouponCode(couponInput.trim());
@@ -283,9 +297,6 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
         headerTitleWrap: { flex: 1 },
         headerTitle: { fontSize: 18, fontWeight: '700', color: '#FFFFFF' },
         headerSubtitle: { fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
-        headerTotal: { alignItems: 'flex-end' },
-        headerTotalLabel: { fontSize: 11, color: 'rgba(255,255,255,0.8)' },
-        headerTotalValue: { fontSize: 20, fontWeight: '800', color: '#FFFFFF' },
         sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.foreground },
         warnCard: {
           flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14,
@@ -302,7 +313,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
   );
 
   const summary = [
-    { label: `Subtotal (${cart.itemCount} ${cart.itemCount === 1 ? 'item' : 'itens'})`, value: money(cart.total) },
+    { label: 'Sua parte do consumo', value: money(cart.total) },
     ...(hasTip && quote.data ? [{ label: 'Gorjeta', value: moneyCents(quote.data.tipCents) }] : []),
     ...(couponDiscountCents > 0 ? [{ label: 'Cupom', value: `− ${moneyCents(couponDiscountCents)}` }] : []),
     ...(quote.data?.convenienceCents ? [{ label: 'Taxa de conveniência NOOWE', value: moneyCents(quote.data.convenienceCents), hint: 'Cobre o pedido pelo app, sem fila. Vai para a NOOWE, não para o restaurante.' }] : []),
@@ -312,7 +323,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
     <ScreenContainer edges={[]}>
       <View style={styles.root}>
         <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-          <LinearGradient colors={HEADER_GRADIENT as unknown as [string, string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.gradientHeader, { paddingTop: insets.top + 8 }]}>
+          <LinearGradient colors={[colors.primary, colors.primaryDark ?? colors.primary]} style={[styles.gradientHeader, { paddingTop: insets.top + 8 }]}>
             <View style={styles.headerTop}>
               <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Voltar">
                 <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
@@ -320,10 +331,6 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
               <View style={styles.headerTitleWrap}>
                 <Text style={styles.headerTitle}>Pagamento</Text>
                 <Text style={styles.headerSubtitle} numberOfLines={1}>{cart.restaurantName ?? 'Quick Service'}</Text>
-              </View>
-              <View style={styles.headerTotal}>
-                <Text style={styles.headerTotalLabel}>Total</Text>
-                <Text style={styles.headerTotalValue}>{quote.data ? moneyCents(quote.data.totalCents) : money(total)}</Text>
               </View>
             </View>
           </LinearGradient>
@@ -359,28 +366,31 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
             <PaymentSheet
               pixAvailable={quote.data?.pixAvailable}
               cardAvailable={quote.data?.cardAvailable}
-              offlineNotice={noMethod ? 'O valor está abaixo do mínimo para pagar pelo app. Faça o pedido e pague no balcão.' : paymentUnavailable ? 'Este restaurante ainda não aceita pagamento online.' : null}
-              payAtCounter={noMethod}
+              offlineNotice={paymentUnavailable ? 'Este restaurante não recebe pelo app. Faça o pedido e pague no balcão.'
+                : noMethod ? 'O valor está abaixo do mínimo para pagar pelo app. Faça o pedido e pague no balcão.' : null}
+              payAtCounter={payAtCounter}
               savedCards={cards.data ?? []}
               onAddCard={() => navigation.navigate('AddCard', { restaurantId: cart.restaurantId })}
               tip={tipOffered ? {
                 options: [0, ...tipOptions].map((bps) => ({
+                  key: String(bps), label: bps ? `${percentFromBps(bps)}%` : 'Sem',
+                  // Só exibição; o valor cobrado é o do servidor (resumo abaixo).
+                  detail: moneyCents(Math.floor((Math.round(total * 100) * bps) / 10000)),
                   // eslint-disable-next-line react-hooks/refs -- chooseTip só mexe no ref quando o botão é tocado, não no render
-                  key: String(bps), label: bps ? `${percentFromBps(bps)}%` : 'Sem', selected: tipBps === bps && tipCents === 0, onPress: () => chooseTip(bps, ''),
+                  selected: tipBps === bps && tipCents === 0, onPress: () => chooseTip(bps, ''),
                 })),
                 customCents: tipCents,
                 onCustomChange: (text) => chooseTip(0, centsFromDigits(text)),
               } : undefined}
               coupon={{ value: couponInput, onChangeText: setCouponInput, action: couponInput.trim() ? 'apply' : couponCode ? 'remove' : null, onAction: applyCoupon, refusal: coupon.data?.refusal }}
               // Só quando há cobrança online: sem ela, o pagamento é no balcão e o CPF é pedido lá.
-              receiptDocument={!zeroTotal && !paymentUnavailable && !noMethod ? { value: receiptDoc, onChange: setReceiptDoc } : undefined}
+              receiptDocument={!zeroTotal && !payAtCounter ? { value: receiptDoc, onChange: setReceiptDoc } : undefined}
               payerDocument={{ required: needsDocument, value: document, onChange: setDocument }}
               scrollRef={scrollRef}
               summary={summary}
               totalCents={quote.data ? quote.data.totalCents : null}
               paying={place.isPending}
-              // Sem pagamento online, só o pedido abaixo do mínimo segue: ele é pago no balcão (decisão de 27/11).
-              disabled={!cart.items.length || !policyAccepted || (paymentUnavailable && !noMethod) || couponPending}
+              disabled={!cart.items.length || !policyAccepted || couponPending}
               onPay={confirmAndPlace}
               declined={declined}
               onDismissDecline={() => setDeclined(null)}
