@@ -24,7 +24,7 @@ cliente rodou no simulador iOS (iPhone 17 Pro) com Metro local, e as contas de t
 |---|---|---|
 | PAG-04/06 Pix | AO VIVO, com o defeito do sandbox ainda aberto | Na QA · Três Serviços, R$ 19,80, a cobrança foi criada, o split foi aplicado e o `GET pixQrCode` devolveu `400 invalid_action` ("erro desconhecido, contate o suporte"). A cobrança foi cancelada, a parcela voltou a ficar aberta e o app mostrou "O banco não gerou o QR do Pix agora…". A parcela não ficou presa. Nesta validação foi corrigida mais uma coisa: as tentativas do QR estavam aninhadas (até 135 s, acima do limite da Edge Function). **Gerar o QR em si depende do suporte do Asaas.** |
 | PAG-02b cartão na conta NOOWE | AO VIVO | Cartão de teste tokenizado na conta raiz (Mastercard •••• 3151, "Padrão") e cobrança de R$ 19,80 aprovada. O webhook da conta raiz atrasou mais de 7 min, e nesta validação o app passou a pedir `payments-sync`: veio `SYNC_CONFIRMED`, transação `completed`, parcela `paid` e recibo nº 612. O estorno por split já tinha passado ao vivo às 03:04 (`PAYMENT_REFUNDED`). |
-| PAG-03 carteiras | Decisão registrada | ADR-034 (adiamento), aguardando a assinatura do Pedro. |
+| PAG-03 carteiras | Adiado por decisão | ADR-034 aceito em 29/11. |
 | PADRONIZAÇÃO | AO VIVO | Comanda única (Fine e Casual) com o botão "Fechar conta". FecharConta sem R$ 0,00 nem "Encerrar visita" enquanto carrega. A mesma folha de pagamento (gorjeta em % e R$ + "Outro valor", cupom, CPF, resumo) aparece na mesa. O texto "Pagamento simulado" saiu. |
 | INV-7 lotação pelo atalho | TESTE | pgTAP 94: chamada direta ao RPC → "permission denied"; a 3ª pessoa vira pedido de aprovação. |
 | OP-01 estação no servidor | TESTE | pgTAP 91 e 115. |
@@ -103,11 +103,10 @@ foi feito na BRNDev Restaurant, que ficou com o Profissional em trial até 29/12
   e ficou "Entregue".
 - Depois de "Sentar cliente", o cartão da mesa mostra "Pessoas 2" e a comanda mostra "0 pessoas": a comanda conta só
   quem entrou pelo app. Fica para decidir se a comanda deve usar o número de lugares informado.
-
-- Há pedidos do Quick pagos que a cozinha nunca avançou: dois da QA · Três Serviços, de 26/11, ainda "Em preparo".
-  Também há um pedido antigo da Noowe Express que segue "Aguardando pagamento". Os dois casos aparecem em "Em
-  andamento" no histórico do cliente. Fechar automaticamente um pedido pago que a cozinha não marcou pede uma
-  regra (prazo e quem é avisado) para o Pedro decidir.
+- Pedidos do Quick pagos que a cozinha nunca avançou, e pedidos sem pagamento e sem validade: **resolvido pelo
+  ADR-036**. No prazo do restaurante (padrão 12 h), o pedido sem pagamento é cancelado e o pago é cancelado e
+  estornado, com tarefa para o gerente (pgTAP 127). Os onze pedidos pagos e parados em dev eram todos de contas
+  sandbox.
 
 ## Bloqueios com pessoas de fora
 
@@ -118,5 +117,5 @@ foi feito na BRNDev Restaurant, que ficou com o Profissional em trial até 29/12
 | Atraso do webhook da conta raiz (mais de 7 min) | Conferir a fila de webhooks da conta NOOWE no painel do Asaas |
 | NotaAS (certificado A1, CSC, IE) | Restaurante ou contador |
 | Projeto de produção, iPhone real e build Android | NOOWE |
-| Assinatura do ADR-034 e das regras provisórias | Pedro |
-| Vendedor de registro do cartão | Pedro, com o contador |
+| Assinatura do ADR-034 e das regras provisórias | Feito em 29/11 por delegação: ADR-034 aceito e regras 3–7 aceitas em `DECISOES-QA-2026-11-29.md` |
+| Vendedor de registro do cartão | Decidido no ADR-035: o restaurante vende e a NOOWE intermedeia. Falta o contador confirmar o tratamento tributário do valor que passa pela conta da NOOWE |
