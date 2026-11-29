@@ -107,6 +107,7 @@ import ConfigPaymentsScreen from '../screens/v2/config/ConfigPaymentsScreen';
 import PaymentAccountScreen from '../screens/v2/config/PaymentAccountScreen';
 import ConfigMarketplaceScreen from '../screens/v2/config/ConfigMarketplaceScreen';
 import PlanScreen from '../screens/v2/config/PlanScreen';
+import AuditScreen from '../screens/v2/config/AuditScreen';
 import FiscalSetupScreen from '../screens/fiscal/FiscalSetupScreen';
 import FiscalDocumentsScreen from '../screens/fiscal/FiscalDocumentsScreen';
 import UserAccountScreen from '../screens/v2/UserAccountScreen';
@@ -240,6 +241,7 @@ const GuardedConfigKitchen = withRoleGuard(ConfigKitchenScreen, ['owner', 'manag
 const GuardedConfigPayments = withRoleGuard(ConfigPaymentsScreen, ['owner', 'manager']);
 const GuardedPaymentAccount = withRoleGuard(PaymentAccountScreen, ['owner', 'manager']);
 const GuardedPlan = withRoleGuard(PlanScreen, ['owner']);
+const GuardedAudit = withRoleGuard(AuditScreen, ['owner', 'manager']);
 const GuardedConfigMarketplace = withRoleGuard(ConfigMarketplaceScreen, ['owner', 'manager']);
 const GuardedFiscalSetup = withRoleGuard(FiscalSetupScreen, ['owner', 'manager']);
 const GuardedFiscalDocuments = withRoleGuard(FiscalDocumentsScreen, ['owner', 'manager']);
@@ -572,6 +574,7 @@ function MainStack() {
       <Stack.Screen name="ConfigPayments" component={GuardedConfigPayments} options={scaleFadeScreenOptions} />
       <Stack.Screen name="PaymentAccount" component={GuardedPaymentAccount} options={scaleFadeScreenOptions} />
       <Stack.Screen name="Plan" component={GuardedPlan} options={scaleFadeScreenOptions} />
+      <Stack.Screen name="Audit" component={GuardedAudit} options={scaleFadeScreenOptions} />
       <Stack.Screen name="ConfigMarketplace" component={GuardedConfigMarketplace} options={scaleFadeScreenOptions} />
       <Stack.Screen name="FiscalSetup" component={GuardedFiscalSetup} options={scaleFadeScreenOptions} />
       <Stack.Screen name="FiscalDocuments" component={GuardedFiscalDocuments} options={scaleFadeScreenOptions} />

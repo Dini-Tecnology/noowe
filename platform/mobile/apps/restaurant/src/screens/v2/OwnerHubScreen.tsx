@@ -512,6 +512,7 @@ export function DashboardTab({ onNavigate, colors }: { onNavigate: (s: string) =
     { title: 'Relatórios', screen: 'Reports', icon: BarChart },
     { title: 'Bar KDS', screen: 'BarKDS', icon: Wine },
     { title: 'Expedição', screen: 'Expedition', icon: ChefHat },
+    { title: 'Auditoria', screen: 'Audit', icon: Lock },
     { title: 'Clientes', screen: 'Customers', icon: Contact },
     { title: 'Fidelidade', screen: 'Loyalty', icon: Award },
     { title: 'Escalas', screen: 'Shifts', icon: CalendarClock },

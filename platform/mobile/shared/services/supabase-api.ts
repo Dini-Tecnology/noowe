@@ -555,6 +555,8 @@ export interface SupabaseApiAdapter {
   /** Motivo obrigatório e audit_log no servidor. */
   retryFiscalDocument(documentId: string, reason: string): Promise<any>;
   fireCourse(orderId: string, course: string): Promise<any>;
+  /** P2-4: trilha de auditoria dos últimos dias (Dono e Gerente). */
+  listAuditLogs(restaurantId: string, days?: number): Promise<{ id: string; action: string; entityType: string | null; reason: string | null; at: string; who: string }[]>;
   /** S1-4: o garçom lança o pedido da mesa; preço e titular vêm do servidor. */
   placeTableOrder(tableId: string, items: { menu_item_id: string; quantity: number }[], idempotencyKey: string): Promise<any>;
   /** N3-5 / O7-3: pedidos prontos para sair e cursos segurados para disparar. */
@@ -1453,6 +1455,11 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
 
   async placeTableOrder(tableId, items, idempotencyKey) {
     return rpcData('restaurant_place_table_order', { p_table_id: tableId, p_items: items, p_idempotency_key: idempotencyKey });
+  },
+
+  async listAuditLogs(restaurantId, days = 90) {
+    const data = await rpcData<unknown>('restaurant_list_audit_logs', { p_restaurant_id: restaurantId, p_days: days, p_limit: 300 });
+    return Array.isArray(data) ? (data as any[]) : [];
   },
 
   async fireCourse(orderId: string, course: string) {
