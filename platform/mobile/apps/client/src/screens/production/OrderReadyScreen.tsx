@@ -42,6 +42,8 @@ export default function OrderReadyScreen() {
     queryKey: ['orders', orderId],
     queryFn: () => customerBackend.getOrder(orderId),
     enabled: !!orderId,
+    // QUICK-RT: se o aviso em tempo real não chegar, a retirada aparece mesmo assim em poucos segundos.
+    refetchInterval: (current) => (current.state.data && ['ready', 'checking'].includes(current.state.data.fulfillmentStatus) ? 10_000 : false),
   });
   const order = query.data;
   const { policies } = useServiceTypeFor(order?.restaurantId, order?.serviceModel);

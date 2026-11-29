@@ -1,4 +1,12 @@
-import { QueryClient } from '@tanstack/react-query';
+import { AppState } from 'react-native';
+import { focusManager, QueryClient } from '@tanstack/react-query';
+
+// No React Native o "foco" é o app voltar para a frente: sem isto, refetchOnWindowFocus não fazia nada
+// e telas abertas ficavam com dado velho até reiniciar o app (QA APP-02 / QUICK-RT).
+focusManager.setEventListener((handleFocus) => {
+  const subscription = AppState.addEventListener('change', (state) => handleFocus(state === 'active'));
+  return () => subscription.remove();
+});
 
 // Configure React Query client with optimized defaults
 export const queryClient = new QueryClient({

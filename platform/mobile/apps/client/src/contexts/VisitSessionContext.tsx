@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ServiceModel } from '@okinawa/shared/config/capabilities';
+import { getSupabaseClient } from '@/shared/services/supabase';
 import customerBackend, { type AcceptTableUserInviteResult, type ServiceQrResolution, type VisitSession } from '../services/customer-backend';
 
 const STORAGE_KEY = '@noowe/client/visit-session/v1';
@@ -201,6 +202,19 @@ export function VisitSessionProvider({ children }: React.PropsWithChildren) {
     await persist(active);
     return active;
   }, [persist]);
+
+  // APP-01: a primeira restauração pode rodar antes do login (sem usuário, o servidor diz "sem visita").
+  // Quando o usuário entra ou troca, a comanda ativa dele é buscada de novo.
+  useEffect(() => {
+    let auth;
+    try { auth = getSupabaseClient()?.auth; } catch { return undefined; } // sem Supabase configurado (testes)
+    if (!auth?.onAuthStateChange) return undefined;
+    const { data } = auth.onAuthStateChange((event, authSession) => {
+      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && authSession?.user) void refreshSession().catch(() => undefined);
+      if (event === 'SIGNED_OUT') void persist(null);
+    });
+    return () => data.subscription.unsubscribe();
+  }, [refreshSession, persist]);
 
   const completeCheckout = useCallback(async (tableSessionId: string) => {
     // Do not clear a newer visit if an older payment finishes in the background.

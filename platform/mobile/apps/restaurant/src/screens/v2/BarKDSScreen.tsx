@@ -9,6 +9,7 @@ import { userErrorMessage } from '@okinawa/shared/utils/user-error-message';
 import { itemStatusLabel } from '@okinawa/shared/utils/status-label';
 import { mapBarQueueRow, type BarQueueItem, type RawBarQueueRow } from './shared/kdsItems';
 import { CancelItemLink, useCancelKdsItem } from './shared/cancelKdsItem';
+import { minutesLabel } from './shared/useRestaurantOperations';
 
 // A RPC devolve name/table_number; o mapeamento é o mesmo da visão do barman.
 type BarKdsItem = BarQueueItem & { notes: string | null };
@@ -96,7 +97,7 @@ export default function BarKDSScreen() {
                 </Text>
                 <Text style={{ fontSize: 12, color: colors.foregroundSecondary }}>
                   {item.tableLabel}
-                  {item.elapsedMinutes != null ? ` · ${item.elapsedMinutes}min` : ''}
+                  {item.elapsedMinutes != null ? ` · ${minutesLabel(item.elapsedMinutes)}` : ''}
                 </Text>
                 {item.notes ? (
                   <Text style={{ fontSize: 12, color: colors.foregroundSecondary, fontStyle: 'italic' }}>

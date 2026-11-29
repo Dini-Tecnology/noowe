@@ -410,19 +410,15 @@ test('abaixo do mínimo do cartão, o cartão some; sem nenhum meio, paga no sal
   expect(await none.findByTestId('pay-offline')).toBeTruthy();
 });
 
-test('CPF na nota: opcional, sugere o CPF já informado e vai na cobrança; desmarcado vai nulo', async () => {
+test('CPF na nota: o CPF salvo com aceite já vem marcado; desmarcado vai nulo', async () => {
   mockList.mockResolvedValue([{ ...myShare, mode: 'fixed_amount', tipCents: 0 }]);
   mockPay.mockResolvedValue({ paymentId: 'pay1', status: 'pending', amountCents: 4858, expiresAt: null, checkoutUrl: null, pix: { payload: 'pix', expiresAt: null }, alreadyPaid: false });
   mockMyTaxDocument.mockResolvedValue('52998224725');
   const screen = renderWithClient(<SharePaymentScreen route={{ params: { tableSessionId: 's1' } }} navigation={{ goBack: jest.fn(), reset: jest.fn() }} />);
   await screen.findByText('Total a pagar');
   expect(screen.getByText(/consumidor não identificado/)).toBeTruthy();
-  expect(screen.queryByTestId('receipt-document-input')).toBeNull();
-  fireEvent(screen.getByTestId('receipt-document-switch'), 'valueChange', true);
-  // RV-09: o CPF salvo é oferecido, não preenchido sozinho.
-  expect(screen.getByTestId('receipt-document-input').props.value).toBe('');
-  fireEvent.press(await screen.findByText('Usar meu CPF salvo (•••.982.247-••)'));
-  expect(screen.getByTestId('receipt-document-input').props.value).toBe('529.982.247-25');
+  // QA 29/11: a pessoa aceitou guardar o CPF para as próximas compras; ele já vem na nota.
+  await waitFor(() => expect(screen.getByTestId('receipt-document-input').props.value).toBe('529.982.247-25'));
   fireEvent(screen.getByTestId('receipt-document-switch'), 'valueChange', false);
   expect(screen.queryByTestId('receipt-document-input')).toBeNull();
   fireEvent.press(screen.getByTestId('pay-button'));

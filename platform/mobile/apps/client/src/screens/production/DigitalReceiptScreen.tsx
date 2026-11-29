@@ -254,7 +254,7 @@ export default function DigitalReceiptScreen({ route, navigation }: any) {
               <Text style={styles.totalValue}>{money(receipt.total + receipt.tip)}</Text>
             </View>
 
-            {receipt.refundStatus !== 'none' && (
+            {(receipt.refundStatus === 'refunded' || receipt.refundStatus === 'partial') && (
               <View style={styles.infoRow} testID="receipt-refund">
                 <Text style={[styles.infoLabel, { color: colors.error ?? colors.primary }]}>
                   {receipt.refundStatus === 'refunded' ? 'Estornado' : 'Estorno parcial'}

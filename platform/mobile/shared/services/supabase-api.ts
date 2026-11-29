@@ -331,6 +331,7 @@ export interface StaffTask {
   priority: number;
   audienceRoles: string[];
   primaryRoles: string[];
+  createdAt?: string | null;
 }
 
 export interface RestaurantApproval {

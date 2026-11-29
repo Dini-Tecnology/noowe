@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Switch, TextInput, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
-import { formatTaxDocument, isValidTaxDocument, maskTaxDocument, taxDocumentDigits } from '../../services/tax-document';
+import { formatTaxDocument, isValidTaxDocument, maskTaxDocument, maskTaxDocumentTyping, taxDocumentDigits } from '../../services/tax-document';
 import { billShares } from '../../services/bill-shares';
 import { AuthConsentCheckbox } from '../auth/AuthConsentCheckbox';
 
@@ -43,12 +43,19 @@ export function ReceiptDocumentField({ value, onChange, fallback }: {
   fallback?: string;
 }) {
   const colors = useColors();
-  // CPF salvo com consentimento: oferecido, nunca preenchido sem a pessoa pedir.
+  // QA 29/11: o CPF salvo com aceite já vem marcado na nota (a pessoa aceitou guardá-lo para isso); desligar é um toque.
   const [saved, setSaved] = useState<string | null>(null);
+  const current = useRef({ value, onChange });
+  useEffect(() => { current.current = { value, onChange }; });
   useEffect(() => {
     let alive = true;
     // A oferta é conveniência: se falhar, a pessoa digita.
-    Promise.resolve().then(() => billShares.myTaxDocument()).then((d) => { if (alive) setSaved(d ?? null); }).catch(() => undefined);
+    Promise.resolve().then(() => billShares.myTaxDocument()).then((d) => {
+      if (!alive) return;
+      setSaved(d ?? null);
+      const { value: now, onChange: change } = current.current;
+      if (d && !now.enabled && !now.document) change({ enabled: true, document: formatTaxDocument(d), save: false });
+    }).catch(() => undefined);
     return () => { alive = false; };
   }, []);
   const toggle = (enabled: boolean) => {
@@ -77,7 +84,7 @@ export function ReceiptDocumentField({ value, onChange, fallback }: {
             keyboardType="number-pad"
             maxLength={18}
             value={value.document}
-            onChangeText={(document) => onChange({ ...value, document })}
+            onChangeText={(document) => onChange({ ...value, document: maskTaxDocumentTyping(document) })}
             onBlur={() => { if (isValidTaxDocument(value.document)) onChange({ ...value, document: formatTaxDocument(value.document) }); }}
             accessibilityLabel="CPF na nota"
             testID="receipt-document-input"

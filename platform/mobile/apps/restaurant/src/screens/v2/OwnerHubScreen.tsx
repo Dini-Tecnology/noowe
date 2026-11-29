@@ -81,6 +81,7 @@ import { PaymentActionsPanel } from './shared/PaymentActionsPanel';
 import { canApproveRequest } from './shared/staffRoles';
 import { getOptionalSupabaseSessionUser } from '@okinawa/shared/services/supabase-auth';
 import type { TableBill, ServiceCall } from './shared/useRestaurantOperations';
+import { minutesLabel } from './shared/useRestaurantOperations';
 import { BillChargeModal } from './shared/BillChargeModal';
 import { formatTableLabel } from './shared/tableLabel';
 import { waiterTableA11yLabel } from './shared/tableBill';
@@ -323,7 +324,6 @@ export default function OwnerHubScreen() {
         </View>
 
         <MyRolesTasksPanel />
-        <MyTipsPanel />
         <MyCashInHandCard />
         <ShiftsTodayCard />
         <WaiterAppShareCard />
@@ -382,6 +382,8 @@ export default function OwnerHubScreen() {
             </View>
           </>
         )}
+        {/* F1-5: a gorjeta do dia vem depois do trabalho, não antes. */}
+        <MyTipsPanel />
       </ScrollView>
     </ScreenContainer>
   );
@@ -873,7 +875,7 @@ function BarmanQueueView({
         const isReady = item.status === 'ready';
         const tone = isReady ? 'success' : isPreparing ? 'warning' : 'info';
         const tableLabel = item.tableLabel;
-        const meta = `${item.quantity}x ${item.name}${item.elapsedMinutes != null ? ` · ${item.elapsedMinutes}min` : ''}`;
+        const meta = `${item.quantity}x ${item.name}${item.elapsedMinutes != null ? ` · ${minutesLabel(item.elapsedMinutes)}` : ''}`;
         return (
           <View
             key={item.id}
