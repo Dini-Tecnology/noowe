@@ -118,8 +118,8 @@ esperar — mas note que `tabs` sozinha tem 8, mais que `orders`.
   `happy_hour_schedules.discount_value` (o significado depende do tipo do desconto; `promotions` já tem
   `discount_cents`/`discount_bps`). `approvals.amount_cents` já era coluna gerada.
 
-**Fase B (falta, depende de build novo dos apps):** tirar as colunas em reais. Antes:
-1. Trocar para centavos os leitores que só repassam reais ao app: `restaurant_get_orders`,
+**Fase B (falta):** tirar as colunas em reais. Os passos 1 e 2 podem ser feitos já; só o 3 depende do build novo:
+1. Trocar para centavos os leitores que só repassam reais ao app (não depende de build, porque o JSON mantém as chaves): `restaurant_get_orders`,
    `restaurant_get_financial_summary`, `restaurant_get_financial_dashboard`, `restaurant_get_reports`,
    `restaurant_get_transactions`, `restaurant_get_customers`, `restaurant_get_customer_crm`, `restaurant_get_staff`,
    `restaurant_get_table_bills`, `restaurant_get_table_bill`, `customer_get_table_bill`, `restaurant_get_menu`,
@@ -128,9 +128,9 @@ esperar — mas note que `tabs` sozinha tem 8, mais que `orders`.
    `export_user_data`, `private.order_items_json`, `private.write_order_receipt`/`write_share_receipt`,
    `private.loyalty_*`, `apply_approval_effect`, `coupon_order_set` e `restaurant_create_menu_item`/
    `restaurant_update_menu_item`. O JSON pode manter as chaves em reais, calculadas dos centavos.
-2. Trocar no app as leituras diretas de tabela (`supabase-api.ts`, `customer-backend.ts`, `bill-shares.ts`) e
-   publicar o build.
-3. Depois do build instalado: `drop column` dos reais e do gatilho de sincronia. O `db lint`, que agora falha o CI,
+2. Trocar no app as leituras diretas de tabela (`supabase-api.ts`, `customer-backend.ts`, `bill-shares.ts`); o cardápio
+   já lê centavos. Depois, publicar o build.
+3. Depois do build instalado nos aparelhos de teste: `drop column` dos reais e do gatilho de sincronia. O `db lint`, que agora falha o CI,
    aponta qualquer função que ainda leia uma coluna removida.
 
 Só depois da fase B o invariante 1 fica completo no banco. O item 2.2 (cálculo no cliente) segue à parte.
