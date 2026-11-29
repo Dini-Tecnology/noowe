@@ -148,7 +148,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
         if (paidWithCoupon || fresh?.paymentStatus === 'confirmed') return { order, payment: { paymentStatus: 'confirmed' } as any, slot: '' };
       }
       // RV-05: abaixo do mínimo online não há cobrança no app. O pedido espera o caixa confirmar no balcão.
-      if (noMethod) {
+      if (payAtCounter) {
         const counter = await customerBackend.payAtCounter(order.id);
         return { order, payment: { paymentStatus: 'pending', counter: true, orderNumber: counter.orderNumber } as any, slot: '' };
       }
@@ -268,6 +268,9 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
   // Abaixo do mínimo de um meio, ele some (resposta 79). Pedido zerado pelo cupom não precisa de meio.
   const zeroTotal = quote.data?.totalCents === 0;
   const noMethod = !!quote.data && !zeroTotal && quote.data.pixAvailable === false && quote.data.cardAvailable === false;
+  // RV-05 (decisão de 29/11): sem pagamento online, qualquer valor é pago no balcão. A regra é do servidor
+  // (private.quick_counter_allowed); a tela só oferece o caminho.
+  const payAtCounter = noMethod || (paymentUnavailable && !zeroTotal);
   // Outro cupom é outro valor: a cobrança antiga não serve mais.
   const applyCoupon = useCallback(() => {
     setCouponCode(couponInput.trim());
@@ -360,8 +363,9 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
             <PaymentSheet
               pixAvailable={quote.data?.pixAvailable}
               cardAvailable={quote.data?.cardAvailable}
-              offlineNotice={noMethod ? 'O valor está abaixo do mínimo para pagar pelo app. Faça o pedido e pague no balcão.' : paymentUnavailable ? 'Este restaurante ainda não aceita pagamento online.' : null}
-              payAtCounter={noMethod}
+              offlineNotice={paymentUnavailable ? 'Este restaurante não recebe pelo app. Faça o pedido e pague no balcão.'
+                : noMethod ? 'O valor está abaixo do mínimo para pagar pelo app. Faça o pedido e pague no balcão.' : null}
+              payAtCounter={payAtCounter}
               savedCards={cards.data ?? []}
               onAddCard={() => navigation.navigate('AddCard', { restaurantId: cart.restaurantId })}
               tip={tipOffered ? {
@@ -377,14 +381,13 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
               } : undefined}
               coupon={{ value: couponInput, onChangeText: setCouponInput, action: couponInput.trim() ? 'apply' : couponCode ? 'remove' : null, onAction: applyCoupon, refusal: coupon.data?.refusal }}
               // Só quando há cobrança online: sem ela, o pagamento é no balcão e o CPF é pedido lá.
-              receiptDocument={!zeroTotal && !paymentUnavailable && !noMethod ? { value: receiptDoc, onChange: setReceiptDoc } : undefined}
+              receiptDocument={!zeroTotal && !payAtCounter ? { value: receiptDoc, onChange: setReceiptDoc } : undefined}
               payerDocument={{ required: needsDocument, value: document, onChange: setDocument }}
               scrollRef={scrollRef}
               summary={summary}
               totalCents={quote.data ? quote.data.totalCents : null}
               paying={place.isPending}
-              // Sem pagamento online, só o pedido abaixo do mínimo segue: ele é pago no balcão (decisão de 27/11).
-              disabled={!cart.items.length || !policyAccepted || (paymentUnavailable && !noMethod) || couponPending}
+              disabled={!cart.items.length || !policyAccepted || couponPending}
               onPay={confirmAndPlace}
               declined={declined}
               onDismissDecline={() => setDeclined(null)}
