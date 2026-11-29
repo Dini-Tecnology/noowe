@@ -8,6 +8,8 @@ import type {
 
 // O POST /accounts levou 5,6 s no sandbox, contra 10 s do timeout padrão.
 const ACCOUNT_CREATE_TIMEOUT_MS = 30_000;
+const PIX_QR_TIMEOUT_MS = 15_000;
+const PIX_QR_RETRIES = 2;
 
 export class AsaasError extends Error {
   status: number;
@@ -115,8 +117,18 @@ export class AsaasClient implements PaymentProvider {
     return this.request<AsaasPayment>(apiKey, "GET", `/payments/${encodeURIComponent(id)}`);
   }
 
-  getPixQrCode(apiKey: string, id: string) {
-    return this.request<AsaasPix>(apiKey, "GET", `/payments/${encodeURIComponent(id)}/pixQrCode`);
+  // O QR do Pix do sandbox demora ou volta 400 "invalid_action" logo depois da criação (QA PAG-04, 27–29/11):
+  // tenta de novo antes de desistir. É GET, então repetir não cria nada.
+  async getPixQrCode(apiKey: string, id: string) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.request<AsaasPix>(apiKey, "GET", `/payments/${encodeURIComponent(id)}/pixQrCode`, undefined, PIX_QR_TIMEOUT_MS);
+      } catch (err) {
+        const transient = err instanceof AsaasError && (err.status === 0 || err.status === 400 || err.status >= 500);
+        if (!transient || attempt >= PIX_QR_RETRIES) throw err;
+        await this.sleep(1000 * 2 ** attempt);
+      }
+    }
   }
 
   // Split em cobrança pendente: o valor só é conhecido depois de ler o líquido na criação (ADR-031).

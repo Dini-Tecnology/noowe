@@ -594,7 +594,6 @@ export interface CustomerBackend {
   /** ADR-013 §2.9: grupos de opções, ingredientes removíveis e upsell, por item. */
   getMenuCustomizations(restaurantId: string): Promise<MenuCustomizations>;
   getActiveVisit(): Promise<VisitSession | null>;
-  openTableSession(qrData: string): Promise<VisitSession>;
   resolveServiceQr(qrData: string): Promise<ServiceQrResolution>;
   checkIn(qrData: string, serviceModel: 'fine_dining' | 'casual_dining', partySize?: number): Promise<VisitSession>;
   /** Abre a mesa depois que a recepção liberou a abertura (solicitação do tipo `open`). */
@@ -1383,12 +1382,6 @@ export const customerBackend: CustomerBackend = {
     const { data, error } = await getSupabaseClient().rpc('customer_get_active_visit');
     if (error) throw error;
     return data ? data as unknown as VisitSession : null;
-  },
-
-  async openTableSession(qrData) {
-    const { data, error } = await getSupabaseClient().rpc('customer_open_table_session', { p_qr_data: qrData });
-    if (error) throw error;
-    return data as unknown as VisitSession;
   },
 
   async resolveServiceQr(qrData) {

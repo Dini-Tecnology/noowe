@@ -108,6 +108,7 @@ export default function SharePaymentScreen({ route, navigation }: any) {
   });
 
   const pay = useMutation({
+    retry: false, // cobrança: o servidor já repete o que é seguro; aqui o cliente veria o dobro da espera
     mutationFn: async (selection: PaymentSelection | null) => {
       if (!myOpen || !canPay) throw new Error('Parcela indisponível.');
       const receiptDocument = receiptDocumentForPayment(receiptDoc);
@@ -143,6 +144,11 @@ export default function SharePaymentScreen({ route, navigation }: any) {
         return;
       }
       if ((error as { code?: string }).code === 'card_not_found') void queryClient.invalidateQueries({ queryKey: ['saved-cards'] });
+      // O Pix sem QR foi cancelado no servidor e a parcela voltou: a próxima tentativa é outra cobrança.
+      if ((error as { code?: string }).code === 'pix_qr_failed') {
+        keys.current.clear();
+        void queryClient.invalidateQueries({ queryKey: ['bill-shares', tableSessionId] });
+      }
       Alert.alert('Pagamento não iniciado', error.message);
     },
   });

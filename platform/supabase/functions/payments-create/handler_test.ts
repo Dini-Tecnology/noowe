@@ -10,7 +10,7 @@ const KEY = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const PAY = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const ACCT = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 
-function setup(over: { secrets?: any; reserved?: any; reserveError?: any; customerId?: string | null; existing?: any; createThrows?: boolean; pixKeyMissing?: boolean; cardToken?: string | null; optionsError?: any; hasTaxDocument?: boolean; getCustomer?: any } = {}) {
+function setup(over: { secrets?: any; reserved?: any; reserveError?: any; customerId?: string | null; existing?: any; createThrows?: boolean; pixKeyMissing?: boolean; pixQrFails?: boolean; cardToken?: string | null; optionsError?: any; hasTaxDocument?: boolean; getCustomer?: any } = {}) {
   const calls: { fn: string; args: any }[] = [];
   const provider: string[] = [];
   const deps: PaymentDeps = {
@@ -55,6 +55,7 @@ function setup(over: { secrets?: any; reserved?: any; reserveError?: any; custom
       },
       cancelCharge: async (_k: string, id: string) => { provider.push(`cancel:${id}`); },
       getPixQrCode: async () => {
+        if (over.pixQrFails) throw new AsaasError(400, { errors: [{ code: "invalid_action", description: "Um erro desconhecido foi encontrado." }] }, "Asaas GET pixQrCode -> 400");
         if (over.pixKeyMissing) throw new AsaasError(400, { errors: [{ code: "invalid_action", description: "Não há nenhuma chave Pix cadastrada na conta." }] }, "400");
         provider.push("pix"); return { payload: "000201-copia-e-cola", expirationDate: "2026-10-23 23:59:59" }; },
     } as any,
@@ -314,6 +315,21 @@ test("subconta sem chave Pix: 422 pix_unavailable, não 'provedor indisponível'
   const body = await res.json();
   assert.equal(body.error, "pix_unavailable");
   assert.equal(body.retryable, false);
+});
+
+test("QR do Pix falha no Asaas: cancela a cobrança, libera a parcela e devolve o motivo (PAG-04)", async () => {
+  const { deps, calls, provider } = setup({ pixQrFails: true });
+  const res = await handleCreate(req(valid), deps);
+  assert.equal(res.status, 502);
+  const body = await res.json();
+  assert.equal(body.error, "pix_qr_failed");
+  assert.equal(body.retryable, true);
+  assert.match(body.message, /QR do Pix/);
+  assert.ok(provider.includes("cancel:pay_asaas"));
+  const released = calls.find((c) => c.fn === "service_payment_release_failed");
+  assert.ok(released, "a parcela é liberada");
+  assert.match(released!.args.p_reason, /invalid_action/);
+  assert.ok(!calls.some((c) => c.fn === "service_payment_attach_provider"));
 });
 
 // ---- QA PAG-02: cartão só salvo, resultado síncrono ------------------------------------------

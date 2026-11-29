@@ -168,7 +168,22 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
     let pixPayload: string | null = null;
     let pixExpires: string | null = r.expiresAt;
     if (method === "pix") {
-      const pix = await deps.provider.getPixQrCode(apiKey, charge.id);
+      let pix;
+      try {
+        pix = await deps.provider.getPixQrCode(apiKey, charge.id);
+      } catch (err) {
+        // Sem QR não há como pagar: cancela a cobrança, libera a parcela e diz o motivo (QA PAG-04).
+        if (!(err instanceof AsaasError)) throw err;
+        console.error("payments-create pix qr error:", { status: err.status, body: err.body });
+        const missingKey = isMissingPixKey(err);
+        const reason = missingKey ? PIX_UNAVAILABLE : PIX_QR_FAILED;
+        await deps.provider.cancelCharge(apiKey, charge.id).catch((e: unknown) => console.error("payments-create cancel pix:", (e as Error).message));
+        const released = await deps.rpc("service_payment_release_failed", {
+          p_payment_id: r.paymentId, p_user_id: user.id, p_reason: `${reason} (${err.message}: ${JSON.stringify(err.body ?? null).slice(0, 300)})`,
+        });
+        if (released.error) console.error("payments-create release pix error:", released.error.message);
+        return json({ error: missingKey ? "pix_unavailable" : "pix_qr_failed", retryable: !missingKey, message: reason, paymentId: r.paymentId }, missingKey ? 422 : 502);
+      }
       pixPayload = pix.payload;
       pixExpires = r.expiresAt ?? pix.expirationDate ?? null;
     }
@@ -244,6 +259,8 @@ function isMissingPixKey(err: unknown): boolean {
 }
 
 const DECLINED_DEFAULT = "O cartão foi recusado. Tente outro cartão ou pague com Pix.";
+const PIX_QR_FAILED = "O banco não gerou o QR do Pix agora. Tente de novo em instantes ou pague com cartão.";
+const PIX_UNAVAILABLE = "Pix indisponível neste restaurante. Pague com cartão.";
 
 function cardOutcome(status: string): "approved" | "declined" | "pending" {
   return status === "CONFIRMED" || status === "RECEIVED" ? "approved" : "pending";

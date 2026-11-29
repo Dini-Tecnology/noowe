@@ -48,8 +48,16 @@ import {
 import { DISCOVERY_FILTERS } from './casual-dining-ui';
 import { FINE_DINING_FILTERS } from './fine-dining-ui';
 import { QUICK_SERVICE_FILTERS, quickListLine, type QuickServiceFilterKey } from './quick-service-ui';
+
 import { useRestorePaymentConfirmation } from '../../hooks/useRestorePaymentConfirmation';
 import { distanceKm, restaurantRowStyles, rootNavigate, StateView, useQueryRefreshControl, tableLabel } from './shared';
+
+// Filtros de cada aba de descoberta: 'amenities' marca vários; 'single' escolhe um.
+const DISCOVERY_TABS = {
+  casual_dining: { filters: DISCOVERY_FILTERS, mode: 'amenities', label: 'casual dining' },
+  fine_dining: { filters: FINE_DINING_FILTERS, mode: 'amenities', label: 'fine dining' },
+  quick_service: { filters: QUICK_SERVICE_FILTERS, mode: 'single', label: 'quick service' },
+} as const;
 
 const SERVICE_TYPES: { id: string; label: string }[] = [
   { id: 'fine_dining', label: 'Fine Dining' },
@@ -149,25 +157,16 @@ export default function HomeScreen({ navigation }: any) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const { run: leaveTable, mustPay: mustPayBeforeLeaving } = useLeaveTable(navigation);
+  const { run: leaveTable, mustPay: mustPayBeforeLeaving, goPay } = useLeaveTable(navigation);
   useHostTransferPrompt(session?.tableSessionId);
 
-  const isCasualDining = selectedServiceType === 'casual_dining';
-  const isFineDiningTab = selectedServiceType === 'fine_dining';
-  const isQuickServiceTab = selectedServiceType === 'quick_service';
-  // Amenity filters only exist for casual dining and fine dining; they're
-  // dropped (server-side too) as soon as the customer leaves those tabs.
-  const amenityFilters = isCasualDining || isFineDiningTab ? selectedAmenities : [];
-  // The service-type chip still narrows the list, but the layout below is the
-  // Fine Dining one for every tab now — no more branch-by-service-model here.
-  const activeDiscoveryFilters = isCasualDining
-    ? DISCOVERY_FILTERS
-    : isFineDiningTab
-      ? FINE_DINING_FILTERS
-      : isQuickServiceTab
-        ? QUICK_SERVICE_FILTERS
-        : [];
-  const activeQuickFilter = isQuickServiceTab
+  // A aba de descoberta é um filtro da lista, lido de uma tabela: nada na tela ramifica por modelo de serviço (IV-10).
+  const discoveryTab = selectedServiceType ? DISCOVERY_TABS[selectedServiceType as keyof typeof DISCOVERY_TABS] : undefined;
+  const singleFilterTab = discoveryTab?.mode === 'single';
+  // Amenity filters are dropped (server-side too) as soon as the customer leaves a tab that has them.
+  const amenityFilters = discoveryTab?.mode === 'amenities' ? selectedAmenities : [];
+  const activeDiscoveryFilters: readonly { key: string; label: string; icon: any }[] = discoveryTab?.filters ?? [];
+  const activeQuickFilter = singleFilterTab
     ? QUICK_SERVICE_FILTERS.find((filter) => filter.key === selectedQuickFilter)
     : undefined;
 
@@ -529,7 +528,8 @@ export default function HomeScreen({ navigation }: any) {
               <Ionicons name="restaurant-outline" size={18} color={colors.primary} />
               <Text style={styles.tableBannerText}>{tableLabel(session.tableNumber)} · Ver minha comanda</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={leaveTable} accessibilityRole="button" hitSlop={8}>
+            {/* "Pagar" leva direto ao pagamento; o aviso de saída é só para quem toca "Sair" (QA PADRONIZAÇÃO 06/07). */}
+            <TouchableOpacity onPress={mustPayBeforeLeaving ? goPay : leaveTable} accessibilityRole="button" hitSlop={8}>
               <Text style={styles.tableBannerLeave}>{mustPayBeforeLeaving ? 'Pagar' : 'Sair'}</Text>
             </TouchableOpacity>
           </View>
@@ -656,16 +656,10 @@ export default function HomeScreen({ navigation }: any) {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.chipsRow}
             style={styles.chipScroll}
-            accessibilityLabel={
-              isCasualDining
-                ? 'Filtros de restaurantes casual dining'
-                : isQuickServiceTab
-                  ? 'Filtros de restaurantes quick service'
-                  : 'Filtros de restaurantes fine dining'
-            }
+            accessibilityLabel={`Filtros de restaurantes ${discoveryTab?.label ?? ''}`}
           >
             {activeDiscoveryFilters.map((filter) => {
-              const selected = isQuickServiceTab
+              const selected = singleFilterTab
                 ? selectedQuickFilter === filter.key
                 : selectedAmenities.includes(filter.key);
               return (
@@ -673,7 +667,7 @@ export default function HomeScreen({ navigation }: any) {
                   key={filter.key}
                   style={[styles.filterChip, selected && styles.chipSelected]}
                   onPress={() =>
-                    isQuickServiceTab
+                    singleFilterTab
                       ? selectQuickFilter(filter.key as QuickServiceFilterKey)
                       : toggleAmenity(filter.key)
                   }

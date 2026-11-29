@@ -519,13 +519,10 @@ export default function OrderDetailScreen({ route, navigation }: any) {
             )}
 
             {showPayCta && (
-              <>
-                <TouchableOpacity style={styles.payCta} onPress={openCheckout} accessibilityRole="button" accessibilityLabel="Ir para pagamento">
-                  <Ionicons name="card-outline" size={20} color={colors.primaryForeground} />
-                  <Text style={styles.payCtaText}>Pagar & Fechar Conta · {money(order.total)}</Text>
-                </TouchableOpacity>
-                <Text style={styles.payCtaHint}>Pagamento simulado — nenhum valor é cobrado</Text>
-              </>
+              <TouchableOpacity style={styles.payCta} onPress={openCheckout} accessibilityRole="button" accessibilityLabel="Ir para pagamento">
+                <Ionicons name="card-outline" size={20} color={colors.primaryForeground} />
+                <Text style={styles.payCtaText}>Fechar conta</Text>
+              </TouchableOpacity>
             )}
 
             {quick && (statusEvents.data?.length ?? 0) > 0 && (

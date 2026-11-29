@@ -793,7 +793,6 @@ export interface SupabaseApiAdapter {
   getRestaurantDetail(id: string): Promise<any>;
   getPublicMenu(restaurantId: string): Promise<{ categories: any[]; items: any[] }>;
   // ── Customer table session / waitlist / service calls (RPCs from client_production_backend) ──
-  openTableSessionByQR(qrData: string): Promise<{ restaurantId: string; tableId: string; tableSessionId: string; tableNumber: string }>;
   joinWaitlist(restaurantId: string, partySize: number, preference?: string, hasKids?: boolean): Promise<any>;
   updateWaitlist(entryId: string, action: 'cancel' | 'arrive'): Promise<any>;
   callWaiterForTable(restaurantId: string, tableId: string, message?: string): Promise<any>;
@@ -2956,14 +2955,6 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
   },
 
   // ── Customer table session / waitlist / service calls ─────────────────────────
-  async openTableSessionByQR(qrData: string) {
-    const { data, error } = await getSupabaseClient().rpc('customer_open_table_session', {
-      p_qr_data: qrData,
-    });
-    if (error) throw error;
-    return data;
-  },
-
   async joinWaitlist(restaurantId: string, partySize: number, preference = 'qualquer', hasKids = false) {
     const { data, error } = await getSupabaseClient().rpc('customer_join_waitlist', {
       p_restaurant_id: restaurantId,

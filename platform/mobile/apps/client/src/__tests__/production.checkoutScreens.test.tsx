@@ -145,3 +145,16 @@ test('com saldo e sem parte marcada, a pessoa escolhe como pagar em vez de encer
 });
 
 afterEach(() => mockSummary.mockResolvedValue({ balanceCents: 0, paidCents: 0, feeOrTipMode: 'service_fee', leftWithoutPaying: [] }));
+
+test('Fechar Conta não mostra R$ 0,00 nem "Encerrar visita" enquanto a parte carrega (QA 29/11)', async () => {
+  mockBill.mockResolvedValue(soloBill);
+  mockPreview.mockReturnValue(new Promise(() => undefined));
+  mockShares.mockReturnValue([]);
+  mockSummary.mockReturnValue(new Promise(() => undefined));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  const view = render(<QueryClientProvider client={client}><FecharContaScreen navigation={navigation()} route={{}} /></QueryClientProvider>);
+  await waitFor(() => expect(view.getByText('Carregando sua parte…')).toBeTruthy());
+  expect(view.queryByText('Encerrar visita sem saldo pendente')).toBeNull();
+  expect(view.queryByText('R$ 0,00')).toBeNull();
+  client.clear();
+});

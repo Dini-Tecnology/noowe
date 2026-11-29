@@ -126,3 +126,20 @@ test("AsaasClient resolve a URL pela chave a cada chamada", async () => {
   await client.getCharge("$aact_prod_1", "p2");
   assert.deepEqual(urls, ["https://sb/payments/p1", "https://prod/payments/p2"]);
 });
+
+test("QR do Pix: repete em 400/timeout do sandbox e desiste depois de 3 tentativas", async () => {
+  let n = 0;
+  const flaky = new AsaasClient({ baseUrl: "https://x", sleep: async () => {}, fetchImpl: (async () => {
+    n++;
+    return n < 3 ? new Response(JSON.stringify({ errors: [{ code: "invalid_action" }] }), { status: 400 })
+      : new Response(JSON.stringify({ payload: "pix", expirationDate: "d" }), { status: 200 });
+  }) as typeof fetch });
+  assert.equal((await flaky.getPixQrCode("k", "pay_1")).payload, "pix");
+  assert.equal(n, 3);
+  n = 0;
+  const down = new AsaasClient({ baseUrl: "https://x", sleep: async () => {}, fetchImpl: (async () => {
+    n++; return new Response(JSON.stringify({ errors: [{ code: "invalid_action" }] }), { status: 400 });
+  }) as typeof fetch });
+  await assert.rejects(down.getPixQrCode("k", "pay_1"));
+  assert.equal(n, 3);
+});

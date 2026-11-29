@@ -102,5 +102,5 @@ export function useLeaveTable(navigation: any) {
     );
   }, [mustPay, balance.data?.isHost, goPay, offerTransfer, leaveTable, session?.tableNumber]);
 
-  return { run, mustPay, label: mustPay ? 'Pagar minha parte' : 'Sair da mesa' };
+  return { run, mustPay, goPay, label: mustPay ? 'Pagar minha parte' : 'Sair da mesa' };
 }

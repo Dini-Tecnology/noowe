@@ -168,7 +168,11 @@ export async function invokePaymentsCreate(body: Record<string, unknown>): Promi
     const response = (error as { context?: Response }).context;
     const parsed = response && typeof response.json === 'function' ? await response.json().catch(() => null) : null;
     const code = (parsed as { error?: string } | null)?.error;
-    throw Object.assign(new Error(PAYMENT_ERRORS[code ?? ''] ?? 'Não foi possível criar a cobrança. Tente novamente.'), { code });
+    const serverMessage = (parsed as { message?: unknown } | null)?.message;
+    // O servidor manda o motivo real quando sabe (ex.: o QR do Pix não saiu); senão, o texto do código.
+    const message = (typeof serverMessage === 'string' && serverMessage) || PAYMENT_ERRORS[code ?? '']
+      || 'Não foi possível criar a cobrança. Tente novamente.';
+    throw Object.assign(new Error(message), { code });
   }
   return data;
 }
@@ -351,6 +355,7 @@ export const billShares = {
 };
 
 export const PAYMENT_ERRORS: Record<string, string> = {
+  pix_qr_failed: 'O banco não gerou o QR do Pix agora. Tente de novo em instantes ou pague com cartão.',
   payer_document_required: 'Informe seu CPF para gerar a cobrança.',
   invalid_receipt_document: 'O CPF da nota é inválido. Confira ou desmarque "CPF na nota".',
   payments_unavailable: 'Este restaurante ainda não aceita pagamento online.',
