@@ -10,6 +10,7 @@ test('ações gravadas pelo banco viram texto legível', () => {
   expect(auditActionLabel('fiscal.emission_blocked')).toBe('Nota fiscal bloqueada');
   expect(auditActionLabel('cash.outside_register')).toBe('Dinheiro sem caixa aberto');
   expect(auditActionLabel('table_session.closed_manual')).toBe('Mesa encerrada pela equipe');
+  expect(auditActionLabel('quick_order.stale_refund')).toBe('Pedido estornado por falta de baixa');
 });
 
 test('ação ainda sem nome não aparece com ponto nem sublinhado', () => {
