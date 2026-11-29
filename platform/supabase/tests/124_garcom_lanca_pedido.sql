@@ -1,6 +1,6 @@
 -- Reteste de 27/11, S1-4: garçom lança pedido pela mesa, com preço do servidor e sem duplicar no reenvio.
 begin;
-select plan(4);
+select plan(5);
 create function pg_temp.act(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$;
 create function pg_temp.state_of(p_sql text) returns text language plpgsql as $$
@@ -26,6 +26,10 @@ select ok(exists (select 1 from public.orders where table_session_id = pg_temp.c
   and metadata->>'placed_by_staff' = pg_temp.ctx('w')::text), 'pedido na comanda, em nome do titular, marcado como da equipe');
 select is((select oi.unit_price_cents from public.order_items oi join public.orders o on o.id = oi.order_id where o.table_session_id = pg_temp.ctx('sid') limit 1),
   (select round(price * 100)::bigint from public.menu_items where id = pg_temp.ctx('dish')), 'preço vem do servidor');
+-- Validação de 29/11: o pedido da equipe ficava sem total em centavos (place_order só grava os campos antigos).
+select is((select o.total_cents from public.orders o where o.table_session_id = pg_temp.ctx('sid')),
+  (select sum(oi.total_price_cents)::bigint from public.order_items oi join public.orders o on o.id = oi.order_id where o.table_session_id = pg_temp.ctx('sid')),
+  'total do pedido em centavos, igual à soma dos itens');
 select public.restaurant_place_table_order(pg_temp.ctx('table'), jsonb_build_array(jsonb_build_object('menu_item_id', pg_temp.ctx('dish'), 'quantity', 2)), pg_temp.ctx('key'));
 select is((select count(*) from public.orders where table_session_id = pg_temp.ctx('sid')), 1::bigint, 'reenvio não duplica');
 select pg_temp.act(pg_temp.ctx('a'));

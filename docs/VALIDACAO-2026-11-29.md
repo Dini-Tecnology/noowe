@@ -62,12 +62,13 @@ ao vivo nesta rodada:
 | N3-5 Expedição | App do restaurante, Dono da Noowe Express: o pedido pronto aparece com "Liberar"; ao liberar, pedido e itens ficam `delivered` no banco e a tela mostra "Nada no passe agora". |
 | P2-4 Auditoria | Mostra os últimos 90 dias com autor, motivo e horário. Nesta validação o título passou a ser o nome da ação ("Nota fiscal bloqueada"), não o código do banco (`fiscal.emission_blocked`). Jest `auditActionLabel`. |
 
-| S1-4 Lançar pedido | BRNDev Restaurant (Fine), Dono: "Sentar cliente" na S12 e "Lançar pedido" com Burrata e Malbec. O pedido entrou em preparo, a comanda mostrou R$ 146,00 e o `audit_logs` gravou "Pedido lançado pela equipe". |
+| S1-4 Lançar pedido | BRNDev Restaurant (Fine), Dono: "Sentar cliente" na S12 e "Lançar pedido" com Burrata e Malbec. O pedido entrou em preparo, a comanda mostrou R$ 146,00 e o `audit_logs` gravou "Pedido lançado pela equipe". O pedido ficou sem `total_cents`: corrigido nesta validação (pgTAP 124), e os 2 pedidos lançados hoje foram acertados (14600 e 9800). |
 | OP-01 / invariante 5 | A Burrata foi só para o KDS da cozinha e o Malbec só para o do bar. Com a Burrata pronta o pedido seguiu `preparing`; com o Malbec pronto virou `ready` sozinho. A Expedição mostrou os dois itens juntos, e "Liberar" deixou tudo `delivered`. |
 | N1-3 / C1-1 alérgenos no KDS | Cozinha: "contém leite, glúten, castanhas". Bar: nesta validação passou a mostrar "contém sulfitos" (antes não mostrava nada). pgTAP 122 e Jest `kdsAllergyLabel`. |
 
-O desfazer do cancelamento da assinatura (MX-10) segue coberto por pgTAP 65/70/89 e Jest; nenhum restaurante de
-teste tem assinatura, e refazê-lo ao vivo cria uma cobrança no sandbox.
+O desfazer do cancelamento da assinatura (MX-10) **não foi refeito ao vivo nesta rodada** e segue coberto por pgTAP
+65/70/89 e Jest. A conta usada no simulador foi a do Dono da BRNDev Restaurant, que não tem assinatura; as assinaturas
+de teste são das contas QA (por exemplo, QA · Três Serviços, plano business em trial).
 
 ## Defeitos encontrados e corrigidos durante esta validação
 
@@ -86,8 +87,16 @@ teste tem assinatura, e refazê-lo ao vivo cria uma cobrança no sandbox.
 8. A Auditoria do Dono mostrava o código técnico de cada ação. Agora mostra o nome (Jest).
 9. O KDS do bar não mostrava alérgenos nem a alergia de quem vai beber; só a cozinha mostrava. A fila do bar
    passou a devolver os mesmos campos (pgTAP 122, Jest).
+10. O pedido lançado pela equipe ficava sem `subtotal_cents`/`total_cents` (só os campos antigos em reais). Agora
+    leva o total dos itens, como o pedido de mesa feito pelo cliente (pgTAP 124).
 
 ## Observações sem correção (decisão de produto)
+
+- Dados de teste deixados nesta rodada: a mesa S12 da BRNDev Restaurant segue ocupada ("Teste Validacao", R$ 244,00
+  em aberto, um Malbec em preparo). Um pedido antigo da Noowe Express, de 26/09 e já pronto, foi liberado na Expedição
+  e ficou "Entregue".
+- Depois de "Sentar cliente", o cartão da mesa mostra "Pessoas 2" e a comanda mostra "0 pessoas": a comanda conta só
+  quem entrou pelo app. Fica para decidir se a comanda deve usar o número de lugares informado.
 
 - Há pedidos do Quick pagos que a cozinha nunca avançou: dois da QA · Três Serviços, de 26/11, ainda "Em preparo".
   Também há um pedido antigo da Noowe Express que segue "Aguardando pagamento". Os dois casos aparecem em "Em
