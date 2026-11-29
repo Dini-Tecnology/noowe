@@ -164,16 +164,33 @@ function withRoleGuard<P extends object>(
           <Text style={{ fontSize: 18, fontWeight: '700', color: '#1A1A1A', marginBottom: 8 }}>
             Acesso restrito
           </Text>
-          <Text style={{ color: '#6B7280', textAlign: 'center' }}>
-            {serverRole
-              ? `Seu perfil (${serverRole}) não tem permissão para acessar esta área.`
-              : 'Sem permissão de acesso. Contacte o administrador do restaurante.'}
-          </Text>
+          {serverRole ? (
+            <Text style={{ color: '#6B7280', textAlign: 'center' }}>
+              {`Seu perfil (${serverRole}) não tem permissão para acessar esta área.`}
+            </Text>
+          ) : <NoAccessReason />}
         </View>
       );
     }
     return <Component {...props} />;
   };
+}
+
+/** MX-26: quem foi desativado vê de qual restaurante e o motivo, não uma mensagem genérica. */
+function NoAccessReason() {
+  const [info, setInfo] = React.useState<{ restaurantName: string; reason: string | null } | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    supabaseApiAdapter.getMyDeactivation().then((d) => { if (alive) setInfo(d); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+  return (
+    <Text style={{ color: '#6B7280', textAlign: 'center' }}>
+      {info
+        ? `Seu acesso a ${info.restaurantName} foi desativado${info.reason ? `: ${info.reason}` : '.'} Fale com o gerente ou o dono.`
+        : 'Sem permissão de acesso. Contacte o administrador do restaurante.'}
+    </Text>
+  );
 }
 
 /** Keeps operational screens aligned with the journey exposed to customers. */

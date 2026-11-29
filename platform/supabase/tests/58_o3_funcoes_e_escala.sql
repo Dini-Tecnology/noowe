@@ -11,11 +11,17 @@ create temp table _ctx(k text primary key, v uuid);
 grant select on _ctx to authenticated;
 create function pg_temp.ctx(p_k text) returns uuid language sql as $$ select v from _ctx where k = p_k $$;
 create function pg_temp.new_user(p_name text) returns uuid language plpgsql as $$
-declare u uuid := gen_random_uuid();
+declare u uuid := gen_random_uuid(); claims text;
 begin
   insert into auth.users(id, email) values (u, p_name || '-' || u || '@o3.test');
   insert into public.profiles(id, full_name) values (u, p_name) on conflict (id) do update set full_name = p_name;
   insert into _ctx values (p_name, u);
+  -- MX-27 (reteste de 27/11): só entra na equipe quem aceitou o convite. Aqui o aceite é simulado, pelo sistema.
+  claims := current_setting('request.jwt.claims', true);
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.user_roles(user_id, restaurant_id, role, is_active)
+    values (u, 'c1000000-0000-4000-8000-000000000002', 'waiter', false);
+  perform set_config('request.jwt.claims', coalesce(claims, ''), true);
   return u;
 end $$;
 
@@ -25,7 +31,9 @@ begin
   insert into _ctx values ('r', r), ('owner', 'c1000000-0000-4000-8000-000000000001');
   m := pg_temp.new_user('manager'); m2 := pg_temp.new_user('manager2'); w := pg_temp.new_user('waiter');
   perform pg_temp.new_user('novo'); perform pg_temp.new_user('novo2');
-  insert into public.user_roles(user_id, restaurant_id, role) values (m, r, 'manager'), (m2, r, 'manager'), (w, r, 'waiter');
+  insert into public.user_roles(user_id, restaurant_id, role) values (m, r, 'manager'), (m2, r, 'manager'), (w, r, 'waiter')
+    on conflict (user_id, restaurant_id, role) do update set is_active = true;
+  delete from public.user_roles where user_id in (m, m2) and restaurant_id = r and role = 'waiter' and not is_active;
 end $$;
 
 -- ---------------------------------------------------------------------------

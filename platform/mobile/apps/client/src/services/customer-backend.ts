@@ -688,6 +688,8 @@ export interface CustomerBackend {
     isKid?: boolean;
     kidAge?: number;
     kidAllergies?: string;
+    /** C1-6: criança de colo não ocupa lugar (seat_count 0) nem pede liberação de lugar. */
+    onLap?: boolean;
   }): Promise<TableDiner>;
   removeTableCompanion(dinerId: string): Promise<void>;
   searchUsersForTable(tableSessionId: string, query: string): Promise<TableUserSearchResult[]>;
@@ -1887,6 +1889,14 @@ export const customerBackend: CustomerBackend = {
   },
 
   async addTableCompanion(input) {
+    if (input.onLap) {
+      const { data, error } = await (getSupabaseClient() as any).rpc('customer_add_lap_child', {
+        p_table_session_id: input.tableSessionId, p_name: input.name.trim(),
+        p_kid_age: input.kidAge ?? null, p_kid_allergies: input.kidAllergies ?? null,
+      });
+      if (error) throw error;
+      return mapTableDiner(data);
+    }
     const { data, error } = await getSupabaseClient().rpc('customer_add_table_companion', {
       p_table_session_id: input.tableSessionId,
       p_name: input.name.trim(),

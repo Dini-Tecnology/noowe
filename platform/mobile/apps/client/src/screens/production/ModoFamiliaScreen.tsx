@@ -1,7 +1,7 @@
 /* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V5 */
 /* Hallmark · macrostructure: Form · tone: warm utilitarian · anchor hue: orange */
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Switch, TextInput, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -30,6 +30,7 @@ export default function ModoFamiliaScreen({ route, navigation }: any) {
   const [companionAge, setCompanionAge] = useState('');
   const [companionAllergies, setCompanionAllergies] = useState('');
   const [formOpen, setFormOpen] = useState(false);
+  const [onLap, setOnLap] = useState(false);
 
   const familyMode = useQuery({
     queryKey: ['table-family-mode', session?.tableSessionId],
@@ -59,12 +60,14 @@ export default function ModoFamiliaScreen({ route, navigation }: any) {
         isKid: true,
         kidAge: companionAge.trim() ? Number(companionAge.trim()) : undefined,
         kidAllergies: companionAllergies.trim() || undefined,
+        onLap,
       }),
     onSuccess: () => {
       setCompanionName('');
       setCompanionAge('');
       setCompanionAllergies('');
       setFormOpen(false);
+      setOnLap(false);
       void queryClient.invalidateQueries({ queryKey: ['table-diners', session?.tableSessionId] });
     },
     onError: (error: Error) => Alert.alert('Não foi possível adicionar', error.message),
@@ -253,6 +256,10 @@ export default function ModoFamiliaScreen({ route, navigation }: any) {
                 maxLength={200}
                 accessibilityLabel="Alergias da criança"
               />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ color: colors.foreground, fontSize: 14 }}>No colo (não ocupa lugar)</Text>
+              <Switch value={onLap} onValueChange={setOnLap} accessibilityLabel="Criança no colo" testID="kid-on-lap-switch" />
             </View>
             <TouchableOpacity
               style={styles.saveBtn}

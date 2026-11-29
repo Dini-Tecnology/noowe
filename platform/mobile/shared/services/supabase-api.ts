@@ -665,7 +665,8 @@ export interface SupabaseApiAdapter {
   claimMyStaffInvites(): Promise<number>;
   setReceptionist(restaurantId: string, userId: string, enabled: boolean): Promise<any>;
   setStaffRoles(restaurantId: string, userId: string, roles: string[], primaryRole: string): Promise<any>;
-  deactivateStaff(roleId: string): Promise<any>;
+  deactivateStaff(roleId: string, reason?: string | null): Promise<any>;
+  getMyDeactivation(): Promise<{ restaurantName: string; reason: string | null; at: string } | null>;
   reactivateStaff(roleId: string): Promise<any>;
   updateStaffRole(roleId: string, role: string): Promise<any>;
   removeStaffRole(roleId: string): Promise<any>;
@@ -2214,12 +2215,18 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
     return data;
   },
 
-  async deactivateStaff(roleId: string) {
-    const { data, error } = await getSupabaseClient().rpc('restaurant_deactivate_staff', {
-      p_role_id: roleId,
+  async deactivateStaff(roleId: string, reason?: string | null) {
+    const { data, error } = await (getSupabaseClient() as any).rpc('restaurant_deactivate_staff', {
+      p_role_id: roleId, p_reason: reason ?? null,
     });
     if (error) throw error;
     return data;
+  },
+
+  async getMyDeactivation() {
+    const { data, error } = await (getSupabaseClient() as any).rpc('staff_my_deactivation');
+    if (error) throw error;
+    return data ? (data as { restaurantName: string; reason: string | null; at: string }) : null;
   },
 
   async reactivateStaff(roleId: string) {
