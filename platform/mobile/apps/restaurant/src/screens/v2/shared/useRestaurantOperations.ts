@@ -66,6 +66,8 @@ type RawKdsItem = {
   created_at?: string;
   order_created_at?: string;
   special_instructions?: string | null;
+  allergens?: string[] | null;
+  dinerAllergies?: string | null;
 };
 
 type RawTable = {
@@ -222,6 +224,20 @@ function itemLabel(item: RawOrderItem | RawKdsItem): string {
   return `${quantity}x ${item.name || 'Item'}`;
 }
 
+/**
+ * N1-3 / C1-1 / O7-4: o ticket do KDS mostra observação, alergia de quem vai comer e alérgenos do prato.
+ * A alergia vem em maiúsculas para não passar despercebida.
+ */
+export function kdsItemLabel(item: RawKdsItem): string {
+  const allergens = Array.isArray(item.allergens) ? item.allergens.filter(Boolean) : [];
+  return [
+    itemLabel(item),
+    item.special_instructions?.trim() ? `obs: ${item.special_instructions.trim()}` : null,
+    item.dinerAllergies?.trim() ? `ALERGIA: ${item.dinerAllergies.trim().toUpperCase()}` : null,
+    allergens.length ? `contém ${allergens.join(', ')}` : null,
+  ].filter(Boolean).join(' · ');
+}
+
 export function shortOrderId(id: string): string {
   return `#${id.slice(0, 8).toUpperCase()}`;
 }
@@ -262,7 +278,7 @@ export function mapKdsRowsToOrders(rows: RawKdsItem[]): KdsOrder[] {
   for (const row of rows) {
     const existing = grouped.get(row.order_id);
     const item: [string, string] = [
-      itemLabel(row),
+      kdsItemLabel(row),
       row.expected_ready_at ? clockLabel(row.expected_ready_at) : elapsedLabel(row.created_at),
     ];
 
