@@ -30,7 +30,7 @@ cliente rodou no simulador iOS (iPhone 17 Pro) com Metro local, e as contas de t
 | OP-01 estação no servidor | TESTE | pgTAP 91 e 115. |
 | MX-24 funcionário-cliente | TESTE | pgTAP 115: vira pedido de aprovação, e ninguém aprova o próprio. |
 | COMPROVANTES | AO VIVO | Salão: recibo nº 611 "Pago no salão · Dinheiro", no histórico em "Concluídos" → "Ver comprovante". App: recibo nº 612 com o item, a gorjeta separada e "Crédito · Pago pelo app". |
-| MX-10 assinatura | TESTE | pgTAP 65, 70 e 89, mais Jest do PlanScreen. |
+| MX-10 assinatura | AO VIVO e TESTE | Desfazer cancelamento refeito na BRNDev Restaurant (ver Matriz e Jornadas). pgTAP 65, 70 e 89, mais Jest do PlanScreen. |
 | AMBIENTE | Feito, mais uma ação humana | Migrations alinhadas e o no-show recuperado. **Criar o projeto de produção é com a NOOWE** (`ACOES_HUMANAS_PUBLICACAO.md`, R1–R10). |
 
 ## P1/P2
@@ -66,9 +66,10 @@ ao vivo nesta rodada:
 | OP-01 / invariante 5 | A Burrata foi só para o KDS da cozinha e o Malbec só para o do bar. Com a Burrata pronta o pedido seguiu `preparing`; com o Malbec pronto virou `ready` sozinho. A Expedição mostrou os dois itens juntos, e "Liberar" deixou tudo `delivered`. |
 | N1-3 / C1-1 alérgenos no KDS | Cozinha: "contém leite, glúten, castanhas". Bar: nesta validação passou a mostrar "contém sulfitos" (antes não mostrava nada). pgTAP 122 e Jest `kdsAllergyLabel`. |
 
-O desfazer do cancelamento da assinatura (MX-10) **não foi refeito ao vivo nesta rodada** e segue coberto por pgTAP
-65/70/89 e Jest. A conta usada no simulador foi a do Dono da BRNDev Restaurant, que não tem assinatura; as assinaturas
-de teste são das contas QA (por exemplo, QA · Três Serviços, plano business em trial).
+| MX-10 desfazer cancelamento | BRNDev Restaurant, Dono: "Começar o teste" no Profissional (trial de 30 dias, sem cartão e sem cliente no Asaas). "Cancelar assinatura" com motivo trocou "Próxima cobrança" por "Cancelada: segue até 29/12/2026" e mostrou "Desfazer cancelamento". Desfeito, a tela voltou a "Próxima cobrança: 29/12/2026" e o banco ficou em `trial` sem cancelamento. O `audit_logs` gravou `plan.cancel_requested` (com o motivo) e `plan.cancel_undone`. |
+
+A senha das contas QA não está em nenhum arquivo do projeto e a equipe de QA usa essas contas, então o teste do plano
+foi feito na BRNDev Restaurant, que ficou com o Profissional em trial até 29/12.
 
 ## Defeitos encontrados e corrigidos durante esta validação
 
