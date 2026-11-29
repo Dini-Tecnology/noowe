@@ -1,6 +1,6 @@
 import { AsaasError } from "../_shared/payments/asaas.ts";
 import { mapAsaasPaymentStatus } from "../_shared/payments/events.ts";
-import { nooweSplitToReturn, refundedAtProvider, splitReturnedAtProvider } from "../_shared/payments/refunds.ts";
+import { nooweSplitToReturn, refundedAtProvider, restaurantSplitRefund, splitReturnedAtProvider } from "../_shared/payments/refunds.ts";
 import { bearer, isServiceRole, json, type PaymentDeps } from "../_shared/payments/deps.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -45,9 +45,11 @@ export async function handleRefund(req: Request, deps: PaymentDeps): Promise<Res
       return record("transient", "Fornecedor de aproximação indisponível");
     }
   }
-  const secrets = await deps.rpc("service_payment_account_secrets", { p_account_id: job.paymentAccountId });
-  const apiKey: string | undefined = secrets.data?.apiKey;
-  if (secrets.error || !apiKey) return job.action === "verify" ? json({ ok: true }) : record("transient", "Credenciais do provedor indisponíveis");
+  // PAG-02b: cobrança de cartão feita na conta da NOOWE é estornada lá.
+  const onPlatform = job.chargeAccount === "platform";
+  const secrets = onPlatform ? null : await deps.rpc("service_payment_account_secrets", { p_account_id: job.paymentAccountId });
+  const apiKey: string | undefined = onPlatform ? deps.env("ASAAS_ROOT_API_KEY") : secrets?.data?.apiKey;
+  if (secrets?.error || !apiKey) return job.action === "verify" ? json({ ok: true }) : record("transient", "Credenciais do provedor indisponíveis");
 
   if (job.action === "verify") {
     try {
@@ -56,7 +58,7 @@ export async function handleRefund(req: Request, deps: PaymentDeps): Promise<Res
       if (mapped?.outcome === "refunded") {
         // Antes de fechar o estorno total, quanto do split da NOOWE saiu da carteira dela: no mesmo dia, o que não voltou vira ajuste;
         // depois do dia, só o que o Asaas devolveu ou cancelou volta à fatura.
-        if (job.total) {
+        if (job.total && !onPlatform) {
           await deps.rpc("service_refund_split_returned", {
             p_payment_id: job.paymentId, p_cents: splitReturnedAtProvider(actual, deps.env("NOOWE_ASAAS_WALLET_ID")),
           });
@@ -89,13 +91,28 @@ export async function handleRefund(req: Request, deps: PaymentDeps): Promise<Res
     }
     // Estorno total no mesmo dia operacional: devolve também o split da NOOWE (resposta 64).
     let splitRefunds: { id: string; value: number }[] | undefined;
-    if (job.returnSplitCents > 0) {
+    let excessCents = 0;
+    if (onPlatform) {
+      // Conta da NOOWE: o restaurante devolve pelo split dele; o que faltar vira ajuste na fatura.
+      const charge = await deps.provider.getCharge(apiKey, job.providerRef);
+      const plan = restaurantSplitRefund(charge, job.restaurantWalletId ?? undefined, job.amountCents, job.returnSplitCents ?? 0);
+      if (plan.split) splitRefunds = [plan.split];
+      excessCents = plan.excessCents;
+    } else if (job.returnSplitCents > 0) {
       const charge = await deps.provider.getCharge(apiKey, job.providerRef);
       const split = nooweSplitToReturn(charge, deps.env("NOOWE_ASAAS_WALLET_ID"), job.returnSplitCents);
       if (split) splitRefunds = [split];
       else console.error("payments-refund: split da NOOWE não encontrado na cobrança", { refundId: job.refundId });
     }
     await deps.provider.refund(apiKey, job.providerRef, job.amountCents, String(job.reason ?? "").slice(0, 200), splitRefunds);
+    if (onPlatform) {
+      // shortcut: gravado só depois do envio aceito; uma queda entre os dois deixa o ajuste para conferência manual.
+      const excess = await deps.rpc("service_refund_platform_excess", { p_payment_id: job.paymentId, p_cents: excessCents });
+      if (excess.error) console.error("payments-refund platform excess error:", excess.error.message);
+      if (job.total && (job.returnSplitCents ?? 0) > 0) {
+        await deps.rpc("service_refund_split_returned", { p_payment_id: job.paymentId, p_cents: job.returnSplitCents });
+      }
+    }
     return record("sent");
   } catch (err) {
     // Estorno parcial de cartão no mesmo dia: o Asaas pede para esperar (spike de 04/11).

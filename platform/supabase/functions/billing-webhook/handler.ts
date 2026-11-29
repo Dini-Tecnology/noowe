@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "../_shared/payments/crypto.ts";
 import { json, type PaymentDeps } from "../_shared/payments/deps.ts";
+import { processPaymentEvent } from "../payments-webhook-asaas/handler.ts";
 
 const PAID = new Set(["PAYMENT_RECEIVED", "PAYMENT_CONFIRMED"]);
 // Só a autorização faz a nota valer: agendada ou sincronizada ainda pode ser recusada pela prefeitura.
@@ -9,7 +10,7 @@ const NFSE_RESULT: Record<string, "issued" | "failed" | "cancelled"> = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 // Webhook da conta Asaas da NOOWE: só as faturas da assinatura. Reprocessar não muda fatura já paga.
-export async function handleBillingWebhook(req: Request, deps: Pick<PaymentDeps, "rpc" | "env">): Promise<Response> {
+export async function handleBillingWebhook(req: Request, deps: PaymentDeps): Promise<Response> {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const token = deps.env("BILLING_WEBHOOK_TOKEN") ?? "";
   if (!token) return json({ error: "billing_unavailable" }, 503);
@@ -17,6 +18,10 @@ export async function handleBillingWebhook(req: Request, deps: Pick<PaymentDeps,
   const event = await req.json().catch(() => null);
   if (typeof event?.event === "string" && event.event.startsWith("INVOICE_")) return handleInvoiceEvent(event, deps);
   const reference: string = event?.payment?.externalReference ?? "";
+  // PAG-02b: cobrança de cartão salvo feita na conta da NOOWE. A referência é o id do pagamento (sem prefixo).
+  if (UUID.test(reference) && typeof event?.event === "string" && event.event.startsWith("PAYMENT_")) {
+    return processPaymentEvent(event, { accountId: null, apiKey: deps.env("ASAAS_ROOT_API_KEY"), platform: true }, deps);
+  }
   if (!reference.startsWith("inv:") || !UUID.test(reference.slice(4))) return json({ ok: true, ignored: "not_an_invoice" });
   if (!PAID.has(event?.event)) return json({ ok: true, ignored: "event_not_handled" });
   const paid = await deps.rpc("service_invoice_paid", { p_invoice_id: reference.slice(4) });

@@ -31,3 +31,23 @@ export function nooweSplitToReturn(charge: AsaasPayment, walletId: string | unde
   const available = asaasValueToCents(split.totalValue ?? split.fixedValue ?? 0);
   return { id: split.id, value: available > 0 ? Math.min(available, wantedCents) : wantedCents };
 }
+
+// PAG-02b: cobrança na conta da NOOWE com split ao restaurante. No estorno, o restaurante devolve pelo split o que
+// pagaria se a cobrança fosse na subconta dele (o valor menos a parte da NOOWE devolvida no mesmo dia). O que passar do
+// split que ele recebeu vira ajuste na fatura (excessCents). Nada se perde nem se cria: split + excesso = devido.
+export function restaurantSplitRefund(charge: AsaasPayment, walletId: string | undefined, refundCents: number, nooweReturnCents: number):
+  { split: { id: string; value: number } | null; excessCents: number } {
+  const owed = Math.max(0, refundCents - Math.max(0, nooweReturnCents));
+  const split = (charge.split ?? []).find((s) => !!walletId && s.walletId === walletId && s.id);
+  if (!split?.id || owed === 0) return { split: null, excessCents: owed };
+  const available = asaasValueToCents(split.totalValue ?? split.fixedValue ?? 0) - refundedSplitCents(charge, split.id);
+  const value = Math.max(0, Math.min(available, owed));
+  return { split: value > 0 ? { id: split.id, value } : null, excessCents: owed - value };
+}
+
+function refundedSplitCents(charge: AsaasPayment, splitId: string): number {
+  return (charge.refunds ?? []).filter((r) => r.status !== "CANCELLED")
+    .flatMap((r) => r.refundedSplits ?? r.splitRefunds ?? [])
+    .filter((s) => (s.splitId ?? s.id) === splitId)
+    .reduce((sum, s) => sum + asaasValueToCents(s.value), 0);
+}

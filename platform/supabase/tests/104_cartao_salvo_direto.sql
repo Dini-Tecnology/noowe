@@ -2,6 +2,11 @@
 -- pedido no cartão expira pelo prazo da política (card_hold_min).
 begin;
 select plan(8);
+-- Caminho por subconta (chave card_on_platform desligada). O cartão na conta da NOOWE é o 117.
+do $$ begin
+  perform set_config('noowe.param_author', 'teste 104', true);
+  update private.noowe_billing_settings set card_on_platform = false;
+end $$;
 update private.dev_flags set enabled = false where key in ('simulate_order_payment', 'simulate_pix_payment');
 
 create function pg_temp.act(p_uid uuid) returns void language sql as $$

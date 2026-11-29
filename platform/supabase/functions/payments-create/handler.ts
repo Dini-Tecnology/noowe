@@ -110,30 +110,47 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
     return json({ error: "pix_provider_unsupported", retryable: false }, 409);
   }
 
+  // PAG-02b: cartão salvo na conta da NOOWE é cobrado lá, com split da parte do restaurante para a carteira da subconta.
+  const platformToken = paymentMethodId !== null
+    ? (await deps.rpc("service_platform_card_token", { p_user_id: user.id, p_payment_method_id: paymentMethodId })).data : null;
+  const onPlatform = typeof platformToken === "string" && platformToken.length > 0;
+  let chargeKey = apiKey;
+  if (onPlatform) {
+    const rootKey = deps.env("ASAAS_ROOT_API_KEY");
+    if (!rootKey || !secrets.data?.walletId) {
+      console.error("payments-create: conta da NOOWE ou carteira do restaurante indisponível");
+      return json({ error: "payments_unavailable" }, 409);
+    }
+    if (!environmentMatches(rootKey, secrets.data?.environment)) return json({ error: "environment_mismatch", retryable: false }, 409);
+    chargeKey = rootKey;
+  }
+
   let chargeAttempted = false;
   try {
-    const customerRow = await deps.rpc("service_payment_customer", { p_account_id: r.paymentAccountId, p_user_id: user.id });
+    const customerRow = onPlatform
+      ? await deps.rpc("service_platform_card_customer", { p_user_id: user.id })
+      : await deps.rpc("service_payment_customer", { p_account_id: r.paymentAccountId, p_user_id: user.id });
     let customerId: string | undefined = customerRow.data?.providerCustomerId;
     if (!customerId) {
       // O "CPF na nota" já validado serve de documento do pagador: o cliente não digita duas vezes.
       const payerDocument = DOCUMENT.test(document) ? document : receiptDocument ?? "";
       if (!DOCUMENT.test(payerDocument)) return json({ error: "payer_document_required" }, 422);
-      const created = await deps.provider.createCustomer(apiKey, {
+      const created = await deps.provider.createCustomer(chargeKey, {
         name: customerRow.data?.name ?? "Cliente NOOWE", cpfCnpj: payerDocument,
         email: customerRow.data?.email, mobilePhone: customerRow.data?.phone, externalReference: user.id,
       });
       customerId = created.id;
-      await deps.rpc("service_payment_save_customer", {
-        p_account_id: r.paymentAccountId, p_user_id: user.id, p_provider_customer_id: customerId,
-      });
+      await (onPlatform
+        ? deps.rpc("service_platform_save_customer", { p_user_id: user.id, p_provider_customer_id: customerId })
+        : deps.rpc("service_payment_save_customer", { p_account_id: r.paymentAccountId, p_user_id: user.id, p_provider_customer_id: customerId }));
     }
     if (consentText) {
-      await rememberPayerDocument(deps, apiKey, user.id, customerId, receiptDocument ?? (DOCUMENT.test(document) ? document : null), customerRow.data?.hasTaxDocument, consentText);
+      await rememberPayerDocument(deps, chargeKey, user.id, customerId, receiptDocument ?? (DOCUMENT.test(document) ? document : null), customerRow.data?.hasTaxDocument, consentText);
     }
 
-    // Cartão salvo: o token só existe no servidor e só vale para o mesmo usuário e a mesma subconta.
-    let creditCardToken: string | null = null;
-    if (paymentMethodId !== null) {
+    // Cartão salvo: o token só existe no servidor e só vale para o mesmo usuário (e a mesma conta onde foi criado).
+    let creditCardToken: string | null = onPlatform ? platformToken : null;
+    if (paymentMethodId !== null && !onPlatform) {
       const stored = await deps.rpc("service_payment_card_token", {
         p_user_id: user.id, p_payment_method_id: paymentMethodId, p_account_id: r.paymentAccountId,
       });
@@ -141,12 +158,17 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
       if (!creditCardToken) return json({ error: "card_not_found" }, 404);
     }
 
+    // Marcada antes de existir no Asaas: o aviso da conta da NOOWE encontra a cobrança já pronta para ele.
+    if (onPlatform) {
+      const marked = await deps.rpc("service_payment_mark_platform", { p_payment_id: r.paymentId });
+      if (marked.error) throw new Error(`mark platform: ${marked.error.message}`);
+    }
     // Se uma tentativa anterior caiu depois do Asaas responder, a cobrança já existe.
-    let charge = await deps.provider.findChargeByExternalRef(apiKey, r.paymentId);
+    let charge = await deps.provider.findChargeByExternalRef(chargeKey, r.paymentId);
     chargeAttempted = true;
     if (!charge) {
       const returnUrl = deps.env("PAYMENT_RETURN_URL");
-      charge = await deps.provider.createCharge(apiKey, {
+      charge = await deps.provider.createCharge(chargeKey, {
         customer: customerId, billingType: method === "pix" ? "PIX" : "CREDIT_CARD",
         valueCents: r.amountCents, dueDate: saoPauloDate(deps.now?.() ?? new Date()),
         externalReference: r.paymentId, description: purpose === "bill_share" ? "Conta da mesa NOOWE" : "Pedido NOOWE",
@@ -159,10 +181,15 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
     const split = await deps.rpc("service_payment_set_split", { p_payment_id: r.paymentId, p_net_cents: asaasValueToCents(charge.netValue) });
     if (split.error) throw new Error(`split: ${split.error.message}`);
     const splitCents: number = split.data?.splitCents ?? 0;
-    if (splitCents > 0) {
+    if (onPlatform) {
+      // Na conta da NOOWE, o split vai ao restaurante: o líquido menos a parte da NOOWE (o extrato do Dono não muda).
+      const restaurantCents = asaasValueToCents(charge.netValue) - splitCents;
+      if (restaurantCents <= 0) throw new Error("Parte do restaurante inválida");
+      await deps.provider.setSplit(chargeKey, charge.id, secrets.data.walletId, restaurantCents);
+    } else if (splitCents > 0) {
       const wallet = deps.env("NOOWE_ASAAS_WALLET_ID");
       if (!wallet) throw new Error("Carteira da NOOWE não configurada");
-      await deps.provider.setSplit(apiKey, charge.id, wallet, splitCents);
+      await deps.provider.setSplit(chargeKey, charge.id, wallet, splitCents);
     }
 
     let pixPayload: string | null = null;
@@ -170,14 +197,14 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
     if (method === "pix") {
       let pix;
       try {
-        pix = await deps.provider.getPixQrCode(apiKey, charge.id);
+        pix = await deps.provider.getPixQrCode(chargeKey, charge.id);
       } catch (err) {
         // Sem QR não há como pagar: cancela a cobrança, libera a parcela e diz o motivo (QA PAG-04).
         if (!(err instanceof AsaasError)) throw err;
         console.error("payments-create pix qr error:", { status: err.status, body: err.body });
         const missingKey = isMissingPixKey(err);
         const reason = missingKey ? PIX_UNAVAILABLE : PIX_QR_FAILED;
-        await deps.provider.cancelCharge(apiKey, charge.id).catch((e: unknown) => console.error("payments-create cancel pix:", (e as Error).message));
+        await deps.provider.cancelCharge(chargeKey, charge.id).catch((e: unknown) => console.error("payments-create cancel pix:", (e as Error).message));
         const released = await deps.rpc("service_payment_release_failed", {
           p_payment_id: r.paymentId, p_user_id: user.id, p_reason: `${reason} (${err.message}: ${JSON.stringify(err.body ?? null).slice(0, 300)})`,
         });
@@ -199,7 +226,7 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
       cardResult = cardOutcome(charge.status);
       if (charge.status === "PENDING") {
         try {
-          cardResult = cardOutcome((await deps.provider.payWithToken(apiKey, charge.id, creditCardToken, remoteIp)).status);
+          cardResult = cardOutcome((await deps.provider.payWithToken(chargeKey, charge.id, creditCardToken, remoteIp)).status);
         } catch (err) {
           if (!(err instanceof AsaasError && err.status === 400)) {
             // Sem resposta clara (rede, 5xx): o webhook decide; nada é liberado às cegas.
@@ -209,7 +236,7 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
             const declineReason = asaasMessage(err) ?? DECLINED_DEFAULT;
             const released = await deps.rpc("service_payment_card_declined", { p_payment_id: r.paymentId, p_user_id: user.id, p_reason: declineReason });
             if (released.error) console.error("payments-create card declined error:", released.error.message);
-            await deps.provider.cancelCharge(apiKey, charge.id).catch((e: unknown) => console.error("payments-create cancel declined:", (e as Error).message));
+            await deps.provider.cancelCharge(chargeKey, charge.id).catch((e: unknown) => console.error("payments-create cancel declined:", (e as Error).message));
             return json({
               paymentId: r.paymentId, status: "failed", method, amountCents: r.amountCents, expiresAt: pixExpires,
               checkoutUrl: null, pix: null, savedCard: true, cardResult: "declined", declineReason,

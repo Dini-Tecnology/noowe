@@ -21,8 +21,10 @@ export async function handleSync(req: Request, deps: PaymentDeps): Promise<Respo
     return json({ paymentId: local.paymentId, status: local.status });
   }
 
-  const secrets = await deps.rpc("service_payment_account_secrets", { p_account_id: local.paymentAccountId });
-  const apiKey: string | undefined = secrets.data?.apiKey;
+  // PAG-02b: cobrança feita na conta da NOOWE é reconsultada com a chave dela.
+  const secrets = local.chargeAccount === "platform" ? null
+    : await deps.rpc("service_payment_account_secrets", { p_account_id: local.paymentAccountId });
+  const apiKey: string | undefined = local.chargeAccount === "platform" ? deps.env("ASAAS_ROOT_API_KEY") : secrets?.data?.apiKey;
   if (!apiKey) return json({ paymentId: local.paymentId, status: local.status });
 
   try {

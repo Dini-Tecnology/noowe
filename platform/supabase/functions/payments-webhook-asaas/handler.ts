@@ -24,6 +24,16 @@ export async function handleWebhook(req: Request, deps: PaymentDeps): Promise<Re
   }
 
   const event = await req.json().catch(() => null);
+  return processPaymentEvent(event, { accountId, apiKey: account.apiKey, platform: false }, deps);
+}
+
+/** Quem recebeu o aviso: a subconta do restaurante (?acct) ou a conta da NOOWE (cartão salvo, PAG-02b, via billing-webhook). */
+export type PaymentEventContext = { accountId: string | null; apiKey: string | undefined; platform: boolean };
+
+// Processa um aviso de pagamento já autenticado. A conta da NOOWE só trata cobranças marcadas como dela.
+export async function processPaymentEvent(event: any, ctx: PaymentEventContext, deps: PaymentDeps): Promise<Response> {
+  let accountId = ctx.accountId;
+  const account = { apiKey: ctx.apiKey };
   const type: string = typeof event?.event === "string" ? event.event : "";
   const payment = event?.payment;
   if (!type) return json({ ok: true, ignored: "no_event" });
@@ -37,11 +47,11 @@ export async function handleWebhook(req: Request, deps: PaymentDeps): Promise<Re
     }).then(() => json({ ok: true, ignored: reason }));
 
   // Situação da conta (KYC): o evento só avisa que mudou. Quem decide é a reconsulta ao Asaas.
-  if (isAccountStatusEvent(type)) {
+  if (isAccountStatusEvent(type) && !ctx.platform) {
     const apiKey: string | undefined = account.apiKey;
     if (!apiKey) return orphan("no_api_key");
     try {
-      const synced = await syncAccountStatus(deps, accountId, apiKey, null);
+      const synced = await syncAccountStatus(deps, accountId!, apiKey, null);
       if (synced.error) console.error("payments-webhook-asaas account status error:", synced.error);
       return json({ ok: true });
     } catch (err) {
@@ -56,7 +66,11 @@ export async function handleWebhook(req: Request, deps: PaymentDeps): Promise<Re
 
   const row = await deps.rpc("service_payment_get", { p_payment_id: paymentId });
   const local = row.data;
-  if (!local || local.provider !== "asaas" || local.paymentAccountId !== accountId) return orphan("unmatched_payment");
+  if (!local || local.provider !== "asaas") return orphan("unmatched_payment");
+  if (ctx.platform ? local.chargeAccount !== "platform" : (local.paymentAccountId !== accountId || local.chargeAccount === "platform")) {
+    return orphan("unmatched_payment");
+  }
+  accountId = local.paymentAccountId;
   // Confere que o Asaas fala da MESMA cobrança que criamos.
   if (local.providerRef && payment?.id && local.providerRef !== payment.id) return orphan("provider_ref_mismatch");
 
@@ -101,7 +115,8 @@ export async function handleWebhook(req: Request, deps: PaymentDeps): Promise<Re
 
   // Estorno total: antes de fechar, quanto do split da NOOWE o Asaas confirmou como devolvido (resposta 64). Sem a reconsulta,
   // o ajuste da fatura sairia errado: a fila do estorno confere de novo depois.
-  if (type === "PAYMENT_REFUNDED") {
+  // Na conta da NOOWE quem devolve é o split do restaurante; o estorno registra a parte da NOOWE ao enviar.
+  if (type === "PAYMENT_REFUNDED" && !ctx.platform) {
     const apiKey: string | undefined = account.apiKey;
     if (!apiKey) return orphan("no_api_key");
     try {

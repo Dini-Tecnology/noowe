@@ -139,7 +139,7 @@ export function BillChargeModal({ tableSessionId, tableLabel, onClose, onCharged
       await supabaseApiAdapter.recordBillPayment(tableSessionId, {
         method, baseCents, waiveFee: hasFee && !keepFee, reason: reason.trim() || null, idempotencyKey: key.current, voucherKind: voucherKind ?? null, couponCode: couponRefused ? null : coupon || null,
         tipCents: method === 'voucher' ? 0 : tipCents,
-        payerParticipantId: payerId,
+        ...(payerId ? { payerParticipantId: payerId } : {}),
       });
       await onCharged();
       void refreshMountedRemoteData();

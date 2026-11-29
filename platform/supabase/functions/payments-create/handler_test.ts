@@ -10,7 +10,7 @@ const KEY = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const PAY = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const ACCT = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 
-function setup(over: { secrets?: any; reserved?: any; reserveError?: any; customerId?: string | null; existing?: any; createThrows?: boolean; pixKeyMissing?: boolean; pixQrFails?: boolean; cardToken?: string | null; optionsError?: any; hasTaxDocument?: boolean; getCustomer?: any } = {}) {
+function setup(over: { secrets?: any; reserved?: any; reserveError?: any; customerId?: string | null; existing?: any; createThrows?: boolean; pixKeyMissing?: boolean; pixQrFails?: boolean; cardToken?: string | null; platformToken?: string | null; optionsError?: any; hasTaxDocument?: boolean; getCustomer?: any } = {}) {
   const calls: { fn: string; args: any }[] = [];
   const provider: string[] = [];
   const deps: PaymentDeps = {
@@ -24,7 +24,9 @@ function setup(over: { secrets?: any; reserved?: any; reserveError?: any; custom
       if (fn === "service_payment_set_split") return over.splitError ? { data: null, error: over.splitError } : { data: { splitCents: over.splitCents ?? 250 }, error: null };
       if (fn === "service_payment_set_card_options") return { data: null, error: over.optionsError ?? null };
       if (fn === "service_payment_card_token") return { data: over.cardToken ?? null, error: null };
-      if (fn === "service_payment_account_secrets") return { data: { apiKey: "$aact_hmlg_ak", environment: "sandbox", pixProvider: "asaas", ...over.secrets }, error: null };
+      if (fn === "service_platform_card_token") return { data: over.platformToken ?? null, error: null };
+      if (fn === "service_platform_card_customer") return { data: { providerCustomerId: "cus_noowe", name: "Ana" }, error: null };
+      if (fn === "service_payment_account_secrets") return { data: { apiKey: "$aact_hmlg_ak", environment: "sandbox", pixProvider: "asaas", walletId: "w_rest", ...over.secrets }, error: null };
       if (fn === "service_payment_customer") return { data: { providerCustomerId: over.customerId ?? null, name: "Ana", email: "a@x.com", phone: null, hasTaxDocument: over.hasTaxDocument }, error: null };
       return { data: null, error: null };
     },
@@ -37,8 +39,9 @@ function setup(over: { secrets?: any; reserved?: any; reserveError?: any; custom
         return over.getCustomer ?? { id, cpfCnpj: "52998224725" };
       },
       findChargeByExternalRef: async () => { provider.push("find"); return over.existing ?? null; },
-      createCharge: async (_k: string, i: any) => {
+      createCharge: async (k: string, i: any) => {
         provider.push("createCharge");
+        (provider as any).chargeKey = k;
         if (over.createThrows) throw new AsaasError(500, null, "boom");
         (provider as any).input = i;
         return { id: "pay_asaas", status: "PENDING", value: 50, netValue: 49.01, invoiceUrl: "https://asaas/i/1" };
@@ -59,7 +62,7 @@ function setup(over: { secrets?: any; reserved?: any; reserveError?: any; custom
         if (over.pixKeyMissing) throw new AsaasError(400, { errors: [{ code: "invalid_action", description: "Não há nenhuma chave Pix cadastrada na conta." }] }, "400");
         provider.push("pix"); return { payload: "000201-copia-e-cola", expirationDate: "2026-10-23 23:59:59" }; },
     } as any,
-    env: (n) => ({ NOOWE_ASAAS_WALLET_ID: "wallet-noowe", PAYMENT_RETURN_URL: "https://noowebr.com/pay/return" } as any)[n],
+    env: (n) => ({ NOOWE_ASAAS_WALLET_ID: "wallet-noowe", PAYMENT_RETURN_URL: "https://noowebr.com/pay/return", ASAAS_ROOT_API_KEY: "$aact_hmlg_root" } as any)[n],
     now: () => new Date("2026-10-23T15:00:00Z"),
   };
   return { deps, calls, provider };
@@ -413,4 +416,18 @@ test("RV-01: Pix só no provedor parametrizado que existe; outro valor é erro c
   assert.equal(res.status, 409);
   assert.equal((await res.json()).error, "pix_provider_unsupported");
   assert.deepEqual(provider, []);
+});
+
+// ---- PAG-02b: cartão salvo na conta da NOOWE --------------------------------------------------------------------------
+test("cartão da conta da NOOWE: cobra lá e manda ao restaurante o líquido menos a parte da NOOWE", async () => {
+  const { deps, calls, provider } = setup({ platformToken: "tok_noowe_12345", reserved: { paymentId: PAY, orderId: ORDER, status: "creating",
+    method: "credit_card", amountCents: 5000, paymentAccountId: ACCT, providerRef: null, pixPayload: null, expiresAt: null, alreadyPaid: false } });
+  const res = await handleCreate(reqIp({ ...valid, method: "credit_card", paymentMethodId: "11111111-1111-4111-8111-111111111111" }), deps);
+  assert.equal(res.status, 200);
+  assert.equal((provider as any).chargeKey, "$aact_hmlg_root", "cobrança na conta da NOOWE");
+  // netValue 49,01 − parte da NOOWE 2,50 = 46,51 ao restaurante. A NOOWE fica com 2,50; o Asaas com 0,99.
+  assert.ok(provider.includes("setSplit:w_rest:4651"));
+  assert.ok(calls.findIndex((c) => c.fn === "service_payment_mark_platform") < calls.findIndex((c) => c.fn === "service_payment_attach_provider"));
+  assert.equal((provider as any).paid.token, "tok_noowe_12345");
+  assert.ok(!calls.some((c) => c.fn === "service_payment_card_token"), "não procura token da subconta");
 });
