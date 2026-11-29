@@ -22,6 +22,7 @@ import { savedCards as savedCardsApi } from '../../services/saved-cards';
 import { PaymentPending, PaymentSheet, type PaymentSelection } from '../../components/payment/PaymentSheet';
 import { centsFromDigits, money, moneyCents, percentFromBps, translateOrderError } from './shared';
 import { formatDistance, isFarFromRestaurant, pickupPolicyText } from './quick-service-ui';
+import { usePaymentSync } from '../../hooks/usePaymentSync';
 import { INVALID_RECEIPT_DOCUMENT, RECEIPT_DOCUMENT_OFF, receiptDocumentForPayment, taxDocumentConsentForPayment } from '../../components/payment/ReceiptDocumentField';
 
 
@@ -36,7 +37,7 @@ export type QuickCheckoutParams = {
 };
 
 /** Cobrança criada e ainda não confirmada: Pix com `code`; cartão salvo sem código, esperando o webhook. */
-type PendingCharge = { orderId: string; code: string | null; expiresAt: string | null; simulated: boolean; approved?: boolean; counterNumber?: string | null };
+type PendingCharge = { orderId: string; paymentId?: string | null; code: string | null; expiresAt: string | null; simulated: boolean; approved?: boolean; counterNumber?: string | null };
 
 /**
  * Checkout do Skip the Line: cria o pedido e a cobrança no provedor que o servidor indicar.
@@ -183,7 +184,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
         return undefined;
       }
       if (payment.paymentStatus === 'pending' && (payment.pixCode || payment.cardResult)) {
-        setPix({ orderId: order.id, code: payment.pixCode, expiresAt: payment.paymentExpiresAt, simulated: payment.simulated, approved: payment.cardResult === 'approved' });
+        setPix({ orderId: order.id, paymentId: payment.transactionId || null, code: payment.pixCode, expiresAt: payment.paymentExpiresAt, simulated: payment.simulated, approved: payment.cardResult === 'approved' });
         return undefined;
       }
       Alert.alert('Pagamento não confirmado', 'O pagamento ainda não foi confirmado. Tente novamente.');
@@ -248,6 +249,8 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
     enabled: !!pix,
     refetchInterval: 4000,
   });
+  // Webhook atrasado: o servidor reconsulta o provedor enquanto a cobrança espera.
+  usePaymentSync(pix?.paymentId, () => { void pixOrder.refetch(); });
   const resetPix = useCallback(() => {
     // A chave de idempotência acompanha o pedido: um novo pedido precisa de uma nova chave.
     checkoutKey.current = Crypto.randomUUID();

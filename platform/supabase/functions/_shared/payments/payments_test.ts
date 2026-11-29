@@ -142,6 +142,13 @@ test("QR do Pix: repete em 400/timeout do sandbox e desiste depois de 3 tentativ
   }) as typeof fetch });
   await assert.rejects(down.getPixQrCode("k", "pay_1"));
   assert.equal(n, 3);
+  // 5xx/timeout também param em 3: sem a repetição interna do GET (antes eram 9 chamadas, até 135 s).
+  n = 0;
+  const unavailable = new AsaasClient({ baseUrl: "https://x", sleep: async () => {}, fetchImpl: (async () => {
+    n++; return new Response("{}", { status: 503 });
+  }) as typeof fetch });
+  await assert.rejects(unavailable.getPixQrCode("k", "pay_1"));
+  assert.equal(n, 3);
 });
 
 test("restaurantSplitRefund: split + ajuste = devido, sem passar do que já foi devolvido do split", async () => {

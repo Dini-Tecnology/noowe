@@ -12,14 +12,14 @@ import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
-import customerBackend, { type DigitalReceipt, type PaymentMethodType } from '../../services/customer-backend';
+import customerBackend, { type DigitalReceipt } from '../../services/customer-backend';
 import { moneyCents, rootNavigate, StateView } from './shared';
 import { quickReceiptFromOrder } from './quick-receipt';
 import { fiscalIsSettling, fiscalNotice } from './receipt-fiscal';
 
 const money = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
-const PAYMENT_METHOD_LABELS: Record<PaymentMethodType, string> = {
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
   pix: 'PIX', credit_card: 'Crédito', debit_card: 'Débito', apple_pay: 'Apple Pay',
   google_pay: 'Google Pay', tap_to_pay: 'TAP to Pay', tap_card: 'Aproximação', wallet: 'Carteira Noowe',
   cash: 'Dinheiro', voucher: 'Vale-refeição',

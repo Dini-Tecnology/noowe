@@ -11,6 +11,7 @@ import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 import { useVisitSession } from '../../contexts/VisitSessionContext';
 import { useBillShares } from '../../hooks/useBillShares';
 import { PixPendingPanel } from '../../components/quick/PixPendingPanel';
+import { usePaymentSync } from '../../hooks/usePaymentSync';
 import customerBackend from '../../services/customer-backend';
 import { billShares, type SharePayment } from '../../services/bill-shares';
 import { centsFromDigits, moneyCents, percentFromBps, StateView } from './shared';
@@ -60,6 +61,8 @@ export default function SharePaymentScreen({ route, navigation }: any) {
   const mine = list.filter((s) => s.participantId === me?.dinerId);
   const myOpen = mine.find((s) => s.status === 'open' || s.status === 'pending_payment');
   const myPaid = !myOpen && mine.some((s) => s.status === 'paid');
+  // Webhook atrasado: o servidor reconsulta o provedor enquanto a cobrança espera (PAG-02b, validação de 29/11).
+  usePaymentSync(myOpen?.status === 'pending_payment' ? payment?.paymentId ?? myOpen.paymentId : null, () => { void shares.refetch(); });
   const nameOf = (participantId: string | null) => {
     if (!participantId) return 'Pago no salão';
     const diner = bill.data?.participants.find((p) => p.dinerId === participantId);

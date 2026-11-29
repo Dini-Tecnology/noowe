@@ -52,7 +52,7 @@ export class AsaasClient implements PaymentProvider {
     this.sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   }
 
-  private async request<T>(apiKey: string, method: string, path: string, body?: unknown, timeoutMs = this.timeoutMs): Promise<T> {
+  private async request<T>(apiKey: string, method: string, path: string, body?: unknown, timeoutMs = this.timeoutMs, maxRetries = this.maxRetries): Promise<T> {
     const retriable = method === "GET" || method === "DELETE";
     for (let attempt = 0; ; attempt++) {
       const controller = new AbortController();
@@ -68,14 +68,14 @@ export class AsaasClient implements PaymentProvider {
         const text = await res.text();
         const parsed = text ? JSON.parse(text) : null;
         if (res.ok) return parsed as T;
-        if (retriable && (res.status >= 500 || res.status === 429) && attempt < this.maxRetries) {
+        if (retriable && (res.status >= 500 || res.status === 429) && attempt < maxRetries) {
           await this.sleep(200 * 2 ** attempt);
           continue;
         }
         throw new AsaasError(res.status, parsed, `Asaas ${method} ${path} -> ${res.status}`);
       } catch (err) {
         if (err instanceof AsaasError) throw err;
-        if (retriable && attempt < this.maxRetries) { await this.sleep(200 * 2 ** attempt); continue; }
+        if (retriable && attempt < maxRetries) { await this.sleep(200 * 2 ** attempt); continue; }
         throw new AsaasError(0, null, `Asaas ${method} ${path} falhou: ${(err as Error).message}`);
       } finally {
         clearTimeout(timer);
@@ -122,7 +122,8 @@ export class AsaasClient implements PaymentProvider {
   async getPixQrCode(apiKey: string, id: string) {
     for (let attempt = 0; ; attempt++) {
       try {
-        return await this.request<AsaasPix>(apiKey, "GET", `/payments/${encodeURIComponent(id)}/pixQrCode`, undefined, PIX_QR_TIMEOUT_MS);
+        // Sem a repetição interna do request: tentativas aninhadas (3×3×15 s) estouravam o limite da Edge Function.
+        return await this.request<AsaasPix>(apiKey, "GET", `/payments/${encodeURIComponent(id)}/pixQrCode`, undefined, PIX_QR_TIMEOUT_MS, 0);
       } catch (err) {
         const transient = err instanceof AsaasError && (err.status === 0 || err.status === 400 || err.status >= 500);
         if (!transient || attempt >= PIX_QR_RETRIES) throw err;
