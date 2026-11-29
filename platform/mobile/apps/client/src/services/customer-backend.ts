@@ -225,6 +225,8 @@ export type CustomerMenuItem = {
   customizations: unknown[];
   isPopular: boolean;
   isKidsFriendly: boolean;
+  /** MX-06: serviços em que o item aparece; vazio = todos. */
+  serviceModels?: string[];
 };
 
 export type PlaceOrderItem = {
@@ -1378,6 +1380,7 @@ export const customerBackend: CustomerBackend = {
         customizations: Array.isArray(row.customizations) ? row.customizations : [],
         isPopular: Boolean(row.is_popular),
         isKidsFriendly: Boolean((row as Record<string, unknown>).is_kids_friendly),
+        serviceModels: stringArray(objectValue((row as Record<string, unknown>).metadata).service_models),
       })),
     };
   },

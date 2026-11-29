@@ -107,9 +107,10 @@ export default function MenuScreen({ route, navigation }: any) {
     [menu.data],
   );
   const filteredItems = useMemo(() => {
-    const items = menu.data?.items ?? [];
+    // MX-06: item marcado para outros serviços não aparece nesta jornada (dado do item, não ramificação de tela).
+    const items = (menu.data?.items ?? []).filter((item) => !item.serviceModels?.length || !journeyModel || item.serviceModels.includes(journeyModel));
     return selectedCategory === 'all' ? items : items.filter((item) => item.categoryId === selectedCategory);
-  }, [menu.data?.items, selectedCategory]);
+  }, [menu.data?.items, selectedCategory, journeyModel]);
   // "Monte seu Combo" only makes sense while browsing the Combos tab — showing
   // it on every tab would suggest you can build a combo out of desserts.
   const combosCategoryId = useMemo(

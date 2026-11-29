@@ -226,3 +226,11 @@ test('F3-6: a grade da retirada agendada vem do restaurante', () => {
   const slots: string[] = pickupSlotOptions(new Date('2026-10-01T12:07:30Z'), { stepMin: 30, leadMin: 0, count: 2 });
   expect(slots).toEqual(['2026-10-01T12:30:00.000Z', '2026-10-01T13:00:00.000Z']);
 });
+
+test('D1-1: harmonização só sugere bebida disponível no cardápio', () => {
+  const { suggestPairingFromMenu } = jest.requireActual('../screens/production/home-restaurant-ui');
+  const drinks = [{ name: 'Malbec da Casa', description: 'tinto' }, { name: 'Prosecco', description: 'espumante' }];
+  expect(suggestPairingFromMenu({ name: 'Filé ao molho', description: null }, drinks)).toBe('Combina com Malbec da Casa.');
+  expect(suggestPairingFromMenu({ name: 'Ceviche', description: null }, drinks)).toBe('Combina com Prosecco.');
+  expect(suggestPairingFromMenu({ name: 'Pudim', description: 'sobremesa' }, drinks)).toBe('Peça ao garçom uma bebida da casa para este prato.');
+});

@@ -46,7 +46,16 @@ interface MenuItem {
   category_id?: string;
   is_available: boolean;
   image_url?: string;
+  station_id?: string | null;
+  metadata?: { service_models?: string[] } | null;
 }
+
+/** MX-06 / O6-8: em quais serviços o item aparece. Vazio = em todos. */
+const SERVICE_CHOICES = [
+  { id: 'fine_dining', label: 'Fine' },
+  { id: 'casual_dining', label: 'Casual' },
+  { id: 'quick_service', label: 'Quick' },
+] as const;
 
 interface MenuCategory {
   id: string;
@@ -157,6 +166,10 @@ export default function MenuScreen() {
   const [price, setPrice] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  // N1-2: item publicado precisa de estação quando o restaurante tem estações.
+  const [stations, setStations] = useState<{ id: string; name: string }[]>([]);
+  const [stationId, setStationId] = useState<string | null>(null);
+  const [serviceModels, setServiceModels] = useState<string[]>([]);
   const [imageUploading, setImageUploading] = useState(false);
 
   const load = useCallback(async () => {
@@ -202,8 +215,15 @@ export default function MenuScreen() {
     setPrice(item ? priceToInput(item.price) : '');
     setCategoryId(item?.category_id ?? targetCategoryId);
     setImageUrl(item?.image_url ?? '');
+    setStationId(item?.station_id ?? null);
+    setServiceModels(item?.metadata?.service_models ?? []);
     setFormError(null);
     setEditor({ kind: 'item', categoryId: targetCategoryId, item });
+    if (restaurantId) {
+      supabaseApiAdapter.getCookStations(restaurantId)
+        .then((rows: any) => setStations(Array.isArray(rows) ? rows.map((r: any) => ({ id: r.id, name: r.name })) : []))
+        .catch(() => setStations([]));
+    }
   };
 
   const pickItemImage = async () => {
@@ -283,6 +303,8 @@ export default function MenuScreen() {
           price: numericPrice,
           category_id: categoryId,
           image_url: imageUrl || null,
+          station_id: stationId,
+          metadata: { ...(editor.item?.metadata ?? {}), service_models: serviceModels },
         };
         if (editor.item) {
           await supabaseApiAdapter.updateMenuItem(editor.item.id, payload);
@@ -588,6 +610,36 @@ export default function MenuScreen() {
         </Field>
         {editor?.kind === 'item' ? (
           <>
+            {stations.length ? (
+              <Field label="Estação (cozinha ou bar)" required>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {stations.map((station) => (
+                    <Pressable key={station.id} accessibilityRole="button" accessibilityState={{ selected: stationId === station.id }}
+                      onPress={() => setStationId(station.id)}
+                      style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, borderWidth: 1,
+                        borderColor: stationId === station.id ? colors.primary : colors.border,
+                        backgroundColor: stationId === station.id ? `${colors.primary}18` : 'transparent' }}>
+                      <Text style={{ color: colors.foreground, fontSize: 13 }}>{station.name}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </Field>
+            ) : null}
+            <Field label="Aparece em (vazio = todos os serviços)">
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {SERVICE_CHOICES.map((choice) => {
+                  const on = serviceModels.includes(choice.id);
+                  return (
+                    <Pressable key={choice.id} accessibilityRole="button" accessibilityState={{ selected: on }}
+                      onPress={() => setServiceModels((prev) => on ? prev.filter((x) => x !== choice.id) : [...prev, choice.id])}
+                      style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, borderWidth: 1,
+                        borderColor: on ? colors.primary : colors.border, backgroundColor: on ? `${colors.primary}18` : 'transparent' }}>
+                      <Text style={{ color: colors.foreground, fontSize: 13 }}>{choice.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </Field>
             <Field label="Imagem do item">
               <Pressable
                 onPress={() => void pickItemImage()}
