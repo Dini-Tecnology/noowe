@@ -85,7 +85,8 @@ test('Fechar Conta keeps the share link for restaurants with only the link enabl
   mockCapabilities = { guestLink: true, userInvite: false };
   const { view, client } = renderScreen();
   fireEvent.press(await view.findByTestId('fechar-conta-invite-chip'));
-  expect(view.getByText('Gerar convite')).toBeTruthy();
+  // G2-9: a folha já abre gerando o convite.
+  expect(await view.findByText(/Gerar convite|Gerando|Compartilhar link e código/)).toBeTruthy();
   expect(view.queryByTestId('invite-search-input')).toBeNull();
   client.clear();
 });

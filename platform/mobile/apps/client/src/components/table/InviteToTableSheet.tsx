@@ -69,7 +69,8 @@ export default function InviteToTableSheet({
   const colors = useColors();
   const queryClient = useQueryClient();
   const searchEnabled = userInviteEnabled && searchMinChars != null;
-  const [selectedTab, setTab] = useState<Tab>('username');
+  // G2-9: convite em 2 toques — abre no link, já gerado; o próximo toque é "Compartilhar".
+  const [selectedTab, setTab] = useState<Tab>(guestLinkEnabled ? 'link' : 'username');
   const tab: Tab = searchEnabled ? selectedTab : 'link';
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
@@ -138,6 +139,12 @@ export default function InviteToTableSheet({
     onSuccess: (created) => { setInvite(created); setFeedback(null); },
     onError: (error) => setFeedback({ tone: 'error', text: describeTableInviteError(error) }),
   });
+  // G2-9: gera sozinho uma vez por abertura; se falhar, o botão "Gerar convite" continua ali.
+  const { mutate: generateInvite } = createInvite;
+  useEffect(() => {
+    if (visible && tab === 'link' && guestLinkEnabled) generateInvite();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- uma vez por abertura, não a cada troca de aba
+  }, [visible]);
   const shareInvite = () => {
     if (!invite) return;
     void Share.share({

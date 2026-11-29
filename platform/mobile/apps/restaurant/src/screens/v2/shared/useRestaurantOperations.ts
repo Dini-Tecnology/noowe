@@ -68,6 +68,7 @@ type RawKdsItem = {
   special_instructions?: string | null;
   allergens?: string[] | null;
   dinerAllergies?: string | null;
+  fromWaitlist?: boolean | null;
 };
 
 type RawTable = {
@@ -295,7 +296,10 @@ export function mapKdsRowsToOrders(rows: RawKdsItem[]): KdsOrder[] {
       itemIds: [row.id],
       itemStates: [{ id: row.id, status: row.status ?? 'pending' }],
       // Pedido sem mesa (retirada): quem a cozinha chama é o nome do cliente.
-      table: row.table_number ? `${formatTableLabel(row.table_number)}` : row.customer_name ? `Sem mesa · ${row.customer_name}` : 'Sem mesa',
+      // O6-7: quem pediu da fila ainda não tem mesa: o pedido vai para a Área de espera.
+      table: row.table_number ? `${formatTableLabel(row.table_number)}`
+        : row.fromWaitlist ? `Área de espera${row.customer_name ? ` · ${row.customer_name}` : ''}`
+          : row.customer_name ? `Sem mesa · ${row.customer_name}` : 'Sem mesa',
       meta: `${elapsedLabel(row.order_created_at || row.created_at)} na fila`,
       status: kdsCardStatus([{ id: row.id, status: row.status ?? 'pending' }]),
       items: [item],

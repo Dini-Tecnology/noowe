@@ -21,7 +21,8 @@ export function ConfigUserCard() {
     try {
       const user = await authService.getCurrentUser();
       if (!user) return;
-      setName(user.full_name?.trim() || 'Seu perfil');
+      // O0-5: sem nome cadastrado, mostra o e-mail (antes era só "Seu perfil").
+      setName(user.full_name?.trim() || user.email?.split('@')[0] || 'Seu perfil');
       setEmail(user.email ?? '');
       setAvatarUrl(user.avatar_url ?? null);
     } catch {

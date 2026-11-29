@@ -753,6 +753,8 @@ export interface CustomerBackend {
   subscribeToUserNotifications(onInsert: (notification: UserNotificationInsert) => void): Promise<RealtimeChannel>;
   subscribeToWaitlistChanges(restaurantId: string, onChange: () => void): Promise<RealtimeChannel>;
   subscribeToOrderChanges(orderId: string, onChange: () => void): Promise<RealtimeChannel>;
+  /** N1-1: item bloqueado ou de volta aparece no cardápio na hora. */
+  subscribeToMenuChanges(restaurantId: string, onChange: () => void): RealtimeChannel;
   /** Qualquer pedido da comanda: o status do pedido é derivado dos itens no servidor, então basta `orders`. */
   subscribeToTableSessionOrders(tableSessionId: string, onChange: () => void): Promise<RealtimeChannel>;
   /** Invites addressed to me and, when given, every invite of that table session. */
@@ -2370,6 +2372,13 @@ export const customerBackend: CustomerBackend = {
       .on('postgres_changes', {
         event: '*', schema: 'public', table: 'order_items', filter: `order_id=eq.${orderId}`,
       }, onChange)
+      .subscribe();
+  },
+
+  subscribeToMenuChanges(restaurantId, onChange) {
+    const channelName = `customer-menu:${restaurantId}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+    return getSupabaseClient().channel(channelName)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items', filter: `restaurant_id=eq.${restaurantId}` }, onChange)
       .subscribe();
   },
 
