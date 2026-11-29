@@ -59,9 +59,11 @@ ao vivo nesta rodada:
 | S1-2 chamado com previsão | "Um garçom foi avisado e deve vir em até 5 min". O valor vem de `call_eta_min`. |
 | N1-3 / C1-1 alérgenos | O item mostrou "Alérgenos: lactose" no detalhe. |
 | MX-07 tipos de serviço | A tela já existia (Config → Tipos de serviço). |
+| N3-5 Expedição | App do restaurante, Dono da Noowe Express: o pedido pronto aparece com "Liberar"; ao liberar, pedido e itens ficam `delivered` no banco e a tela mostra "Nada no passe agora". |
+| P2-4 Auditoria | Mostra os últimos 90 dias com autor, motivo e horário. Nesta validação o título passou a ser o nome da ação ("Nota fiscal bloqueada"), não o código do banco (`fiscal.emission_blocked`). Jest `auditActionLabel`. |
 
-As demais (KDS do restaurante, Expedição, "Lançar pedido", Auditoria, desfazer cancelamento) dependem do app do
-restaurante logado com uma conta de equipe. **Falta o login da equipe no simulador** para refazê-las ao vivo.
+KDS com alergias, "Lançar pedido" e o desfazer da assinatura dependem de um restaurante com mesas (QA · Três
+Serviços). **Falta o login de uma conta da equipe de lá no simulador** para refazê-los ao vivo.
 
 ## Defeitos encontrados e corrigidos durante esta validação
 
@@ -77,6 +79,7 @@ restaurante logado com uma conta de equipe. **Falta o login da equipe no simulad
    tentativas (Deno).
 7. Nenhum ponto do sistema pedia a reconsulta de uma cobrança pendente. Com webhook atrasado, o cartão aprovado
    ficava "Aguardando". Agora as telas de pagamento da mesa e do Quick pedem `payments-sync` a cada 15 s (Jest).
+8. A Auditoria do Dono mostrava o código técnico de cada ação. Agora mostra o nome (Jest).
 
 ## Observações sem correção (decisão de produto)
 
