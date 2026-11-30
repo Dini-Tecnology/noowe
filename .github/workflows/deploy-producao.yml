@@ -1,0 +1,38 @@
+# Deploy de produção, só por disparo manual. O primeiro passo bloqueia se houver atalho de teste ligado
+# (reteste de 27/11, AMBIENTE). Precisa do secret SUPABASE_ACCESS_TOKEN e de SUPABASE_DB_PASSWORD do projeto.
+name: Deploy produção
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_ref:
+        description: 'Ref do projeto Supabase de produção'
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: ${{ github.event.inputs.project_ref }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Nenhum atalho de teste ligado
+        run: ./scripts/check-dev-flags.sh "$PROJECT_REF"
+      - name: Migrações
+        working-directory: platform
+        run: |
+          supabase link --project-ref "$PROJECT_REF"
+          supabase db push --include-all
+      - name: Edge Functions
+        working-directory: platform
+        run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api
+      # Migrações podem ligar atalhos: confere de novo no fim.
+      - name: Conferência final
+        run: ./scripts/check-dev-flags.sh "$PROJECT_REF"
