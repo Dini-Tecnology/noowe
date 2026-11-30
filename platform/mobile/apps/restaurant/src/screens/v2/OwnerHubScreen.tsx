@@ -2254,13 +2254,13 @@ function WaiterKitchenBody({
         <View key={order.id} style={[styles.managerOrderCard, { borderColor: '#FECACA', backgroundColor: '#FEF2F2' }]}>
           <View style={styles.managerOrderHeader}>
             <View style={styles.waiterKitchenNumber}>
-              <Text numberOfLines={2} adjustsFontSizeToFit style={styles.waiterKitchenNumberText}>{order.table.replace('Mesa ', '')}</Text>
+              <Text numberOfLines={2} adjustsFontSizeToFit style={styles.waiterKitchenNumberText}>{order.table.replace('Mesa ', '').split(' · ')[0]}</Text>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.staffName, { color: colors.foreground }]}>
                 {order.items.map(([label]) => label).join(', ')}
               </Text>
-              <Text style={[styles.staffRole, { color: colors.foregroundSecondary }]}>{order.meta}</Text>
+              <Text style={[styles.staffRole, { color: colors.foregroundSecondary }]}>{[order.table.split(' · ')[1], order.meta].filter(Boolean).join(' · ')}</Text>
             </View>
             <TouchableOpacity
               disabled={acting === order.id}
@@ -2282,13 +2282,13 @@ function WaiterKitchenBody({
           <View key={order.id} style={[styles.managerOrderCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
             <View style={styles.managerOrderHeader}>
               <View style={[styles.waiterKitchenNumber, { backgroundColor: '#FEF3C7' }]}>
-                <Text numberOfLines={2} adjustsFontSizeToFit style={[styles.waiterKitchenNumberText, { color: '#B45309' }]}>{order.table.replace('Mesa ', '')}</Text>
+                <Text numberOfLines={2} adjustsFontSizeToFit style={[styles.waiterKitchenNumberText, { color: '#B45309' }]}>{order.table.replace('Mesa ', '').split(' · ')[0]}</Text>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.staffName, { color: colors.foreground }]}>
                   {order.items.map(([label]) => label).join(', ')}
                 </Text>
-                <Text style={[styles.staffRole, { color: colors.foregroundSecondary }]}>{order.meta}</Text>
+                <Text style={[styles.staffRole, { color: colors.foregroundSecondary }]}>{[order.table.split(' · ')[1], order.meta].filter(Boolean).join(' · ')}</Text>
               </View>
               <View style={styles.waiterTimerPill}>
                 <Timer size={12} color="#F59E0B" />
