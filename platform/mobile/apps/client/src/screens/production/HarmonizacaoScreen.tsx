@@ -16,6 +16,8 @@ const FALLBACK_IMAGE =
  * Rule-based pairing suggestions (see suggestPairing) — labeled honestly in
  * the UI as a starting point, not a claim of a real model behind it.
  */
+const isDrink = (item: { course?: string | null }) => item.course === 'drink';
+
 export default function HarmonizacaoScreen({ route, navigation }: any) {
   const colors = useColors();
   const restaurantId = route?.params?.restaurantId;
@@ -25,10 +27,9 @@ export default function HarmonizacaoScreen({ route, navigation }: any) {
     enabled: !!restaurantId,
   });
   const refreshControl = useQueryRefreshControl(restaurantId ? [menu] : []);
-  // D1-1: bebidas são os itens das categorias de bebida (o cardápio só traz o que está disponível).
-  const drinkCategoryIds = new Set((menu.data?.categories ?? []).filter((c) => /bebida|vinho|drink|carta|bar/i.test(c.name)).map((c) => c.id));
-  const drinks = (menu.data?.items ?? []).filter((i) => i.categoryId && drinkCategoryIds.has(i.categoryId));
-  const items = (menu.data?.items ?? []).filter((i) => !(i.categoryId && drinkCategoryIds.has(i.categoryId)));
+  // D1-1: bebida é o item com curso "drink" no cardápio, qualquer que seja o nome da categoria.
+  const drinks = (menu.data?.items ?? []).filter(isDrink);
+  const items = (menu.data?.items ?? []).filter((i) => !isDrink(i));
 
   const styles = useMemo(
     () =>

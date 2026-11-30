@@ -227,6 +227,8 @@ export type CustomerMenuItem = {
   isKidsFriendly: boolean;
   /** MX-06: serviços em que o item aparece; vazio = todos. */
   serviceModels?: string[];
+  /** Curso do item no cardápio (starter, main, dessert, drink). */
+  course?: string | null;
 };
 
 export type PlaceOrderItem = {
@@ -1389,6 +1391,7 @@ export const customerBackend: CustomerBackend = {
         isPopular: Boolean(row.is_popular),
         isKidsFriendly: Boolean((row as Record<string, unknown>).is_kids_friendly),
         serviceModels: stringArray(objectValue((row as Record<string, unknown>).metadata).service_models),
+        course: ((row as Record<string, unknown>).course as string | null) ?? null,
       })),
     };
   },
