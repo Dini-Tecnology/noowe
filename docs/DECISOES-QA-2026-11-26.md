@@ -6,7 +6,7 @@ Critério usado: na dúvida, a opção mais segura para o cliente final e para a
 
 | # | Tema | Decisão |
 |---|---|---|
-| 1 | PAG-07 Pix de valor baixo | **(b)** O restaurante paga a tarifa real do Asaas. O extrato do Dono mostra o líquido real (valor − tarifa − split). Sem valor mínimo de Pix. |
+| 1 | PAG-07 Pix de valor baixo | **Revogada (30/11): vale o ADR-031.** Quando a tarifa passa a taxa, o split é zero e a diferença vira compensação que volta na fatura ("Ajuste de taxa NOOWE Pay"). O extrato do Dono mostra o líquido real e a compensação. Sem valor mínimo de Pix. |
 | 2 | RV-05 Quick abaixo do mínimo online | **Sim.** Cria o pedido em `awaiting_payment` como "Pague no balcão". Só entra em produção quando o caixa confirma o pagamento (invariante 6). |
 | 3 | RV-01 / RV-18 provedor e ambiente | Pix segue **só no Asaas**; o provedor vira parâmetro, mas só o Asaas é implementado. A trava de ambiente **bloqueia a cobrança** (restaurante real com chave sandbox, ou o contrário, não cobra e avisa o Dono). |
 | 4 | RV-04, RV-06, RV-08 | RV-04: **sim**, tarefa para a equipe devolver Pix sem saldo. RV-06: **sim**, excedente entra na fatura do mês. RV-08: cupom FUNDADOR com **validade de 90 dias e limite de 100 restaurantes** (parâmetros, revisáveis). |

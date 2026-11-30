@@ -38,6 +38,7 @@ export type CreditsView = {
 };
 
 export type PaymentStatement = {
+  compensationCents?: number;
   paidCents: number; feeCents: number; refundedCents: number; netCents: number;
   payments: {
     paymentId: string; paidAt: string; method: string; external: boolean; paidCents: number; feeCents: number; netCents: number;
