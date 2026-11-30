@@ -142,7 +142,7 @@ begin
     where n.user_id = pg_temp.id('beto') and n.notification_type = 'table_invite'
       and n.metadata->>'kind' = 'table_user_invite' and n.metadata->>'invite_id' = inv->>'id'
       and n.metadata->>'inviter_username' = 'g2b-ana'
-      and n.message like '@g2b-ana te chamou para a mesa%'
+      and n.message like '@g2b-ana te chamou para a Mesa %'
   ), 'convidado recebe notificação (que dispara o push)';
   assert (select count(*) from public.notifications where user_id = pg_temp.id('beto')
           and metadata->>'invite_id' = inv->>'id') = 1, 'reenvio não duplica notificação';
