@@ -29,3 +29,14 @@ export const SUPPORTED_PIX_PROVIDERS = ["asaas"] as const;
 export function pixProviderSupported(name: unknown): boolean {
   return (SUPPORTED_PIX_PROVIDERS as readonly unknown[]).includes(name);
 }
+
+/** RV-18: em ambiente trocado, nada é feito e o Dono é avisado. Devolve true quando deve bloquear. */
+export async function blockedByEnvironment(
+  rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: unknown }>,
+  apiKey: string, accountId: string, expected: unknown,
+): Promise<boolean> {
+  if (environmentMatches(apiKey, expected)) return false;
+  const noted = await rpc("service_payment_environment_mismatch", { p_account_id: accountId, p_key_environment: asaasKeyEnvironment(apiKey) });
+  if (noted.error) console.error("environment notice error:", noted.error);
+  return true;
+}

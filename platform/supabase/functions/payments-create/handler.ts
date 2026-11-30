@@ -1,7 +1,7 @@
 import { AsaasError, asaasMessage } from "../_shared/payments/asaas.ts";
 import { bearer, json, mapRpcError, saoPauloDate, type PaymentDeps } from "../_shared/payments/deps.ts";
 import { onlyDigits, validTaxDocument } from "../_shared/payments/document.ts";
-import { asaasKeyEnvironment, environmentMatches, pixProviderSupported } from "../_shared/payments/environment.ts";
+import { asaasKeyEnvironment, environmentMatches, pixProviderSupported, blockedByEnvironment } from "../_shared/payments/environment.ts";
 import { asaasValueToCents } from "../_shared/payments/money.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -121,7 +121,7 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
       console.error("payments-create: conta da NOOWE ou carteira do restaurante indisponível");
       return json({ error: "payments_unavailable" }, 409);
     }
-    if (!environmentMatches(rootKey, secrets.data?.environment)) return json({ error: "environment_mismatch", retryable: false }, 409);
+    if (await blockedByEnvironment(deps.rpc, rootKey, r.paymentAccountId, secrets.data?.environment)) return json({ error: "environment_mismatch", retryable: false }, 409);
     chargeKey = rootKey;
   }
 

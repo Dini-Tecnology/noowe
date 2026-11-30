@@ -7,14 +7,14 @@ import type { PaymentDeps } from "../_shared/payments/deps.ts";
 const REFUND = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const job = { claimed: true, refundId: REFUND, action: "send", attempt: 1, total: true, paymentId: "p1", paymentAccountId: "a1", providerRef: "pay_1", amountCents: 1500, reason: "Prato errado" };
 
-function setup(over: { job?: any; refund?: () => Promise<void>; status?: string; apiKey?: string | null; refunds?: any[]; split?: any[] } = {}) {
+function setup(over: { job?: any; refund?: () => Promise<void>; status?: string; apiKey?: string | null; refunds?: any[]; split?: any[]; environment?: string } = {}) {
   const calls: { fn: string; args: any }[] = [];
   const refunds: any[] = [];
   const deps = {
     rpc: async (fn: string, args: any) => {
       calls.push({ fn, args });
       if (fn === "service_refund_claim") return { data: over.job ?? job, error: null };
-      if (fn === "service_payment_account_secrets") return { data: { apiKey: over.apiKey === null ? undefined : "key" }, error: null };
+      if (fn === "service_payment_account_secrets") return { data: { apiKey: over.apiKey === null ? undefined : "key", environment: over.environment }, error: null };
       return { data: {}, error: null };
     },
     provider: {
@@ -198,7 +198,6 @@ test("conta da NOOWE: estorno total devolve o split do restaurante e o resto vir
   // Invariante 4: split devolvido + ajuste = valor estornado − parte da NOOWE devolvida.
   assert.equal(4651 + excess.p_cents, 5000 - 150);
   assert.equal(calls.find((c) => c.fn === "service_refund_split_returned")!.args.p_cents, 150);
-  assert.ok(!calls.some((c) => c.fn === "service_payment_account_secrets"), "não usa a chave da subconta");
 });
 
 test("conta da NOOWE: estorno parcial sai todo do split do restaurante, sem ajuste", async () => {
@@ -207,4 +206,11 @@ test("conta da NOOWE: estorno parcial sai todo do split do restaurante, sem ajus
   await handleRefund(req(), deps);
   assert.deepEqual(refunds[0][4], [{ id: "spl_r", value: 1000 }]);
   assert.equal(calls.find((c) => c.fn === "service_refund_platform_excess")!.args.p_cents, 0);
+});
+
+test("RV-18: chave de outro ambiente não estorna e avisa o Dono", async () => {
+  const { deps, calls, refunds } = setup({ environment: "production" });
+  await handleRefund(req(), deps);
+  assert.equal(refunds.length, 0);
+  assert.ok(calls.some((c) => c.fn === "service_payment_environment_mismatch"));
 });
