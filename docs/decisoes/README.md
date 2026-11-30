@@ -44,6 +44,9 @@ registrar (009 e 010) e uma adição de produto à spec (011).
 | [031](ADR-031-modelo-comercial-noowe-pay.md) | Parâmetros NOOWE em tabela, taxa única por meio de pagamento, split em valor fixo, assinatura e créditos | Aceito no formato | Taxa no código; restaurante pagando mais que a taxa |
 | [032](ADR-032-saldo-unico-e-taxa-opcional.md) | Saldo único de consumo; taxa ou gorjeta por pagamento e opcional (substitui parte do ADR-010) | Aceito na regra | Centavo perdido ao combinar divisões |
 | [033](ADR-033-emissor-notaas.md) | Notaas substitui a Focus NFe; emissão assíncrona com o ID da nota guardado (substitui o provedor do ADR-030) | **Provisório** | Nota duplicada; nota de teste como se fosse real |
+| [034](ADR-034-carteiras-digitais-adiadas.md) | Apple Pay e Google Pay ficam para depois da release; entram como mais uma forma no `PaymentSheet` | Aceito | Segundo provedor sem necessidade |
+| [035](ADR-035-vendedor-de-registro.md) | O restaurante é o vendedor e a NOOWE intermedeia; a cobrança traz o nome do restaurante | Aceito (contador confirma o tributário) | Receita de terceiro tratada como da NOOWE |
+| [036](ADR-036-pedido-quick-parado.md) | Pedido Quick parado é cancelado no prazo do restaurante, e o pago é estornado | Aceito | Pedido "em preparo" para sempre; entrega sem prova |
 
 **Série O (022–029):** originada na avaliação de 28/10; perguntas ao autor em [`PENDENCIAS-perfis-workflows`](PENDENCIAS-perfis-workflows.md).
 **031 e 032** vêm do [`aditivo comercial`](../spec/aditivo-comercial-e-pagamentos.md) de 03/11.
