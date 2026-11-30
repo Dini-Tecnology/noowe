@@ -1,3 +1,4 @@
+import { blockedForRestaurant } from "../_shared/payments/environment.ts";
 import { AsaasError } from "../_shared/payments/asaas.ts";
 import { bearer, isServiceRole, json, saoPauloDate, type PaymentDeps } from "../_shared/payments/deps.ts";
 
@@ -34,6 +35,12 @@ export async function handleBillingCharge(req: Request, deps: PaymentDeps): Prom
 
   const attach = (customerId: string | null, ref: string | null, url: string | null, error?: string) =>
     deps.rpc("service_invoice_attach", { p_invoice_id: job.invoiceId, p_customer_id: customerId, p_provider_ref: ref, p_checkout_url: url, p_error: error ?? null });
+
+  // RV-18: restaurante marcado em um ambiente não recebe fatura emitida com a chave do outro.
+  if (job.restaurantId && await blockedForRestaurant(deps.rpc, rootKey, job.restaurantId)) {
+    await attach(null, null, null, "Chave do Asaas de outro ambiente");
+    return json({ error: "environment_mismatch" }, 409);
+  }
 
   try {
     let customerId: string | null = job.customerId ?? null;

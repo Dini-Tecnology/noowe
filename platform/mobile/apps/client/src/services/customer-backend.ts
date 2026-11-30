@@ -227,6 +227,8 @@ export type CustomerMenuItem = {
   isKidsFriendly: boolean;
   /** MX-06: serviços em que o item aparece; vazio = todos. */
   serviceModels?: string[];
+  /** Curso do item no cardápio (starter, main, dessert, drink). */
+  course?: string | null;
 };
 
 export type PlaceOrderItem = {
@@ -292,6 +294,8 @@ export type CustomerOrder = {
   acceptedAt: string | null;
   pickedUpAt: string | null;
   refundedCents: number;
+  /** A parcela que esta pessoa pagou na comanda foi estornada. */
+  refunded?: boolean;
   subtotal: number;
   total: number;
   estimatedTime: number | null;
@@ -518,6 +522,7 @@ export type CustomerLoyalty = {
   lastVisit: string | null;
   claimedRewards: CustomerLoyaltyClaim[];
 };
+export type CustomerStampCard = { id: string; restaurantName: string; currentStamps: number; requiredStamps: number; reward: string };
 export type CustomerPromotion = { id: string; restaurantId: string; code: string; title: string; description: string | null; validUntil: string };
 
 export type CustomerPaymentMethod = {
@@ -740,6 +745,7 @@ export interface CustomerBackend {
   reportReview(id: string, reason: string, details?: string): Promise<void>;
   listLoyalty(): Promise<CustomerLoyalty[]>;
   redeemLoyaltyReward(programId: string, rewardCode: string): Promise<void>;
+  listStampCards(): Promise<CustomerStampCard[]>;
   listPromotions(restaurantId?: string): Promise<CustomerPromotion[]>;
   getWalletSnapshot(): Promise<CustomerWalletSnapshot>;
   addPixPaymentMethod(pixKey: string, setDefault?: boolean): Promise<CustomerWalletSnapshot>;
@@ -860,8 +866,8 @@ function mapOrder(row: Record<string, unknown>): CustomerOrder {
     acceptedAt: optionalString(row.accepted_at),
     pickedUpAt: optionalString(row.picked_up_at),
     refundedCents: numberValue(row.refunded_cents),
-    subtotal: numberValue(row.subtotal),
-    total: numberValue(row.total_amount),
+    subtotal: moneyValue(row.subtotal_cents, row.subtotal),
+    total: moneyValue(row.total_cents, row.total_amount),
     estimatedTime: row.estimated_time == null ? null : numberValue(row.estimated_time),
     createdAt: String(row.created_at ?? new Date().toISOString()),
     updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
@@ -875,8 +881,8 @@ function mapOrder(row: Record<string, unknown>): CustomerOrder {
         name: String(menuItem.name ?? item.menu_item_name ?? 'Item'),
         imageUrl: typeof menuItem.image_url === 'string' ? menuItem.image_url : null,
         quantity: numberValue(item.quantity),
-        unitPrice: numberValue(item.unit_price),
-        totalPrice: numberValue(item.total_price),
+        unitPrice: moneyValue(item.unit_price_cents, item.unit_price),
+        totalPrice: moneyValue(item.total_price_cents, item.total_price),
         status: String(item.status ?? 'pending'),
         specialInstructions: typeof item.special_instructions === 'string' ? item.special_instructions : null,
         customizations: item.customizations ?? null,
@@ -1387,6 +1393,7 @@ export const customerBackend: CustomerBackend = {
         isPopular: Boolean(row.is_popular),
         isKidsFriendly: Boolean((row as Record<string, unknown>).is_kids_friendly),
         serviceModels: stringArray(objectValue((row as Record<string, unknown>).metadata).service_models),
+        course: ((row as Record<string, unknown>).course as string | null) ?? null,
       })),
     };
   },
@@ -1577,7 +1584,10 @@ export const customerBackend: CustomerBackend = {
     if (error) throw error;
     const rows = (data ?? []) as unknown as Record<string, unknown>[];
     const pageRows = rows.slice(0, limit);
-    return { data: pageRows.map(mapOrder), nextCursor: rows.length > limit ? String(pageRows.at(-1)?.created_at) : null };
+    // COMPROVANTES: o estorno da parcela paga na comanda não muda o pedido; o servidor diz quais comandas.
+    const refunds = await (getSupabaseClient() as any).rpc('customer_refunded_sessions');
+    const refunded = new Set<string>(Array.isArray(refunds.data) ? refunds.data : []);
+    return { data: pageRows.map(mapOrder).map((o) => (o.tableSessionId && refunded.has(o.tableSessionId) ? { ...o, refunded: true } : o)), nextCursor: rows.length > limit ? String(pageRows.at(-1)?.created_at) : null };
   },
 
   async listSessionOrders(tableSessionId) {
@@ -2128,10 +2138,10 @@ export const customerBackend: CustomerBackend = {
       receiptId: String(row.receiptId),
       orderId: optionalString(row.orderId),
       restaurantId: String(row.restaurantId ?? ''),
-      total: numberValue(row.total),
-      tip: numberValue(row.tip),
+      total: moneyValue(row.total_cents, row.total),
+      tip: moneyValue(row.tip_cents, row.tip),
       charged: numberValue(row.charged),
-      cashback: numberValue(row.cashback),
+      cashback: moneyValue(row.cashback_cents, row.cashback),
       pointsAwarded: numberValue(row.pointsAwarded),
       familyTier: (row.familyTier as 'bronze' | 'silver' | 'gold' | null) ?? null,
       familyVisitCount: row.familyVisitCount == null ? null : numberValue(row.familyVisitCount),
@@ -2160,10 +2170,10 @@ export const customerBackend: CustomerBackend = {
           totalPrice: numberValue(item.totalPrice),
         };
       }),
-      subtotal: numberValue(row.subtotal),
+      subtotal: moneyValue(row.subtotal_cents, row.subtotal),
       serviceFeePercent: numberValue(row.service_fee_percent),
-      serviceFee: numberValue(row.service_fee),
-      discount: numberValue(row.discount),
+      serviceFee: moneyValue(row.service_fee_cents, row.service_fee),
+      discount: moneyValue(row.discount_cents, row.discount),
       discountReason: optionalString(row.discount_reason),
       total: numberValue(row.total),
       tip: numberValue(row.tip),
@@ -2248,6 +2258,19 @@ export const customerBackend: CustomerBackend = {
         claimedRewards: claims,
       };
     });
+  },
+
+  async listStampCards() {
+    const userId = await requireUserId();
+    const { data, error } = await (getSupabaseClient() as any).from('stamp_cards')
+      .select('id, current_stamps, required_stamps, reward_description, restaurant:restaurants(name)')
+      .eq('user_id', userId).order('current_stamps', { ascending: false });
+    if (error) throw error;
+    return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+      id: String(row.id), restaurantName: String(objectValue(row.restaurant).name ?? 'Restaurante'),
+      currentStamps: numberValue(row.current_stamps), requiredStamps: numberValue(row.required_stamps),
+      reward: String(row.reward_description ?? ''),
+    }));
   },
 
   async redeemLoyaltyReward(programId, rewardCode) {

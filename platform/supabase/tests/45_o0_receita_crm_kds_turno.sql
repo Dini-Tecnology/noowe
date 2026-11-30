@@ -57,7 +57,7 @@ begin
   select id into item from public.menu_items where restaurant_id = r limit 1;
 
   base_snapshot := (public.restaurant_get_dashboard_snapshot(r)->>'revenue_today')::numeric;
-  base_reports := (public.restaurant_get_reports(r)->'revenue'->>'total')::numeric;
+  base_reports := (public.restaurant_get_reports(r, day0, day0 + interval '1 day')->'revenue'->>'total')::numeric;
   base_summary := (public.restaurant_get_financial_summary(r)->>'total_revenue')::numeric;
   base_dashboard := (public.restaurant_get_financial_dashboard(r)->>'gross_revenue')::numeric;
   base_cents := private.revenue_cents(r, day0, day0 + interval '1 day');

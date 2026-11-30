@@ -1,7 +1,7 @@
 module.exports = {
   preset: 'jest-expo',
   rootDir: '.',
-  testMatch: ['<rootDir>/src/__tests__/production.*.test.ts?(x)'],
+  testMatch: ['<rootDir>/src/__tests__/(production|hooks).*.test.ts?(x)'],
   moduleNameMapper: {
     '^@/shared/(.*)$': '<rootDir>/../../shared/$1',
     '^@okinawa/shared/(.*)$': '<rootDir>/../../shared/$1',

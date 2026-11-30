@@ -14,7 +14,6 @@ import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 import customerBackend, { type DigitalReceipt } from '../../services/customer-backend';
 import { moneyCents, rootNavigate, StateView } from './shared';
-import { quickReceiptFromOrder } from './quick-receipt';
 import { fiscalIsSettling, fiscalNotice } from './receipt-fiscal';
 
 const money = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
@@ -60,6 +59,7 @@ function receiptHtml(receipt: DigitalReceipt): string {
           ${receipt.discount > 0 ? `<tr><td>${receipt.discountReason ?? 'Desconto'}</td><td style="text-align:right;color:#16A34A;">-${money(receipt.discount)}</td></tr>` : ''}
           ${receipt.tip > 0 ? `<tr><td>Gorjeta</td><td style="text-align:right;">${money(receipt.tip)}</td></tr>` : ''}
           <tr><td style="font-weight:700;padding-top:8px;">Total</td><td style="text-align:right;font-weight:700;padding-top:8px;">${money(receipt.total + receipt.tip)}</td></tr>
+          ${receipt.refundStatus !== 'none' ? `<tr><td style="color:#DC2626;">${receipt.refundStatus === 'refunded' ? 'Estornado' : 'Estorno parcial'}</td><td style="text-align:right;color:#DC2626;">-${money(receipt.refundedCents / 100)}</td></tr>` : ''}
         </table>
         <hr style="border:none;border-top:1px solid #eee;margin:16px 0;" />
         <p style="font-size:13px;color:#444;">
@@ -92,11 +92,10 @@ export default function DigitalReceiptScreen({ route, navigation }: any) {
     queryKey: ['receipt', receiptId ?? orderId],
     queryFn: async () => {
       if (receiptId) return customerBackend.getReceipt(receiptId);
-      // O comprovante é sempre o do servidor (QA COMPROVANTES); o montado no app só cobre o intervalo antes de o pagamento confirmar.
+      // QA COMPROVANTES: o comprovante é sempre o do servidor; o app não monta um.
       const serverReceiptId = await customerBackend.getReceiptIdForOrder(orderId!);
-      if (serverReceiptId) return customerBackend.getReceipt(serverReceiptId);
-      const [order, fiscal] = await Promise.all([customerBackend.getOrder(orderId!), customerBackend.getOrderFiscal(orderId!)]);
-      return quickReceiptFromOrder(order, fiscal);
+      if (!serverReceiptId) throw new Error('O comprovante aparece assim que o pagamento for confirmado.');
+      return customerBackend.getReceipt(serverReceiptId);
     },
     enabled: !!receiptId || !!orderId,
     // A nota é emitida depois do pagamento: a tela acompanha até sair o resultado.

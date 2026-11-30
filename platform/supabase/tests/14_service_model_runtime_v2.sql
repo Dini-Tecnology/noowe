@@ -23,7 +23,7 @@ begin
   -- ADR-013: pedido Quick só entra com o restaurante aberto e fora da janela de encerramento.
   update public.restaurants set opening_hours=(
     select jsonb_object_agg(d,jsonb_build_object('closed',false,
-      'shifts',jsonb_build_array(jsonb_build_object('open','00:00','close','23:59'))))
+      'shifts',jsonb_build_array(jsonb_build_object('open','00:00','close','23:59'),jsonb_build_object('open','23:59','close','00:00'))))
     from unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) d
   ) where id=r;
   update public.restaurant_model_policies set close_orders_before_min=0

@@ -9,6 +9,8 @@ import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 import customerBackend from '../../services/customer-backend';
 import { StateView, useQueryRefreshControl } from './shared';
+import { useServiceTypeFor } from '../../hooks/useServiceTypeFeatures';
+import { StampCardsSection } from '../../components/loyalty/StampCardsSection';
 
 const ORANGE = '#FF4B22';
 const ORANGE_DARK = '#F2360C';
@@ -54,6 +56,9 @@ export default function LoyaltyScreen({ navigation }: any) {
   const programs = programsQuery.data ?? [];
   const program = programs.find((item) => item.id === selectedProgramId) ?? programs[0];
   const points = Math.round(program?.points ?? 0);
+  // P1-6: o loyalty_mode do restaurante decide o que aparece: só selos não mostra pontos, níveis nem resgate.
+  const { capabilities } = useServiceTypeFor(program?.restaurantId);
+  const showsPoints = capabilities?.loyaltyMode !== 'stamps';
   const levelIndex = LEVELS.reduce((current, item, index) => points >= item.threshold ? index : current, 0);
   const level = LEVELS[levelIndex];
   const nextLevel = LEVELS[levelIndex + 1];
@@ -179,7 +184,9 @@ export default function LoyaltyScreen({ navigation }: any) {
           emptyIcon="ribbon-outline"
         />
 
-        {program ? (
+        <StampCardsSection />
+
+        {program && showsPoints ? (
           <>
             <LinearGradient colors={[ORANGE, ORANGE_DARK]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
               <View style={styles.heroCircle} />

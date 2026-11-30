@@ -18,12 +18,13 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('../screens/production/shared', () => ({ rootNavigate: jest.fn(), StateView: () => null, moneyCents: (c: number) => `R$ ${(c / 100).toFixed(2)}` }));
 const mockGetReceipt = jest.fn();
 const mockGetOrder = jest.fn();
+const mockReceiptId = jest.fn();
 const mockGetOrderFiscal = jest.fn();
 jest.mock('../services/customer-backend', () => ({
   __esModule: true,
   default: {
     getReceipt: (...a: unknown[]) => mockGetReceipt(...a),
-    getReceiptIdForOrder: async () => null,
+    getReceiptIdForOrder: (...a: unknown[]) => mockReceiptId(...a),
     getOrder: (...a: unknown[]) => mockGetOrder(...a),
     getOrderFiscal: (...a: unknown[]) => mockGetOrderFiscal(...a),
   },
@@ -77,15 +78,21 @@ test('nota de homologação nunca parece documento válido', async () => {
   expect(await screen.findByText('Ambiente de teste · Sem valor fiscal')).toBeTruthy();
 });
 
-test('Quick Service: o comprovante do pedido traz a nota do servidor', async () => {
-  mockGetOrder.mockResolvedValue({
-    id: 'o1', restaurantName: 'Casa', items: [], subtotal: 50, total: 40, pickupCode: 'A12', orderNumber: '12',
-    createdAt: '2026-11-02T15:00:00Z', pickedUpAt: null,
-  });
-  mockGetOrderFiscal.mockResolvedValue(authorized);
+test('pelo pedido, o comprovante é o do servidor', async () => {
+  mockReceiptId.mockResolvedValue('r9');
+  mockGetReceipt.mockResolvedValue(receipt(authorized));
   const screen = renderScreen({ orderId: 'o1' });
   expect(await screen.findByText('NFC-e nº 12 · Série 1')).toBeTruthy();
-  await waitFor(() => expect(mockGetOrderFiscal).toHaveBeenCalledWith('o1'));
+  expect(mockGetReceipt).toHaveBeenCalledWith('r9');
+});
+
+test('COMPROVANTES: sem recibo no servidor, o app não monta um', async () => {
+  mockReceiptId.mockResolvedValue(null);
+  mockGetReceipt.mockClear();
+  renderScreen({ orderId: 'o1' });
+  await waitFor(() => expect(mockReceiptId).toHaveBeenCalledWith('o1'));
+  expect(mockGetReceipt).not.toHaveBeenCalled();
+  expect(mockGetOrder).not.toHaveBeenCalled();
 });
 
 test('avisos cobrem cada situação sem expor erro interno', () => {

@@ -320,8 +320,10 @@ export default function HomeScreen({ navigation }: any) {
   const selectServiceType = useCallback((typeId: string) => {
     setSelectedServiceType((current) => {
       const next = current === typeId ? null : typeId;
-      if (next !== 'casual_dining' && next !== 'fine_dining') setSelectedAmenities([]);
-      if (next !== 'quick_service') setSelectedQuickFilter(null);
+      // O que limpar vem do tipo de filtro da aba, não de qual modelo é.
+      const mode = next ? DISCOVERY_TABS[next as keyof typeof DISCOVERY_TABS]?.mode : undefined;
+      if (mode !== 'amenities') setSelectedAmenities([]);
+      if (mode !== 'single') setSelectedQuickFilter(null);
       return next;
     });
   }, []);

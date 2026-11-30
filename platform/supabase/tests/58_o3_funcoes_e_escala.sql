@@ -221,8 +221,7 @@ select is((select count(*)::int from public.shifts where staff_id = pg_temp.ctx(
 update public.shifts set status = 'cancelled' where restaurant_id = pg_temp.ctx('r');
 insert into public.shifts(staff_id, restaurant_id, date, start_time, end_time, role, status, is_overtime, created_at, updated_at)
 select pg_temp.ctx('escalado'), pg_temp.ctx('r'), (now() at time zone private.restaurant_time_zone())::date,
-  to_char(now() at time zone private.restaurant_time_zone() - interval '1 hour', 'HH24:MI'),
-  to_char(now() at time zone private.restaurant_time_zone() + interval '1 hour', 'HH24:MI'), 'waiter', 'scheduled', false, now(), now();
+  '00:00', '00:00', 'waiter', 'scheduled', false, now(), now(); -- 24 h: não depende da hora em que o CI roda
 select ok(not private.manager_on_shift(pg_temp.ctx('r')), 'Gerente escalado como Garçom não conta como Gerente em turno');
 update public.shifts set role = 'manager' where restaurant_id = pg_temp.ctx('r') and status = 'scheduled';
 select ok(private.manager_on_shift(pg_temp.ctx('r')), 'escalado como Gerente, conta');

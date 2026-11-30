@@ -38,6 +38,7 @@ export type CreditsView = {
 };
 
 export type PaymentStatement = {
+  compensationCents?: number;
   paidCents: number; feeCents: number; refundedCents: number; netCents: number;
   payments: {
     paymentId: string; paidAt: string; method: string; external: boolean; paidCents: number; feeCents: number; netCents: number;
@@ -507,7 +508,7 @@ export interface SupabaseApiAdapter {
   getMyOrders(): Promise<any>;
   getOrder(id: string): Promise<any>;
   getRestaurantOrders(params?: SupabaseRestaurantOrdersParams): Promise<any>;
-  updateOrderStatus(orderId: string, status: SupabaseOrderStatus | string, estimated_time?: number): Promise<any>;
+  updateOrderStatus(orderId: string, status: SupabaseOrderStatus | string, estimated_time?: number, reason?: string): Promise<any>;
   cancelOrder(id: string, reason?: string): Promise<any>;
   // ── Tables ───────────────────────────────────────────────────────────────────
   getRestaurantTables(restaurantId?: string): Promise<any>;
@@ -650,6 +651,7 @@ export interface SupabaseApiAdapter {
   updateBillStatus(billId: string, status: string): Promise<any>;
   deleteBill(billId: string): Promise<any>;
   getCustomers(restaurantId?: string, limit?: number): Promise<any>;
+  getAttendantRatings(restaurantId: string): Promise<any>;
   getShifts(restaurantId?: string, from?: string, to?: string): Promise<any>;
   getMyShifts(restaurantId: string): Promise<StaffShift[]>;
   getDayTeamShifts(restaurantId: string, area: 'floor' | 'kitchen'): Promise<StaffShift[]>;
@@ -958,11 +960,12 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
     return data;
   },
 
-  async updateOrderStatus(orderId: string, status: string, estimated_time?: number) {
+  async updateOrderStatus(orderId: string, status: string, estimated_time?: number, reason?: string) {
     const { data, error } = await getSupabaseClient().rpc('restaurant_update_order_status', {
       p_order_id: orderId,
       p_status: status,
       p_estimated_time: estimated_time || null,
+      ...(reason ? { p_reason: reason } : {}),
     });
     if (error) throw error;
     return data;
@@ -1864,6 +1867,10 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
     });
     if (error) throw error;
     return data;
+  },
+
+  async getAttendantRatings(restaurantId: string) {
+    return rpcData('restaurant_get_attendant_ratings', { p_restaurant_id: restaurantId });
   },
 
   async getCustomers(restaurantId?: string, limit = 50) {

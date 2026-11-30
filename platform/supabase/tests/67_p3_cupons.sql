@@ -78,11 +78,13 @@ select pass('critério 1: criação valida o que importa e gera o código');
 -- Critério 2: cada regra, com a mensagem.
 do $$
 declare s jsonb; c uuid; dow_other integer := (extract(dow from now() at time zone 'America/Sao_Paulo')::integer + 1) % 7; share uuid;
+  -- Janela que nunca contém a hora atual, em qualquer hora do dia.
+  h integer := case when extract(hour from now() at time zone 'America/Sao_Paulo') < 12 then 13 else 1 end;
 begin
   c := pg_temp.coupon('VENCIDO', jsonb_build_object('validFrom', now() - interval '10 days', 'validUntil', now() - interval '1 day'));
   c := pg_temp.coupon('OUTRODIA', jsonb_build_object('dow', jsonb_build_array(dow_other)));
   c := pg_temp.coupon('MINIMO', '{"minOrderCents":8000}');
-  c := pg_temp.coupon('FORAHORA', '{"hoursFrom":"00:00","hoursUntil":"00:01"}');
+  c := pg_temp.coupon('FORAHORA', jsonb_build_object('hoursFrom', lpad(h::text, 2, '0') || ':00', 'hoursUntil', lpad((h + 1)::text, 2, '0') || ':00'));
   c := pg_temp.coupon('SOQUICK', '{"services":["quick_service"]}');
   c := pg_temp.coupon('SOVIP', '{"audience":"vip"}');
   s := pg_temp.scene(1, '{5000}');
@@ -92,7 +94,7 @@ begin
   assert pg_temp.msg_of(format($q$select public.customer_apply_coupon(%L, 'VENCIDO')$q$, share)) like 'Este cupom venceu%', 'validade';
   assert pg_temp.msg_of(format($q$select public.customer_apply_coupon(%L, 'OUTRODIA')$q$, share)) like 'Válido %', 'dia';
   assert pg_temp.msg_of(format($q$select public.customer_apply_coupon(%L, 'MINIMO')$q$, share)) like 'Pedido mínimo de R$ 80%', 'mínimo: ' || pg_temp.msg_of(format($q$select public.customer_apply_coupon(%L, 'MINIMO')$q$, share));
-  assert pg_temp.msg_of(format($q$select public.customer_apply_coupon(%L, 'FORAHORA')$q$, share)) = 'Válido das 0h às 0h01', 'horário';
+  assert pg_temp.msg_of(format($q$select public.customer_apply_coupon(%L, 'FORAHORA')$q$, share)) = format('Válido das %sh às %sh', h, h + 1), 'horário';
   assert pg_temp.msg_of(format($q$select public.customer_apply_coupon(%L, 'SOQUICK')$q$, share)) = 'Este cupom não vale neste tipo de serviço', 'serviço';
   assert pg_temp.msg_of(format($q$select public.customer_apply_coupon(%L, 'SOVIP')$q$, share)) = 'Este cupom é para clientes VIP', 'público';
   assert (pg_temp.share(s)).coupon_id is null, 'nenhum grudou';

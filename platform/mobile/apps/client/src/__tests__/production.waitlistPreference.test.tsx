@@ -62,3 +62,12 @@ describe('Fila Virtual · preferência de setor', () => {
     client.clear();
   });
 });
+
+test('E2-1: a posição da fila é relida sozinha a cada 10 s', async () => {
+  mockSections.mockResolvedValue([]);
+  const { view, client } = renderScreen();
+  await view.findByText('Entrar na Fila Virtual');
+  const options = client.getQueryCache().find({ queryKey: ['waitlist'] })!.observers[0].options as { refetchInterval?: number };
+  expect(options.refetchInterval).toBe(10_000);
+  client.clear();
+});

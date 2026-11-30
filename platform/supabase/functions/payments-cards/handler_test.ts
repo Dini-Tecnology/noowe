@@ -10,7 +10,7 @@ const ACCT = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const CARD = "ffffffff-ffff-4fff-8fff-ffffffffffff";
 const NUMBER = "4111111111111111";
 
-function setup(over: { tokenizeThrows?: unknown; account?: string | null; rpcError?: any; customerId?: string | null; platform?: boolean } = {}) {
+function setup(over: { tokenizeThrows?: unknown; account?: string | null; rpcError?: any; customerId?: string | null; platform?: boolean; environment?: string } = {}) {
   const calls: { fn: string; args: any }[] = [];
   const provider: any[] = [];
   const deps: PaymentDeps = {
@@ -20,7 +20,8 @@ function setup(over: { tokenizeThrows?: unknown; account?: string | null; rpcErr
       if (fn === "service_platform_card_customer") return { data: { providerCustomerId: null, name: "Ana", email: "a@x.com" }, error: null };
       if (fn === "service_platform_add_card") return { data: { id: CARD, last4: args.p_last4 }, error: null };
       if (fn === "service_payment_card_account") return { data: "account" in over ? over.account : ACCT, error: null };
-      if (fn === "service_payment_account_secrets") return { data: { apiKey: "ak" }, error: null };
+      if (fn === "service_payment_account_secrets") return { data: { apiKey: over.environment ? "ak" : "$aact_hmlg_ak", environment: over.environment ?? "sandbox" }, error: null };
+      if (fn === "service_restaurant_payment_environment") return { data: over.environment ? { accountId: ACCT, environment: over.environment } : null, error: null };
       if (fn === "service_payment_customer") return { data: { providerCustomerId: "customerId" in over ? over.customerId : "cus_1", name: "Ana", email: "a@x.com" }, error: null };
       if (fn === "service_payment_add_card") return { data: { id: CARD, brand: args.p_brand, last4: args.p_last4, expMonth: args.p_exp_month, expYear: args.p_exp_year, isDefault: true }, error: null };
       return { data: null, error: over.rpcError ?? null };
@@ -150,5 +151,16 @@ test("PAG-02b: com a chave ligada, o cartão é tokenizado na conta da NOOWE e v
   assert.ok(provider.every((p: any) => p.key === "root_key"), "cliente e token na conta da NOOWE");
   assert.ok(calls.some((c) => c.fn === "service_platform_save_customer"));
   assert.ok(calls.some((c) => c.fn === "service_platform_add_card" && c.args.p_account_id === undefined));
-  assert.ok(!calls.some((c) => c.fn === "service_payment_card_account" || c.fn === "service_payment_add_card"));
+  // A conta do restaurante só é consultada para a trava de ambiente (RV-18): o cartão não fica preso a ela.
+  assert.ok(!calls.some((c) => c.fn === "service_payment_add_card"));
+});
+
+test("RV-18: restaurante de produção não cadastra cartão com chave de teste, e o Dono é avisado", async () => {
+  for (const platform of [true, false]) {
+    const { deps, calls, provider } = setup({ platform, environment: "production" });
+    const res = await handleCards(req(add), deps);
+    assert.equal(res.status, 409);
+    assert.equal(provider.length, 0);
+    assert.ok(calls.some((c) => c.fn === "service_payment_environment_mismatch"));
+  }
 });

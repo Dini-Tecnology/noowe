@@ -40,6 +40,7 @@ export default function OrdersScreen() {
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [detailOrder, setDetailOrder] = useState<TabOrder | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [reason, setReason] = useState('');
   const { data: orders, loading, error, refresh } = useRestaurantOrders({ includeDelivered: true });
 
   const filteredOrders = useMemo(() => {
@@ -56,7 +57,13 @@ export default function OrdersScreen() {
     setIsSubmitting(true);
     try {
       if (action === 'cancel') {
-        await ApiService.updateOrderStatus(orderId, 'cancelled');
+        if (!reason.trim()) return;
+        const result = (await ApiService.updateOrderStatus(orderId, 'cancelled', undefined, reason.trim())) as
+          { pendingApproval?: boolean } | null;
+        // MX-24: quem está na comanda como cliente não cancela sozinho.
+        if (result?.pendingApproval) {
+          Alert.alert('Enviado para aprovação', 'Você está nesta comanda. O Gerente ou o Dono precisa aprovar o cancelamento.');
+        }
       } else {
         await ApiService.updateOrderStatus(orderId, 'delivered');
       }
@@ -158,7 +165,9 @@ export default function OrdersScreen() {
             {order.orderType !== 'pickup' && (order.rawStatus === 'pending' || order.rawStatus === 'confirmed') && (
               <TouchableOpacity
                 style={styles.iconBtn}
-                onPress={() => setPendingAction({ orderId: order.id, action: 'cancel' })}
+                accessibilityRole="button"
+                accessibilityLabel={`Cancelar pedido ${order.table}`}
+                onPress={() => { setReason(''); setPendingAction({ orderId: order.id, action: 'cancel' }); }}
               >
                 <X size={18} color="#EF4444" />
               </TouchableOpacity>
@@ -188,6 +197,9 @@ export default function OrdersScreen() {
         message={dialogConfig?.message ?? ''}
         confirmLabel={isSubmitting ? 'Salvando...' : dialogConfig?.confirmLabel}
         destructive={dialogConfig?.destructive}
+        reasonLabel={pendingAction?.action === 'cancel' ? 'Motivo do cancelamento' : undefined}
+        reason={reason}
+        onReasonChange={setReason}
         onConfirm={() => void handleConfirm()}
         onCancel={() => setPendingAction(null)}
       />

@@ -122,3 +122,12 @@ describe('F2-1: dinheiro vem dos centavos', () => {
     expect(moneyValue(0, '9.99')).toBe(0);
   });
 });
+
+test('F2-1: pedido lê os centavos quando existem', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const source = fs.readFileSync(path.join(__dirname, '../services/customer-backend.ts'), 'utf8') as string;
+  expect(source).toContain('total: moneyValue(row.total_cents, row.total_amount),');
+  expect(source).toContain('unitPrice: moneyValue(item.unit_price_cents, item.unit_price),');
+  expect(source).not.toMatch(/numberValue\((row\.total_amount|item\.unit_price|item\.total_price)\)/);
+});

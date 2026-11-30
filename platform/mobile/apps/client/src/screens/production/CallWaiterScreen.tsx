@@ -25,6 +25,7 @@ export default function CallWaiterScreen({ navigation }: any) {
   const { session } = useVisitSession();
   const [message, setMessage] = useState('');
   const [sentType, setSentType] = useState<CallType | null>(null);
+  const [etaMin, setEtaMin] = useState<number | null>(null);
   const { status: serviceTypeStatus, features } = useServiceTypeFor(session?.restaurantId);
   const restaurant = useQuery({
     queryKey: ['restaurant', session?.restaurantId],
@@ -40,7 +41,11 @@ export default function CallWaiterScreen({ navigation }: any) {
         type: input.type,
         message: input.message,
       }),
-    onSuccess: (_data, input) => setSentType(input.type),
+    onSuccess: (data, input) => {
+      // S1-2: a previsão é a do restaurante (call_eta_min), devolvida pelo servidor.
+      setEtaMin((data as { etaMin?: number } | null)?.etaMin ?? null);
+      setSentType(input.type);
+    },
     onError: (error: Error) => Alert.alert('Não foi possível chamar a equipe', error.message),
   });
 
@@ -137,7 +142,7 @@ export default function CallWaiterScreen({ navigation }: any) {
           </View>
           <Text style={styles.successTitle}>Chamado enviado!</Text>
           <Text style={styles.successSub}>{SUCCESS_COPY[sentType]}</Text>
-          <Text style={styles.successEta}>Tempo estimado: ~2 min</Text>
+          {etaMin ? <Text style={styles.successEta}>Tempo estimado: até {etaMin} min</Text> : null}
           <TouchableOpacity
             style={styles.successBtn}
             onPress={() => rootNavigate(navigation, 'Menu', { restaurantId: session.restaurantId })}

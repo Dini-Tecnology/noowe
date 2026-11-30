@@ -14,6 +14,7 @@ export type RawBarQueueRow = {
   special_instructions?: string | null;
   allergens?: string[] | null;
   dinerAllergies?: string | null;
+  fromWaitlist?: boolean | null;
 };
 
 /**
@@ -46,7 +47,9 @@ export function mapBarQueueRow(raw: RawBarQueueRow, now: number = Date.now()): B
   const parsed = since ? new Date(since).getTime() : NaN;
   const tableLabel = raw.table_number
     ? formatTableLabel(raw.table_number)
-    : raw.customer_name
+    : raw.fromWaitlist
+      ? `Área de espera${raw.customer_name ? ` · ${raw.customer_name}` : ''}` // O6-7
+      : raw.customer_name
       ? `Sem mesa · ${raw.customer_name}`
       : 'Sem mesa';
   return {

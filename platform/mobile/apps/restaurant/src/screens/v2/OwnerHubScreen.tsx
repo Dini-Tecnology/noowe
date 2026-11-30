@@ -81,13 +81,14 @@ import { PaymentActionsPanel } from './shared/PaymentActionsPanel';
 import { canApproveRequest } from './shared/staffRoles';
 import { getOptionalSupabaseSessionUser } from '@okinawa/shared/services/supabase-auth';
 import type { TableBill, ServiceCall } from './shared/useRestaurantOperations';
-import { minutesLabel } from './shared/useRestaurantOperations';
+import { minutesLabel, tablesToCharge } from './shared/useRestaurantOperations';
 import { BillChargeModal } from './shared/BillChargeModal';
 import { formatTableLabel } from './shared/tableLabel';
 import { waiterTableA11yLabel } from './shared/tableBill';
 import { cashRegisterStatus, isOpenCall, isTableInService } from './shared/liveStatus';
 import { advanceItems, mapBarQueueRow, type BarQueueItem, type KdsItemState } from './shared/kdsItems';
 import { CancelItemLink, useCancelKdsItem } from './shared/cancelKdsItem';
+import { V2ConfirmDialog } from './shared/V2ConfirmDialog';
 import {
   elapsedLabel,
   customerDisplayName,
@@ -526,8 +527,11 @@ export function DashboardTab({ onNavigate, colors }: { onNavigate: (s: string) =
     ? snapshot.revenue_today / snapshot.paid_orders_today
     : 0;
   const alerts = React.useMemo(() => {
+    // MX-23: alerta de "Novo pedido" é de hoje; pedido parado de outros dias não volta a avisar.
+    const today = new Date().toDateString();
     const orderAlerts = recentOrders
-      .filter((order) => order.rawStatus === 'pending' || order.rawStatus === 'confirmed')
+      .filter((order) => (order.rawStatus === 'pending' || order.rawStatus === 'confirmed')
+        && !!order.createdAt && new Date(order.createdAt).toDateString() === today)
       .map((order) => ({
         id: `order-${order.id}`,
         message: `Novo pedido na ${order.table} — ${customerDisplayName(order.customerName)}`,
@@ -1954,7 +1958,7 @@ function WaiterCommandCenter({
         mesas={activeTables.length}
         retirar={readyOrders.length}
         chamados={openCalls.length}
-        cobrar={unpaidBills.length}
+        cobrar={tablesToCharge(unpaidBills)}
       />
       {view === 'waiter-table-actions' ? (
         <WaiterTablesBody
@@ -3045,47 +3049,54 @@ function WaiterOrdersView({ colors }: { colors: ReturnType<typeof useColors> }) 
     }
   };
 
-  const confirmCancel = (order: TabOrder) => {
-    Alert.alert(
-      'Solicitar cancelamento?',
-      `${order.table} · ${formatCurrency(order.total)}. A solicitação será enviada para a Central de Aprovações.`,
-      [
-        { text: 'Voltar', style: 'cancel' },
-        {
-          text: 'Enviar solicitação',
-          style: 'destructive',
-          onPress: async () => {
-            if (!restaurantId) return;
-            setActing(order.id);
-            try {
-              const approval = await supabaseApiAdapter.requestApproval({
-                restaurantId,
-                type: 'order_cancellation',
-                itemName: `Conta ${order.table}`,
-                reason: order.notes?.trim() || 'Cancelamento solicitado durante o atendimento',
-                amount: order.total,
-                orderId: order.id,
-              });
-              // O Dono não precisa de aprovação: o servidor aplica direto e devolve o pedido já aprovado.
-              if (approval?.status === 'approved') {
-                Alert.alert('Pedido cancelado', 'O cancelamento foi aplicado e ficou registrado.');
-                await refresh();
-              } else {
-                Alert.alert('Solicitação enviada', 'O pedido permanecerá ativo até a aprovação do gerente.');
-              }
-            } catch (err) {
-              Alert.alert('Falha ao solicitar cancelamento', userErrorMessage(err, 'Tente novamente.'));
-            } finally {
-              setActing(null);
-            }
-          },
-        },
-      ],
-    );
+  // Invariante 8: o motivo é o que a pessoa digita, não a observação do pedido.
+  const [cancelTarget, setCancelTarget] = useState<TabOrder | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const confirmCancel = (order: TabOrder) => { setCancelReason(''); setCancelTarget(order); };
+
+  const sendCancel = async () => {
+    const order = cancelTarget;
+    if (!order || !restaurantId || !cancelReason.trim()) return;
+    setCancelTarget(null);
+    setActing(order.id);
+    try {
+      const approval = await supabaseApiAdapter.requestApproval({
+        restaurantId,
+        type: 'order_cancellation',
+        itemName: `Conta ${order.table}`,
+        reason: cancelReason.trim(),
+        amount: order.total,
+        orderId: order.id,
+      });
+      // O Dono não precisa de aprovação: o servidor aplica direto e devolve o pedido já aprovado.
+      if (approval?.status === 'approved') {
+        Alert.alert('Pedido cancelado', 'O cancelamento foi aplicado e ficou registrado.');
+        await refresh();
+      } else {
+        Alert.alert('Solicitação enviada', 'O pedido permanecerá ativo até a aprovação do gerente.');
+      }
+    } catch (err) {
+      Alert.alert('Falha ao solicitar cancelamento', userErrorMessage(err, 'Tente novamente.'));
+    } finally {
+      setActing(null);
+    }
   };
 
   return (
     <View style={styles.section}>
+      <V2ConfirmDialog
+        visible={!!cancelTarget}
+        title="Solicitar cancelamento?"
+        message={cancelTarget ? `${cancelTarget.table} · ${formatCurrency(cancelTarget.total)}. A solicitação vai para a Central de Aprovações.` : ''}
+        confirmLabel="Enviar solicitação"
+        cancelLabel="Voltar"
+        destructive
+        reasonLabel="Motivo do cancelamento"
+        reason={cancelReason}
+        onReasonChange={setCancelReason}
+        onConfirm={() => void sendCancel()}
+        onCancel={() => setCancelTarget(null)}
+      />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

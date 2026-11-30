@@ -161,7 +161,7 @@ test('restaurante sem pagamento online: acima do mínimo também faz o pedido pa
   client.clear();
 });
 
-test('gorjeta do Quick: opcional e sem nada marcado (G5, 7)', async () => {
+test('gorjeta do Quick: sem padrão no restaurante, nada vem marcado', async () => {
   mockPolicies.mockReturnValue({ feeOrTipMode: 'tip', tipPresetsBps: [1000, 1500], tipDefaultBps: null });
   mockStart.mockResolvedValue({ ...charge, pixCode: 'pix' });
   const { view, client } = renderScreen();
@@ -285,5 +285,43 @@ test('RV-05: abaixo do mínimo online faz o pedido, não cobra e mostra "Pague n
   expect(mockPayAtCounter).toHaveBeenCalledWith('o1');
   expect(mockStart).not.toHaveBeenCalled();
   expect(nav.replace).not.toHaveBeenCalled();
+  client.clear();
+});
+
+test.each([['pix_qr_failed', 'Pix não gerado'], ['pix_unavailable', 'Pix indisponível neste restaurante.']])(
+  'PAG-04: %s mostra o motivo que veio do servidor',
+  async (code, shown) => {
+    const message = 'Pix indisponível neste restaurante.';
+    mockStart.mockRejectedValue(Object.assign(new Error(message), { code }));
+    const alert = require('react-native').Alert.alert as jest.Mock;
+    const { view, client } = renderScreen();
+    await waitFor(() => expect(view.getByText('Pix')).toBeTruthy());
+    fireEvent.press(view.getByText('Pix'));
+    await acceptAndPay(view);
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(alert.mock.calls.flat()).toContain(message);
+    if (code === 'pix_qr_failed') expect(alert.mock.calls[0][0]).toBe(shown);
+    client.clear();
+  },
+);
+
+test('PADRONIZAÇÃO: o padrão da gorjeta vem marcado e o R$ de cada percentual vem do servidor', async () => {
+  mockPolicies.mockReturnValue({ feeOrTipMode: 'tip', tipPresetsBps: [1000, 1500], tipDefaultBps: 1000 });
+  mockTipQuote.mockResolvedValue({ tipCents: 311, totalCents: 3311, convenienceCents: 0, tipOptions: [{ bps: 1000, cents: 311 }, { bps: 1500, cents: 466 }] });
+  const { view, client } = renderScreen();
+  await waitFor(() => expect(mockTipQuote).toHaveBeenCalledWith('r1', 3000, expect.objectContaining({ tipBps: 1000 })));
+  expect(await view.findByText(/R\$\s?4,66/)).toBeTruthy();
+  client.clear();
+});
+
+test('pague no balcão: a gorjeta marcada não aparece nem soma, porque não vai no pedido', async () => {
+  mockPolicies.mockReturnValue({ feeOrTipMode: 'tip', tipPresetsBps: [1000], tipDefaultBps: 1000 });
+  mockMode.mockResolvedValue('unavailable');
+  mockTipQuote.mockResolvedValue({ tipCents: 300, totalCents: 3300, convenienceCents: 0, tipOptions: [{ bps: 1000, cents: 300 }] });
+  const { view, client } = renderScreen();
+  await waitFor(() => expect(view.getByText(/Fazer pedido e pagar no balcão/)).toBeTruthy());
+  await waitFor(() => expect(mockTipQuote).toHaveBeenCalled());
+  expect(view.queryByText('Gorjeta (opcional)')).toBeNull();
+  expect(view.queryByText(/R\$\s?33,00/)).toBeNull();
   client.clear();
 });

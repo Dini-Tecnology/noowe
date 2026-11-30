@@ -1,0 +1,76 @@
+# Auditoria contra o "Reteste do patch de 27/11" (30/11/2026)
+
+**Como foi medido.** Verificadores independentes leram o código sem acesso às conclusões do dev. Um item só conta como
+**atende** quando tem implementação **e** um teste que afirma o "Esperado" do relatório. A leitura é do código: os
+verificadores não rodaram testes nem usaram o app.
+
+## Resultado
+
+| Rodada | Atende | Parcial | Falta | Depende de terceiros |
+|---|---|---|---|---|
+| 1ª (antes das correções, ~170 linhas) | 56 | 80 | 15 | 10 |
+| 2ª (depois das correções, 127 itens) | 86 | 35 | 1 | 5 |
+
+As duas rodadas contam de jeitos um pouco diferentes (a segunda agrupa subitens). Depois da 2ª rodada, parte dos
+parciais e dos bugs apontados foi corrigida (abaixo); **não houve uma terceira rodada**.
+
+## Corrigido depois da 2ª rodada (com teste)
+
+- Cobrança liberada troca a chave; sem cancelamento confirmado no Asaas a parcela não é liberada; saídas antes do
+  provedor desfazem a reserva.
+- Trava de ambiente vale também sem conta ativa.
+- "Estornado" no histórico só quando tudo voltou; o PDF mostra o estorno; o comprovante próprio vem antes do da mesa.
+- Expedição não entrega pedido de retirada; a entrada pronta sai com o principal em espera.
+- Pedido lançado pela equipe é rateado na mesa e respeita o serviço da comanda.
+- Vegano ou vegetariano na mesa não trava a entrega.
+- "No colo" só até a idade do restaurante, com rastro.
+- Fila chama só quem entrou no dia, também quando a mesa é liberada direto.
+- Check-in responde o modelo da sessão; reserva sem mesa só pede junção quando o grupo não cabe em nenhuma.
+- Gorjeta fora do "pague no balcão"; item sem foto não mostra foto de outro prato; cancelamento do garçom grava o motivo
+  digitado.
+
+## Ainda aberto
+
+### Falta
+- **F2-1:** as colunas em reais continuam. O app do cliente já lê centavos em pedidos e recibos. Falta converter as
+  funções do banco, gerar um build e então remover as colunas.
+
+### Parcial: comportamento
+| Item | O que falta |
+|---|---|
+| C1-2 | A retirada Quick por código não pede conferência de alergia. |
+| O7-3 | "Retirar" e "Entregar" do salão entregam sem passar pelo Chef (só alergia trava). |
+| N2-5 | Só quem está na comanda passa por aprovação ao cancelar (decisão 5 de 29/11). |
+| C1-4 | Quem sai com parcela passa a parte ao titular, sem refazer a divisão (ADR-032); ao refazer por entrada, a taxa retirada e o cupom precisam ser escolhidos de novo. |
+| O6-6 | Se o chamado expira, o próximo da fila não é chamado sozinho. |
+| D1-1 | Sem item de curso "drink", volta uma sugestão em texto fixo. |
+| D1-3 | A tela do cliente usa níveis fixos, não as faixas do restaurante. |
+| Selos | O cartão completo não abre um novo ciclo (a tela pode mostrar "11 de 10"). |
+| F3-6 | Intervalo de horários e permanência mínima da reserva seguem fixos no app; "6+" vira 6. |
+| P2-2 | A avaliação é atribuída ao garçom da mesa no momento da avaliação. |
+| AMBIENTE | Uma migração antiga cria o restaurante de demonstração também em produção. |
+
+### Parcial: só falta o teste
+PAG-04/06 na tela da mesa, histórico "Estornado", faixa da Home (MX-01, PADRONIZAÇÃO), G1-1, APP-01 no servidor,
+QUICK-RT (transição), S1-2, F1-5 e MX-23 (corte de tarefas velhas), O0-5, P2-2, cupom no salão (invariante 8).
+
+### Fora deste trabalho
+- **Ramificação por `service_model` dentro de funções SQL** (check-in, reserva, KDS, pagamento, criação de pedido). Nas
+  telas dos dois apps não há mais comparação direta, e um teste guarda isso.
+- **Histórico de migrações do dev** diverge do repositório entre 01/10 e 04/11. Alinhar mexe nos registros de um banco
+  compartilhado.
+- **Nada desta rodada foi testado ao vivo** no simulador; os apps só recebem as mudanças num build novo.
+
+## Depende de terceiros
+
+| Item | Quem destrava |
+|---|---|
+| PAG-03 Apple Pay / Google Pay | Pedro e Asaas |
+| PAG-05 cartão de recusa | Suporte do Asaas |
+| Revisão das decisões provisórias (`DECISOES-PARA-O-PEDRO.md`) | Pedro |
+| MX-07 ligar e desligar serviço | Decisão de produto |
+| MX-36 queda de rede real, MX-01 reserva no Fine | QA |
+| NFC-e real, projeto de produção, iPhone real e build Android | Pedro, contador, NOOWE |
+
+**Pix:** no controle de 30/11 o sandbox gerou o QR sem split, com split depois e com split na criação. O `400` de 27 a
+29/11 não se repetiu; um Pix gerado pelo app, ao vivo, ainda não foi refeito.

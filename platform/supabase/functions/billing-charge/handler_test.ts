@@ -6,7 +6,7 @@ const INV = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const job = { claimed: true, invoiceId: INV, restaurantId: "r1", name: "Casa", cnpj: "12345678000123", email: "a@b.c", customerId: null, totalCents: 19900, dueDate: "2026-11-10" };
 const req = (body: unknown = { invoiceId: INV }, token = "svc") => new Request("http://x", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
 
-function setup(over: { job?: any; existing?: any; root?: string | null; throws?: boolean; voidRef?: string | null } = {}) {
+function setup(over: { job?: any; existing?: any; root?: string | null; throws?: boolean; voidRef?: string | null; environment?: string } = {}) {
   const calls: { fn: string; args: any }[] = [];
   const created: any[] = [];
   const canceled: string[] = [];
@@ -15,9 +15,10 @@ function setup(over: { job?: any; existing?: any; root?: string | null; throws?:
       calls.push({ fn, args });
       if (fn === "service_invoice_claim") return { data: over.job ?? job, error: null };
       if (fn === "service_invoice_cancel_ref") return { data: over.voidRef ?? null, error: null };
+      if (fn === "service_restaurant_payment_environment") return { data: over.environment ? { accountId: "acct", environment: over.environment } : null, error: null };
       return { data: null, error: null };
     },
-    env: (name: string) => name === "ASAAS_ROOT_API_KEY" ? (over.root === null ? undefined : "root") : name === "SUPABASE_SERVICE_ROLE_KEY" ? "svc" : name === "BILLING_WEBHOOK_TOKEN" ? "tok" : undefined,
+    env: (name: string) => name === "ASAAS_ROOT_API_KEY" ? (over.root === null ? undefined : over.environment ? "$aact_hmlg_root" : "root") : name === "SUPABASE_SERVICE_ROLE_KEY" ? "svc" : name === "BILLING_WEBHOOK_TOKEN" ? "tok" : undefined,
     provider: {
       createCustomer: async () => ({ id: "cus_1" }),
       cancelCharge: async (_k: string, id: string) => { canceled.push(id); },
@@ -81,4 +82,11 @@ Deno.test("fatura anulada: cancela a cobrança no Asaas; sem anulação, não me
   const kept = setup();
   await handleBillingCharge(req({ invoiceId: INV, action: "cancel" }), kept.deps);
   assertEquals([kept.canceled.length, kept.created.length], [0, 0]);
+});
+
+Deno.test("RV-18: fatura de restaurante de produção não sai com chave de teste", async () => {
+  const { deps, calls, created } = setup({ environment: "production" });
+  assertEquals((await handleBillingCharge(req(), deps)).status, 409);
+  assertEquals(created.length, 0);
+  assertEquals(calls.some((c) => c.fn === "service_payment_environment_mismatch"), true);
 });

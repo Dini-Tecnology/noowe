@@ -88,7 +88,8 @@ export default function WaitlistScreen({ route, navigation }: any) {
   const { status: serviceTypeStatus, features, type: serviceModel } = useServiceTypeFor(restaurantId);
   const virtualQueueEnabled = features.virtualQueue;
 
-  const query = useQuery({ queryKey: ['waitlist'], queryFn: () => customerBackend.listMyWaitlist() });
+  // E2-1: a posição muda quando outra pessoa sai, e a RLS não entrega a linha dela pelo Realtime: relê a cada 10 s.
+  const query = useQuery({ queryKey: ['waitlist'], queryFn: () => customerBackend.listMyWaitlist(), refetchInterval: 10_000 });
   // Same key as the restaurant page, so "Fechado" there and here never disagree.
   const liveStatus = useQuery({
     queryKey: ['restaurant-live-status', restaurantId],

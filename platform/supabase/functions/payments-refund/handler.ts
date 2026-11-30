@@ -1,3 +1,4 @@
+import { blockedByEnvironment } from "../_shared/payments/environment.ts";
 import { AsaasError } from "../_shared/payments/asaas.ts";
 import { mapAsaasPaymentStatus } from "../_shared/payments/events.ts";
 import { nooweSplitToReturn, refundedAtProvider, restaurantSplitRefund, splitReturnedAtProvider } from "../_shared/payments/refunds.ts";
@@ -47,9 +48,13 @@ export async function handleRefund(req: Request, deps: PaymentDeps): Promise<Res
   }
   // PAG-02b: cobrança de cartão feita na conta da NOOWE é estornada lá.
   const onPlatform = job.chargeAccount === "platform";
-  const secrets = onPlatform ? null : await deps.rpc("service_payment_account_secrets", { p_account_id: job.paymentAccountId });
-  const apiKey: string | undefined = onPlatform ? deps.env("ASAAS_ROOT_API_KEY") : secrets?.data?.apiKey;
-  if (secrets?.error || !apiKey) return job.action === "verify" ? json({ ok: true }) : record("transient", "Credenciais do provedor indisponíveis");
+  const secrets = await deps.rpc("service_payment_account_secrets", { p_account_id: job.paymentAccountId });
+  const apiKey: string | undefined = onPlatform ? deps.env("ASAAS_ROOT_API_KEY") : secrets.data?.apiKey;
+  if ((!onPlatform && secrets.error) || !apiKey) return job.action === "verify" ? json({ ok: true }) : record("transient", "Credenciais do provedor indisponíveis");
+  // RV-18: chave de um ambiente numa conta do outro não estorna nem consulta.
+  if (secrets.data?.environment && await blockedByEnvironment(deps.rpc, apiKey, job.paymentAccountId, secrets.data.environment)) {
+    return job.action === "verify" ? json({ ok: true }) : record("transient", "Chave do Asaas de outro ambiente");
+  }
 
   if (job.action === "verify") {
     try {

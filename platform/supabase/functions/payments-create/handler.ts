@@ -1,7 +1,7 @@
 import { AsaasError, asaasMessage } from "../_shared/payments/asaas.ts";
 import { bearer, json, mapRpcError, saoPauloDate, type PaymentDeps } from "../_shared/payments/deps.ts";
 import { onlyDigits, validTaxDocument } from "../_shared/payments/document.ts";
-import { asaasKeyEnvironment, environmentMatches, pixProviderSupported } from "../_shared/payments/environment.ts";
+import { asaasKeyEnvironment, environmentMatches, pixProviderSupported, blockedByEnvironment } from "../_shared/payments/environment.ts";
 import { asaasValueToCents } from "../_shared/payments/money.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -93,17 +93,23 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
     }
   }
 
+  // Saída antes de falar com o provedor: a reserva é desfeita, para a parcela não ficar em "Pagando…".
+  const giveUp = async (error: string) => {
+    const released = await deps.rpc("service_payment_release_failed", { p_payment_id: r.paymentId, p_user_id: user.id, p_reason: error });
+    if (released.error) console.error("payments-create release error:", released.error.message);
+    return json({ error, retryable: false }, 409);
+  };
   const secrets = await deps.rpc("service_payment_account_secrets", { p_account_id: r.paymentAccountId });
   const apiKey: string | undefined = secrets.data?.apiKey;
   if (secrets.error || !apiKey) {
     console.error("payments-create secrets error:", secrets.error);
-    return json({ error: "payments_unavailable" }, 409);
+    return giveUp("payments_unavailable");
   }
   // RV-18: chave de um ambiente numa subconta do outro não cobra; o Dono é avisado.
   if (!environmentMatches(apiKey, secrets.data?.environment)) {
     const noted = await deps.rpc("service_payment_environment_mismatch", { p_account_id: r.paymentAccountId, p_key_environment: asaasKeyEnvironment(apiKey) });
     if (noted.error) console.error("payments-create environment notice error:", noted.error);
-    return json({ error: "environment_mismatch", retryable: false }, 409);
+    return giveUp("environment_mismatch");
   }
   if (method === "pix" && !pixProviderSupported(secrets.data?.pixProvider)) {
     console.error("payments-create: provedor de Pix não implementado:", secrets.data?.pixProvider);
@@ -119,13 +125,15 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
     const rootKey = deps.env("ASAAS_ROOT_API_KEY");
     if (!rootKey || !secrets.data?.walletId) {
       console.error("payments-create: conta da NOOWE ou carteira do restaurante indisponível");
-      return json({ error: "payments_unavailable" }, 409);
+      return giveUp("payments_unavailable");
     }
-    if (!environmentMatches(rootKey, secrets.data?.environment)) return json({ error: "environment_mismatch", retryable: false }, 409);
+    if (await blockedByEnvironment(deps.rpc, rootKey, r.paymentAccountId, secrets.data?.environment)) return giveUp("environment_mismatch");
     chargeKey = rootKey;
   }
 
   let chargeAttempted = false;
+  // Fora do try: se algo falhar depois de a cobrança existir, ela é cancelada.
+  let charge: Awaited<ReturnType<PaymentDeps["provider"]["findChargeByExternalRef"]>> = null;
   try {
     const customerRow = onPlatform
       ? await deps.rpc("service_platform_card_customer", { p_user_id: user.id })
@@ -164,7 +172,7 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
       if (marked.error) throw new Error(`mark platform: ${marked.error.message}`);
     }
     // Se uma tentativa anterior caiu depois do Asaas responder, a cobrança já existe.
-    let charge = await deps.provider.findChargeByExternalRef(chargeKey, r.paymentId);
+    charge = await deps.provider.findChargeByExternalRef(chargeKey, r.paymentId);
     chargeAttempted = true;
     if (!charge) {
       const returnUrl = deps.env("PAYMENT_RETURN_URL");
@@ -208,7 +216,8 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
         console.error("payments-create pix qr error:", { status: err.status, body: err.body });
         const missingKey = isMissingPixKey(err);
         const reason = missingKey ? PIX_UNAVAILABLE : PIX_QR_FAILED;
-        await deps.provider.cancelCharge(chargeKey, charge.id).catch((e: unknown) => console.error("payments-create cancel pix:", (e as Error).message));
+        // Sem confirmar o cancelamento, a cobrança pode seguir viva: o catch de fora mantém a transação retomável.
+        await deps.provider.cancelCharge(chargeKey, charge.id);
         const released = await deps.rpc("service_payment_release_failed", {
           p_payment_id: r.paymentId, p_user_id: user.id, p_reason: `${reason} (${err.message}: ${JSON.stringify(err.body ?? null).slice(0, 300)})`,
         });
@@ -262,7 +271,24 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
       const aborted = await deps.rpc("service_payment_abort_unsent", { p_payment_id: r.paymentId, p_error: (err as Error).message });
       if (aborted.data === true) return json({ error: "provider_unavailable", retryable: true }, 502);
     }
-    await deps.rpc("service_payment_mark_failed", { p_payment_id: r.paymentId, p_error: (err as Error).message });
+    const detail = err instanceof AsaasError ? `${err.message}: ${JSON.stringify(err.body ?? null).slice(0, 300)}` : (err as Error).message;
+    await deps.rpc("service_payment_mark_failed", { p_payment_id: r.paymentId, p_error: detail });
+    // PAG-04: o cliente não recebeu como pagar. Sem cobrança viva (recusada na criação, ou cancelada agora), a parcela é
+    // liberada na hora. Sem essa certeza (5xx, rede), a cobrança segue `creating` e a mesma chave retoma.
+    const refused = err instanceof AsaasError && err.status >= 400 && err.status < 500;
+    const noLiveCharge = charge
+      ? charge.status === "PENDING" && await deps.provider.cancelCharge(chargeKey, charge.id).then(() => true, () => false)
+      : chargeAttempted && refused;
+    if (noLiveCharge) {
+      const missingKey = method === "pix" && isMissingPixKey(err);
+      const reason = missingKey ? PIX_UNAVAILABLE : (!charge && err instanceof AsaasError && asaasMessage(err)) || (method === "pix" ? PIX_QR_FAILED : CHARGE_FAILED);
+      const released = await deps.rpc("service_payment_release_failed", {
+        p_payment_id: r.paymentId, p_user_id: user.id, p_reason: `${reason} (${detail})`,
+      });
+      if (released.error) console.error("payments-create release error:", released.error.message);
+      const error = missingKey ? "pix_unavailable" : method === "pix" ? "pix_qr_failed" : "provider_unavailable";
+      return json({ error, retryable: !missingKey, message: reason, paymentId: r.paymentId }, missingKey ? 422 : 502);
+    }
     // Subconta sem chave Pix: não é instabilidade, repetir não adianta (QA PAG-06).
     if (method === "pix" && isMissingPixKey(err)) return json({ error: "pix_unavailable", retryable: false, paymentId: r.paymentId }, 422);
     // A cobrança segue `creating`: repetir com a mesma chave retoma de onde parou.
@@ -291,6 +317,7 @@ function isMissingPixKey(err: unknown): boolean {
 
 const DECLINED_DEFAULT = "O cartão foi recusado. Tente outro cartão ou pague com Pix.";
 const PIX_QR_FAILED = "O banco não gerou o QR do Pix agora. Tente de novo em instantes ou pague com cartão.";
+const CHARGE_FAILED = "Não foi possível criar a cobrança. Tente de novo.";
 const PIX_UNAVAILABLE = "Pix indisponível neste restaurante. Pague com cartão.";
 
 function cardOutcome(status: string): "approved" | "declined" | "pending" {

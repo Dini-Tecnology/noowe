@@ -220,22 +220,24 @@ end $$;
 select pass('critério 6: taxa ou gorjeta, nunca as duas; retirar a taxa só vale para a própria parte');
 
 -- ---------------------------------------------------------------------------
--- 7. Quick: gorjeta opcional, sem nada marcado
+-- 7. Quick: só gorjeta, opcional; o que vem marcado é escolha do restaurante (decisão nº 9 de 29/11)
 -- ---------------------------------------------------------------------------
 do $$
 declare r uuid := 'c1000000-0000-4000-8000-000000000002'; owner_id uuid := 'c1000000-0000-4000-8000-000000000001';
 begin
-  assert not exists (select 1 from public.restaurant_model_policies where prepaid_required and (fee_or_tip_mode <> 'tip' or tip_default_bps is not null)), 'Quick existente sem gorjeta marcada';
+  assert not exists (select 1 from public.restaurant_model_policies where prepaid_required and fee_or_tip_mode <> 'tip'), 'Quick existente usa gorjeta';
   perform pg_temp.act(owner_id);
   if exists (select 1 from public.restaurant_model_policies where restaurant_id = r and service_model = 'quick_service') then
     assert pg_temp.state_of(format($q$select public.restaurant_update_charge_policy(%L, 'quick_service', 'service_fee')$q$, r)) = '22023', 'Quick não usa taxa';
     perform public.restaurant_update_charge_policy(r, 'quick_service', 'tip', null, '{500,1000}', 1000);
-    assert (select tip_default_bps from public.restaurant_model_policies where restaurant_id = r and service_model = 'quick_service') is null, 'Quick nunca fica com gorjeta marcada';
+    assert (select tip_default_bps from public.restaurant_model_policies where restaurant_id = r and service_model = 'quick_service') = 1000, 'o padrão escolhido vale no Quick';
+    perform public.restaurant_update_charge_policy(r, 'quick_service', 'tip', null, '{500,1000}', null);
+    assert (select tip_default_bps from public.restaurant_model_policies where restaurant_id = r and service_model = 'quick_service') is null, 'e dá para não marcar nenhuma';
   end if;
 end $$;
-select pass('critério 7: Quick com gorjeta opcional e sem pré-seleção');
-select ok(pg_get_functiondef('private.sync_restaurant_model_policies()'::regprocedure) like '%case when model=''casual_dining'' then new.tip_presets_bps[1] end%',
-  'padrão sugerido: só o Casual nasce com gorjeta marcada');
+select pass('critério 7: Quick com gorjeta opcional, padrão escolhido pelo restaurante');
+select ok(pg_get_functiondef('private.sync_restaurant_model_policies()'::regprocedure) like '%case when model<>''fine_dining'' then new.tip_presets_bps[1] end%',
+  'padrão sugerido: onde há gorjeta, a primeira sugestão vem marcada');
 
 -- ---------------------------------------------------------------------------
 -- 8. Pagamento misto abate do mesmo saldo; só encerra com saldo zero

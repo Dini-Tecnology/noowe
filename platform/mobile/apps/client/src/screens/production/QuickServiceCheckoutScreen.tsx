@@ -3,7 +3,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native-paper';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -19,6 +18,7 @@ import { PixPendingPanel } from '../../components/quick/PixPendingPanel';
 import { QUICK_ORDER_ERROR_COPY, duplicateOrderId, quickOrderErrorKind } from '../../services/quick-service-errors';
 import { billShares } from '../../services/bill-shares';
 import { savedCards as savedCardsApi } from '../../services/saved-cards';
+import { PaymentHeader } from '../../components/payment/PaymentHeader';
 import { PaymentPending, PaymentSheet, type PaymentSelection } from '../../components/payment/PaymentSheet';
 import { centsFromDigits, money, moneyCents, percentFromBps, translateOrderError } from './shared';
 import { formatDistance, isFarFromRestaurant, pickupPolicyText } from './quick-service-ui';
@@ -291,12 +291,6 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
         root: { flex: 1, backgroundColor: colors.background },
         scroll: { flex: 1 },
         scrollContent: { paddingBottom: 32, gap: 16 },
-        gradientHeader: { paddingTop: 8, paddingBottom: 24, paddingHorizontal: 16 },
-        headerTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-        backBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.20)', alignItems: 'center', justifyContent: 'center' },
-        headerTitleWrap: { flex: 1 },
-        headerTitle: { fontSize: 18, fontWeight: '700', color: '#FFFFFF' },
-        headerSubtitle: { fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
         sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.foreground },
         warnCard: {
           flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14,
@@ -314,7 +308,8 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
 
   const summary = [
     { label: 'Sua parte do consumo', value: money(cart.total) },
-    ...(hasTip && quote.data ? [{ label: 'Gorjeta', value: moneyCents(quote.data.tipCents) }] : []),
+    // No balcão a gorjeta não vai no pedido: não aparece nem soma.
+    ...(hasTip && quote.data && !payAtCounter ? [{ label: 'Gorjeta', value: moneyCents(quote.data.tipCents) }] : []),
     ...(couponDiscountCents > 0 ? [{ label: 'Cupom', value: `− ${moneyCents(couponDiscountCents)}` }] : []),
     ...(quote.data?.convenienceCents ? [{ label: 'Taxa de conveniência NOOWE', value: moneyCents(quote.data.convenienceCents), hint: 'Cobre o pedido pelo app, sem fila. Vai para a NOOWE, não para o restaurante.' }] : []),
   ];
@@ -323,17 +318,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
     <ScreenContainer edges={[]}>
       <View style={styles.root}>
         <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-          <LinearGradient colors={[colors.primary, colors.primaryDark ?? colors.primary]} style={[styles.gradientHeader, { paddingTop: insets.top + 8 }]}>
-            <View style={styles.headerTop}>
-              <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Voltar">
-                <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
-              </TouchableOpacity>
-              <View style={styles.headerTitleWrap}>
-                <Text style={styles.headerTitle}>Pagamento</Text>
-                <Text style={styles.headerSubtitle} numberOfLines={1}>{cart.restaurantName ?? 'Quick Service'}</Text>
-              </View>
-            </View>
-          </LinearGradient>
+          <PaymentHeader subtitle={cart.restaurantName ?? 'Quick Service'} onBack={() => navigation.goBack()} topInset={insets.top} />
 
           {pix?.code ? (
             <View style={styles.pixWrap}>
@@ -371,11 +356,12 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
               payAtCounter={payAtCounter}
               savedCards={cards.data ?? []}
               onAddCard={() => navigation.navigate('AddCard', { restaurantId: cart.restaurantId })}
-              tip={tipOffered ? {
+              tip={tipOffered && !payAtCounter ? {
                 options: [0, ...tipOptions].map((bps) => ({
                   key: String(bps), label: bps ? `${percentFromBps(bps)}%` : 'Sem',
-                  // Só exibição; o valor cobrado é o do servidor (resumo abaixo).
-                  detail: moneyCents(Math.floor((Math.round(total * 100) * bps) / 10000)),
+                  // Invariante 2: o R$ de cada percentual é o que o servidor calculou.
+                  detail: bps === 0 ? moneyCents(0)
+                    : (() => { const cents = quote.data?.tipOptions?.find((o) => o.bps === bps)?.cents; return cents == null ? undefined : moneyCents(cents); })(),
                   // eslint-disable-next-line react-hooks/refs -- chooseTip só mexe no ref quando o botão é tocado, não no render
                   selected: tipBps === bps && tipCents === 0, onPress: () => chooseTip(bps, ''),
                 })),
@@ -388,7 +374,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
               payerDocument={{ required: needsDocument, value: document, onChange: setDocument }}
               scrollRef={scrollRef}
               summary={summary}
-              totalCents={quote.data ? quote.data.totalCents : null}
+              totalCents={quote.data ? quote.data.totalCents - (payAtCounter ? quote.data.tipCents : 0) : null}
               paying={place.isPending}
               disabled={!cart.items.length || !policyAccepted || couponPending}
               onPay={confirmAndPlace}

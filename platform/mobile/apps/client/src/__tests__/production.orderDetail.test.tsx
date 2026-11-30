@@ -99,6 +99,13 @@ describe('OrderDetail — acompanhamento do Quick Service (ADR-013)', () => {
     return { view, nav, client };
   };
 
+  it('COMPROVANTES: o pedido pago tem "Ver comprovante" a um toque', async () => {
+    const { view, nav, client } = await renderQuick(quickOrder({ fulfillmentStatus: 'picked_up', status: 'delivered' }));
+    fireEvent.press(view.getByTestId('order-receipt-link'));
+    expect(nav.navigate).toHaveBeenCalledWith('DigitalReceipt', { orderId: 'q1' });
+    client.clear();
+  });
+
   afterEach(() => { mockCapabilities = { orderTracking: 'kitchen_steps', pickupCode: false }; });
 
   it('mostra as cinco etapas do cliente e destaca a etapa "Aceito"', async () => {

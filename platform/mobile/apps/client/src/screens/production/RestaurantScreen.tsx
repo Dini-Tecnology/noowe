@@ -156,8 +156,9 @@ export default function RestaurantScreen({ route, navigation }: any) {
     [navigation, restaurantId, query.data?.name],
   );
 
-  const startQuickOrder = useCallback((intent: 'now' | 'scheduled') => {
-    const state = quickStatus.data;
+  const startQuickOrder = useCallback(async (intent: 'now' | 'scheduled') => {
+    // APP-02: decide com o status de agora, não com o que ficou em cache (ex.: virada da meia-noite).
+    const state = (await quickStatus.refetch()).data ?? quickStatus.data;
     if (state && !state.acceptingOrders) {
       const reason = state.state === 'paused' ? 'O restaurante pausou os pedidos por enquanto.'
         : state.state === 'closing' ? 'O restaurante já encerrou os pedidos de hoje.'
@@ -167,7 +168,7 @@ export default function RestaurantScreen({ route, navigation }: any) {
     }
     cart.setPickupIntent?.(intent);
     navigation.navigate('Menu', { restaurantId });
-  }, [quickStatus.data, cart, navigation, restaurantId]);
+  }, [quickStatus, cart, navigation, restaurantId]);
 
   const orders = myOrders.data ?? [];
   const activeQuickOrder = orders.find(isActiveQuickOrder);

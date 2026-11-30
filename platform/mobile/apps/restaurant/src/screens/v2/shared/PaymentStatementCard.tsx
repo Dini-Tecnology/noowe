@@ -33,6 +33,10 @@ export function PaymentStatementCard() {
       <Text style={[styles.title, { color: colors.foreground }]}>Extrato NOOWE Pay · 30 dias</Text>
       <View style={styles.row}><Text style={{ color: colors.foregroundSecondary }}>Valor pago</Text><Text style={{ color: colors.foreground, fontWeight: '700' }}>{formatCents(statement.paidCents)}</Text></View>
       <View style={styles.row}><Text style={{ color: colors.foregroundSecondary }}>Tarifas (Asaas + NOOWE Pay)</Text><Text style={{ color: colors.foreground, fontWeight: '700' }}>{formatCents(statement.feeCents)}</Text></View>
+      {(statement.compensationCents ?? 0) > 0 ? (
+        // ADR-031: tarifa acima da taxa não sai do líquido para sempre; volta como ajuste na fatura.
+        <View style={styles.row}><Text style={{ color: colors.foregroundSecondary }}>Compensação que volta na fatura</Text><Text style={{ color: colors.foreground, fontWeight: '700' }}>{formatCents(statement.compensationCents!)}</Text></View>
+      ) : null}
       {statement.refundedCents > 0 ? (
         <View style={styles.row}><Text style={{ color: colors.foregroundSecondary }}>Estornado</Text><Text style={{ color: colors.foreground, fontWeight: '700' }}>{formatCents(statement.refundedCents)}</Text></View>
       ) : null}

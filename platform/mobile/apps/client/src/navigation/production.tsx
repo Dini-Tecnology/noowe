@@ -30,7 +30,7 @@ import {
   HomeScreen, KidsActivitiesScreen, LoyaltyScreen,
   MenuScreen, ModoFamiliaScreen, NotificationsScreen, OrderDetailScreen, OrderReadyScreen, OrdersScreen, PaymentSuccessScreen, PrivacyScreen,
   ProfileScreen, PromotionsScreen, QrScannerScreen, QuickServiceCheckoutScreen, ReservationConfirmationScreen, ReservationRestaurantScreen,
-  ReservationsScreen, RestaurantScreen, ReviewScreen, ReviewsScreen, SplitBillScreen, SupportScreen, TableCodeScreen, TableWelcomeScreen, InviteExpiredScreen, TipPaymentScreen, SharePaymentScreen,
+  ReservationsScreen, RestaurantScreen, ReviewScreen, ReviewsScreen, SplitBillScreen, SupportScreen, TableCodeScreen, TableWelcomeScreen, InviteExpiredScreen, SharePaymentScreen,
   WaitlistScreen,
 } from '../screens/production';
 import AddCardScreen from '../screens/payment/AddCardScreen';
@@ -360,7 +360,6 @@ export default function ProductionNavigation() {
     <Stack.Screen name="ModoFamilia" component={ModoFamiliaScreen} options={{ headerShown: false }} />
     <Stack.Screen name="KidsActivities" component={KidsActivitiesScreen} options={{ headerShown: false }} />
     <Stack.Screen name="SplitBill" component={SplitBillScreen} options={{ headerShown: false }} />
-    <Stack.Screen name="TipPayment" component={TipPaymentScreen} options={{ headerShown: false }} />
     <Stack.Screen name="SharePayment" component={SharePaymentScreen} options={{ headerShown: false }} />
     <Stack.Screen name="AddCard" component={AddCardScreen} options={{ headerShown: false }} />
     <Stack.Screen name="PaymentSuccess" component={PaymentSuccessScreen} options={{ headerShown: false, gestureEnabled: false }} />

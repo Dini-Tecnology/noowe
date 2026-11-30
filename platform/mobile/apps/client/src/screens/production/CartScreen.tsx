@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { ItemImage } from '../../components/menu/ItemImage';
 import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,9 +20,6 @@ import { openInComanda } from '../../navigation/comanda';
 import { useTableInvitesRealtime } from '../../hooks/useTableUserInvites';
 import TableComandaScreen from './TableComandaScreen';
 import { money, tableLabel, translateOrderError } from './shared';
-
-const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=80';
 
 /**
  * Soma o tempo de preparo dos itens no carrinho — a soma total que o cliente
@@ -332,7 +330,7 @@ export default function CartScreen({ navigation, route }: any) {
 
               {cart.items.map((item) => (
                 <View key={item.id} style={styles.item}>
-                  <Image source={{ uri: item.image_url || FALLBACK_IMAGE }} style={styles.itemImage} resizeMode="cover" />
+                  <ItemImage uri={item.image_url} style={styles.itemImage} />
                   <View style={styles.itemInfo}>
                     <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
                     {item.customization_summary ? (

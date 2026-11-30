@@ -264,12 +264,13 @@ export const billShares = {
   },
 
   /** Total do checkout, com gorjeta e conveniência. O valor cobrado sai do pedido, no servidor. */
-  async checkoutQuote(restaurantId: string, amountCents: number, input: { scheduled: boolean; tipBps: number; tipCents: number }): Promise<TipQuote & { convenienceCents: number }> {
+  async checkoutQuote(restaurantId: string, amountCents: number, input: { scheduled: boolean; tipBps: number; tipCents: number }): Promise<TipQuote & { convenienceCents: number; tipOptions: { bps: number; cents: number }[] }> {
     const data = obj(await rpc('customer_checkout_quote', {
       p_restaurant_id: restaurantId, p_amount_cents: amountCents, p_scheduled: input.scheduled, p_tip_bps: input.tipBps, p_tip_cents: input.tipCents,
     }));
     return { tipCents: num(data.tipCents), totalCents: num(data.totalCents), convenienceCents: num(data.convenienceCents), confirmTip: data.confirmTip === true,
-      cardAvailable: data.cardAvailable !== false, pixAvailable: data.pixAvailable !== false };
+      cardAvailable: data.cardAvailable !== false, pixAvailable: data.pixAvailable !== false,
+      tipOptions: (Array.isArray(data.tipOptions) ? data.tipOptions : []).map((o) => ({ bps: num(obj(o).bps), cents: num(obj(o).cents) })) };
   },
 
   /** O servidor valida e diz por que não vale: a mensagem do erro é para a pessoa. */

@@ -11,7 +11,6 @@ import { useVisitSession } from '../../contexts/VisitSessionContext';
 import { useServiceTypeFor } from '../../hooks/useServiceTypeFeatures';
 import customerBackend from '../../services/customer-backend';
 import {
-  MIN_LEAD_MINUTES,
   buildTimeSlots,
   parseDayHours,
   toDateKey,
@@ -31,8 +30,6 @@ const WEEKDAY_SHORT_PT: Record<Weekday, string> = {
 
 /** Janela de chips fixos exibida na primeira linha, antes do "Outra data". */
 const QUICK_DATE_WINDOW_DAYS = 14;
-/** Limite superior do date picker: 60 dias cobre reservas para férias, feriados etc. */
-const MAX_LEAD_DAYS = 60;
 
 function hoursOfDate(openingHours: Record<string, unknown>, date: Date): DayHours | null {
   const weekday = WEEKDAYS[date.getDay()];
@@ -110,7 +107,11 @@ export default function CreateReservationScreen({ route, navigation }: any) {
     () => (restaurantQuery.data?.openingHours ?? {}) as Record<string, unknown>,
     [restaurantQuery.data?.openingHours],
   );
-  const { status: serviceTypeStatus, features } = useServiceTypeFor(restaurantId);
+  const { status: serviceTypeStatus, features, policies } = useServiceTypeFor(restaurantId);
+  // F3-6: antecedência e horizonte são do restaurante; o servidor confere os mesmos valores.
+  const leadMinutes = policies?.reservationMinLeadMin ?? 0;
+  // Sem o parâmetro carregado, o calendário não inventa um limite: o servidor confere.
+  const maxLeadDays = policies?.reservationMaxLeadDays ?? null;
   const reservationsUnavailable = !!restaurantId && serviceTypeStatus !== 'loading' && !features.reservations;
 
   const openDates = useMemo(() => upcomingOpenDates(openingHours), [openingHours]);
@@ -130,9 +131,8 @@ export default function CreateReservationScreen({ route, navigation }: any) {
   const partySize = guests === '6+' ? 6 : Number(guests);
 
   // Relógio ticando de minuto em minuto. Sem isso, `buildTimeSlots` congela o
-  // `now` na primeira montagem e um slot que já passou do limite de 30 min
-  // continua clicável — o usuário vê o erro "escolha um horário com pelo menos
-  // 30 minutos de antecedência" que a RPC devolve no submit.
+  // `now` na primeira montagem e um slot que já passou do limite de antecedência
+  // continua clicável, e o usuário só vê o erro no envio.
   const [nowTick, setNowTick] = useState(0);
   React.useEffect(() => {
     const timer = setInterval(() => setNowTick((n) => n + 1), 30 * 1000);
@@ -141,10 +141,10 @@ export default function CreateReservationScreen({ route, navigation }: any) {
 
   const candidateTimes = useMemo(() => {
     if (!selectedDayHours || selectedDayHours.closed) return [];
-    return buildTimeSlots(selectedDayHours, selectedDate, new Date());
+    return buildTimeSlots(selectedDayHours, selectedDate, new Date(), leadMinutes);
     // `nowTick` é intencional na lista — força recálculo periódico.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDayHours, selectedDate, nowTick]);
+  }, [selectedDayHours, selectedDate, nowTick, leadMinutes]);
 
   const candidateSlotIsoList = useMemo(
     () => candidateTimes.map((time) => timeToIsoOnDate(time, selectedDate)),
@@ -152,7 +152,7 @@ export default function CreateReservationScreen({ route, navigation }: any) {
   );
 
   // Cruza os slots derivados de opening_hours com a disponibilidade real (mesas
-  // já reservadas na janela ±90 min). O bug de "No availability for this time"
+  // já reservadas na janela do bloco de reserva). O bug de "No availability for this time"
   // acontecia porque o app mostrava um horário que o RPC de criação recusaria —
   // essa query aplica a mesma regra do backend antes do usuário tentar reservar.
   const availabilityQuery = useQuery({
@@ -221,9 +221,9 @@ export default function CreateReservationScreen({ route, navigation }: any) {
       reservationDate.setHours(hours, minutes, 0, 0);
       // O slot mais cedo ainda pode ficar abaixo da folga se o usuário demorou:
       // recalcula na hora de enviar em vez de confiar no filtro do render.
-      const minReservationTime = new Date(Date.now() + MIN_LEAD_MINUTES * 60 * 1000);
+      const minReservationTime = new Date(Date.now() + leadMinutes * 60 * 1000);
       if (reservationDate < minReservationTime) {
-        throw new Error('Escolha um horário com pelo menos 30 minutos de antecedência.');
+        throw new Error(`Escolha um horário com pelo menos ${leadMinutes} minutos de antecedência.`);
       }
       return customerBackend.createReservation({
         restaurantId,
@@ -257,10 +257,11 @@ export default function CreateReservationScreen({ route, navigation }: any) {
   };
 
   const maxSelectableDate = useMemo(() => {
+    if (maxLeadDays == null) return undefined;
     const max = todayStart();
-    max.setDate(max.getDate() + MAX_LEAD_DAYS);
+    max.setDate(max.getDate() + maxLeadDays);
     return max;
-  }, []);
+  }, [maxLeadDays]);
 
   const styles = useMemo(
     () =>
@@ -414,7 +415,7 @@ interface CalendarModalProps {
   visible: boolean;
   selectedDate: Date;
   minDate: Date;
-  maxDate: Date;
+  maxDate?: Date;
   openingHours: Record<string, unknown>;
   onClose: () => void;
   onSelect: (date: Date) => void;
@@ -487,7 +488,7 @@ function OpeningHoursCalendarModal({
 
   const canGoNext = useMemo(() => {
     const nextMonthStart = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1);
-    return nextMonthStart <= maxDate;
+    return !maxDate || nextMonthStart <= maxDate;
   }, [monthCursor, maxDate]);
 
   const styles = useMemo(
@@ -630,7 +631,7 @@ function OpeningHoursCalendarModal({
               if (!date) return <View key={`empty-${index}`} style={styles.dayCell} />;
               const key = toDateKey(date);
               const isPast = date < minDate;
-              const isBeyond = date > maxDate;
+              const isBeyond = !!maxDate && date > maxDate;
               const closed = !isOpenOn(openingHours, date);
               const disabled = isPast || isBeyond || closed;
               const isSelected = !disabled && key === selectedKey;

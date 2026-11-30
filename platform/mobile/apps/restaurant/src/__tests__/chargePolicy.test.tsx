@@ -264,15 +264,16 @@ describe('taxa ou gorjeta por serviço (G5)', () => {
     expect(manager.queryByLabelText('Pagar a taxa de conveniência pelos meus clientes')).toBeNull();
   });
 
-  it('Quick: só gorjeta, sem marcar nada e sem dividir conta', async () => {
+  it('Quick: só gorjeta, com o padrão marcado escolhido pelo restaurante e sem dividir conta', async () => {
     mockPolicies.mockResolvedValue([quick]);
     const view = render(<ChargePolicyCard restaurantId="r1" />);
     expect(await view.findByText(/só gorjeta opcional/)).toBeTruthy();
     expect(view.queryByText('Taxa de serviço')).toBeNull();
-    expect(view.queryByText('Já vem marcada')).toBeNull();
+    expect(view.getByText('Já vem marcada')).toBeTruthy();
     expect(view.queryByText('Formas de dividir a conta')).toBeNull();
+    fireEvent.press(view.getByText('10%'));
     fireEvent.press(view.getByText('Salvar Quick Service'));
-    await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('r1', 'quick_service', expect.objectContaining({ tipDefaultBps: null, splitModes: null })));
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('r1', 'quick_service', expect.objectContaining({ tipDefaultBps: 1000, splitModes: null })));
   });
 });
 

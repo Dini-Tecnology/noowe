@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { minutesLabel } from './shared/timeLabel';
 import { Alert, type AlertButton } from 'react-native';
 import { Bell, ClipboardList, Clock, Users } from 'lucide-react-native';
 import { supabaseApiAdapter } from '@okinawa/shared/services/supabase-api';
@@ -16,7 +17,7 @@ const STATUS_LABELS: Record<string, string> = {
 function calledSince(calledAt: string | null): string {
   if (!calledAt) return '';
   const minutes = Math.max(0, Math.floor((Date.now() - new Date(calledAt).getTime()) / 60_000));
-  return minutes === 0 ? ' agora' : ` há ${minutes} min`;
+  return minutes === 0 ? ' agora' : ` há ${minutesLabel(minutes)}`;
 }
 
 function entrySubtitle(entry: WaitlistEntry): string {

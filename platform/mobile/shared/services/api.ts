@@ -438,9 +438,10 @@ class ApiService {
   async updateOrderStatus(
     orderId: string,
     status: string,
-    estimated_time?: number
+    estimated_time?: number,
+    reason?: string
   ) {
-    return supabaseApiAdapter.updateOrderStatus(orderId, status, estimated_time);
+    return supabaseApiAdapter.updateOrderStatus(orderId, status, estimated_time, reason);
   }
 
   async acceptOrder(orderId: string, estimated_time?: number) {
