@@ -1,4 +1,4 @@
-# Deploy de produção, só por disparo manual. O primeiro passo bloqueia se houver atalho de teste ligado
+# Deploy de produção, só por disparo manual. As funções não sobem se houver atalho de teste ligado
 # (reteste de 27/11, AMBIENTE). Precisa do secret SUPABASE_ACCESS_TOKEN e de SUPABASE_DB_PASSWORD do projeto.
 name: Deploy produção
 
@@ -23,16 +23,14 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      - name: Nenhum atalho de teste ligado
-        run: ./scripts/check-dev-flags.sh "$PROJECT_REF"
+      # Num projeto novo a tabela das flags só existe depois das migrações: a trava fica entre elas e as funções.
       - name: Migrações
         working-directory: platform
         run: |
           supabase link --project-ref "$PROJECT_REF"
           supabase db push --include-all
+      - name: Nenhum atalho de teste ligado
+        run: ./scripts/check-dev-flags.sh "$PROJECT_REF"
       - name: Edge Functions
         working-directory: platform
         run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api
-      # Migrações podem ligar atalhos: confere de novo no fim.
-      - name: Conferência final
-        run: ./scripts/check-dev-flags.sh "$PROJECT_REF"

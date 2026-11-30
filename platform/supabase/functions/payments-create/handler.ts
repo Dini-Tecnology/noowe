@@ -93,17 +93,23 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
     }
   }
 
+  // Saída antes de falar com o provedor: a reserva é desfeita, para a parcela não ficar em "Pagando…".
+  const giveUp = async (error: string) => {
+    const released = await deps.rpc("service_payment_release_failed", { p_payment_id: r.paymentId, p_user_id: user.id, p_reason: error });
+    if (released.error) console.error("payments-create release error:", released.error.message);
+    return json({ error, retryable: false }, 409);
+  };
   const secrets = await deps.rpc("service_payment_account_secrets", { p_account_id: r.paymentAccountId });
   const apiKey: string | undefined = secrets.data?.apiKey;
   if (secrets.error || !apiKey) {
     console.error("payments-create secrets error:", secrets.error);
-    return json({ error: "payments_unavailable" }, 409);
+    return giveUp("payments_unavailable");
   }
   // RV-18: chave de um ambiente numa subconta do outro não cobra; o Dono é avisado.
   if (!environmentMatches(apiKey, secrets.data?.environment)) {
     const noted = await deps.rpc("service_payment_environment_mismatch", { p_account_id: r.paymentAccountId, p_key_environment: asaasKeyEnvironment(apiKey) });
     if (noted.error) console.error("payments-create environment notice error:", noted.error);
-    return json({ error: "environment_mismatch", retryable: false }, 409);
+    return giveUp("environment_mismatch");
   }
   if (method === "pix" && !pixProviderSupported(secrets.data?.pixProvider)) {
     console.error("payments-create: provedor de Pix não implementado:", secrets.data?.pixProvider);
@@ -119,9 +125,9 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
     const rootKey = deps.env("ASAAS_ROOT_API_KEY");
     if (!rootKey || !secrets.data?.walletId) {
       console.error("payments-create: conta da NOOWE ou carteira do restaurante indisponível");
-      return json({ error: "payments_unavailable" }, 409);
+      return giveUp("payments_unavailable");
     }
-    if (await blockedByEnvironment(deps.rpc, rootKey, r.paymentAccountId, secrets.data?.environment)) return json({ error: "environment_mismatch", retryable: false }, 409);
+    if (await blockedByEnvironment(deps.rpc, rootKey, r.paymentAccountId, secrets.data?.environment)) return giveUp("environment_mismatch");
     chargeKey = rootKey;
   }
 
@@ -210,7 +216,8 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
         console.error("payments-create pix qr error:", { status: err.status, body: err.body });
         const missingKey = isMissingPixKey(err);
         const reason = missingKey ? PIX_UNAVAILABLE : PIX_QR_FAILED;
-        await deps.provider.cancelCharge(chargeKey, charge.id).catch((e: unknown) => console.error("payments-create cancel pix:", (e as Error).message));
+        // Sem confirmar o cancelamento, a cobrança pode seguir viva: o catch de fora mantém a transação retomável.
+        await deps.provider.cancelCharge(chargeKey, charge.id);
         const released = await deps.rpc("service_payment_release_failed", {
           p_payment_id: r.paymentId, p_user_id: user.id, p_reason: `${reason} (${err.message}: ${JSON.stringify(err.body ?? null).slice(0, 300)})`,
         });

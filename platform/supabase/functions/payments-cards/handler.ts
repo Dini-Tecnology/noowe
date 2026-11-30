@@ -1,4 +1,4 @@
-import { blockedByEnvironment } from "../_shared/payments/environment.ts";
+import { blockedByEnvironment, blockedForRestaurant } from "../_shared/payments/environment.ts";
 import { AsaasError, asaasMessage } from "../_shared/payments/asaas.ts";
 import { bearer, json, type PaymentDeps } from "../_shared/payments/deps.ts";
 import { onlyDigits, validTaxDocument } from "../_shared/payments/document.ts";
@@ -39,11 +39,7 @@ export async function handleCards(req: Request, deps: PaymentDeps): Promise<Resp
     apiKey = deps.env("ASAAS_ROOT_API_KEY");
     if (!apiKey) { console.error("payments-cards: ASAAS_ROOT_API_KEY ausente"); return json({ error: "payments_unavailable" }, 409); }
     // RV-18: o restaurante da cobrança diz em que ambiente o cartão pode ser cadastrado.
-    const account = (await deps.rpc("service_payment_card_account", { p_restaurant_id: body.restaurantId })).data;
-    if (typeof account === "string") {
-      const env = (await deps.rpc("service_payment_account_secrets", { p_account_id: account })).data?.environment;
-      if (env && await blockedByEnvironment(deps.rpc, apiKey, account, env)) return json({ error: "environment_mismatch" }, 409);
-    }
+    if (await blockedForRestaurant(deps.rpc, apiKey, body.restaurantId)) return json({ error: "environment_mismatch" }, 409);
   } else {
     const account = await deps.rpc("service_payment_card_account", { p_restaurant_id: body.restaurantId });
     accountId = typeof account.data === "string" ? account.data : null;
@@ -51,7 +47,7 @@ export async function handleCards(req: Request, deps: PaymentDeps): Promise<Resp
     const secrets = await deps.rpc("service_payment_account_secrets", { p_account_id: accountId });
     apiKey = secrets.data?.apiKey;
     if (secrets.error || !apiKey) return json({ error: "payments_unavailable" }, 409);
-    if (secrets.data?.environment && await blockedByEnvironment(deps.rpc, apiKey, accountId, secrets.data.environment)) {
+    if (await blockedByEnvironment(deps.rpc, apiKey, accountId, secrets.data.environment)) {
       return json({ error: "environment_mismatch" }, 409);
     }
   }

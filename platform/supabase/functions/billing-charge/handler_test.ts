@@ -15,8 +15,7 @@ function setup(over: { job?: any; existing?: any; root?: string | null; throws?:
       calls.push({ fn, args });
       if (fn === "service_invoice_claim") return { data: over.job ?? job, error: null };
       if (fn === "service_invoice_cancel_ref") return { data: over.voidRef ?? null, error: null };
-      if (fn === "service_payment_card_account") return { data: over.environment ? "acct" : null, error: null };
-      if (fn === "service_payment_account_secrets") return { data: { environment: over.environment }, error: null };
+      if (fn === "service_restaurant_payment_environment") return { data: over.environment ? { accountId: "acct", environment: over.environment } : null, error: null };
       return { data: null, error: null };
     },
     env: (name: string) => name === "ASAAS_ROOT_API_KEY" ? (over.root === null ? undefined : over.environment ? "$aact_hmlg_root" : "root") : name === "SUPABASE_SERVICE_ROLE_KEY" ? "svc" : name === "BILLING_WEBHOOK_TOKEN" ? "tok" : undefined,

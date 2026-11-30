@@ -313,3 +313,15 @@ test('PADRONIZAÇÃO: o padrão da gorjeta vem marcado e o R$ de cada percentual
   expect(await view.findByText(/R\$\s?4,66/)).toBeTruthy();
   client.clear();
 });
+
+test('pague no balcão: a gorjeta marcada não aparece nem soma, porque não vai no pedido', async () => {
+  mockPolicies.mockReturnValue({ feeOrTipMode: 'tip', tipPresetsBps: [1000], tipDefaultBps: 1000 });
+  mockMode.mockResolvedValue('unavailable');
+  mockTipQuote.mockResolvedValue({ tipCents: 300, totalCents: 3300, convenienceCents: 0, tipOptions: [{ bps: 1000, cents: 300 }] });
+  const { view, client } = renderScreen();
+  await waitFor(() => expect(view.getByText(/Fazer pedido e pagar no balcão/)).toBeTruthy());
+  await waitFor(() => expect(mockTipQuote).toHaveBeenCalled());
+  expect(view.queryByText('Gorjeta (opcional)')).toBeNull();
+  expect(view.queryByText(/R\$\s?33,00/)).toBeNull();
+  client.clear();
+});

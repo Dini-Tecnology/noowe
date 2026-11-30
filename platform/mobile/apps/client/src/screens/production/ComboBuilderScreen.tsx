@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ItemImage } from '../../components/menu/ItemImage';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useQuery } from '@tanstack/react-query';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -18,9 +19,6 @@ import {
   selectionSummary,
   type CustomizationSelection,
 } from '../../utils/item-customization';
-
-const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=80';
 
 /**
  * The 3 pools a combo is built from. Matched by category name — the same
@@ -288,7 +286,7 @@ export default function ComboBuilderScreen({ route, navigation }: any) {
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
               >
-                <Image source={{ uri: item.imageUrl || FALLBACK_IMAGE }} style={styles.itemImage} resizeMode="cover" />
+                <ItemImage uri={item.imageUrl} style={styles.itemImage} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
                   {item.description ? (

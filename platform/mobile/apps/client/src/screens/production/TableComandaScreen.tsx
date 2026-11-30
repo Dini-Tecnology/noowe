@@ -1,7 +1,8 @@
 /* Hallmark · pre-emit critique: P5 H5 E4 S5 R5 V5 */
 /* Hallmark · macrostructure: Long Document · tone: warm utilitarian · anchor hue: orange */
+import { ItemImage } from '../../components/menu/ItemImage';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -18,9 +19,6 @@ import { openInComanda } from '../../navigation/comanda';
 import InviteToTableSheet from '../../components/table/InviteToTableSheet';
 import { useTableInvitesRealtime } from '../../hooks/useTableUserInvites';
 import { money, StateView, useQueryRefreshControl, tableLabel, translateOrderError } from './shared';
-
-const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=80';
 
 const etaText = (call: unknown) => {
   const eta = (call as { etaMin?: number } | null)?.etaMin;
@@ -324,7 +322,7 @@ export default function TableComandaScreen({ navigation }: any) {
               </View>
               {group.items.map((item) => (
                 <View key={item.orderItemId} style={styles.item}>
-                  <Image source={{ uri: item.imageUrl || FALLBACK_IMAGE }} style={styles.itemImage} resizeMode="cover" />
+                  <ItemImage uri={item.imageUrl} style={styles.itemImage} />
                   <View style={styles.itemInfo}>
                     <Text style={styles.itemName} numberOfLines={1}>
                       {item.name}{item.quantity > 1 ? ` (${item.quantity}x)` : ''}

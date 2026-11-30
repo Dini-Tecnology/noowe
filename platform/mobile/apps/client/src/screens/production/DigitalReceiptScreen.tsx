@@ -59,6 +59,7 @@ function receiptHtml(receipt: DigitalReceipt): string {
           ${receipt.discount > 0 ? `<tr><td>${receipt.discountReason ?? 'Desconto'}</td><td style="text-align:right;color:#16A34A;">-${money(receipt.discount)}</td></tr>` : ''}
           ${receipt.tip > 0 ? `<tr><td>Gorjeta</td><td style="text-align:right;">${money(receipt.tip)}</td></tr>` : ''}
           <tr><td style="font-weight:700;padding-top:8px;">Total</td><td style="text-align:right;font-weight:700;padding-top:8px;">${money(receipt.total + receipt.tip)}</td></tr>
+          ${receipt.refundStatus !== 'none' ? `<tr><td style="color:#DC2626;">${receipt.refundStatus === 'refunded' ? 'Estornado' : 'Estorno parcial'}</td><td style="text-align:right;color:#DC2626;">-${money(receipt.refundedCents / 100)}</td></tr>` : ''}
         </table>
         <hr style="border:none;border-top:1px solid #eee;margin:16px 0;" />
         <p style="font-size:13px;color:#444;">

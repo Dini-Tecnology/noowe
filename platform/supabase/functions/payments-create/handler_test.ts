@@ -10,7 +10,7 @@ const KEY = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const PAY = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const ACCT = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 
-function setup(over: { secrets?: any; reserved?: any; reserveError?: any; customerId?: string | null; existing?: any; createThrows?: boolean; createRefused?: string; pixKeyMissing?: boolean; pixQrFails?: boolean; cardToken?: string | null; platformToken?: string | null; optionsError?: any; hasTaxDocument?: boolean; getCustomer?: any; label?: string | null; splitError?: any; splitCents?: number; setSplitThrows?: boolean; payStatus?: string; payThrows?: Error } = {}) {
+function setup(over: { secrets?: any; reserved?: any; reserveError?: any; customerId?: string | null; existing?: any; createThrows?: boolean; createRefused?: string; pixKeyMissing?: boolean; pixQrFails?: boolean; cardToken?: string | null; platformToken?: string | null; optionsError?: any; hasTaxDocument?: boolean; getCustomer?: any; label?: string | null; splitError?: any; splitCents?: number; setSplitThrows?: boolean; payStatus?: string; payThrows?: Error; cancelThrows?: boolean } = {}) {
   const calls: { fn: string; args: any }[] = [];
   const provider: string[] = [];
   const deps: PaymentDeps = {
@@ -58,7 +58,7 @@ function setup(over: { secrets?: any; reserved?: any; reserveError?: any; custom
         if (over.setSplitThrows) throw new AsaasError(500, null, "boom");
         provider.push(`setSplit:${wallet}:${cents}`);
       },
-      cancelCharge: async (_k: string, id: string) => { provider.push(`cancel:${id}`); },
+      cancelCharge: async (_k: string, id: string) => { if (over.cancelThrows) throw new AsaasError(0, null, "timeout"); provider.push(`cancel:${id}`); },
       getPixQrCode: async () => {
         if (over.pixQrFails) throw new AsaasError(400, { errors: [{ code: "invalid_action", description: "Um erro desconhecido foi encontrado." }] }, "Asaas GET pixQrCode -> 400");
         if (over.pixKeyMissing) throw new AsaasError(400, { errors: [{ code: "invalid_action", description: "Não há nenhuma chave Pix cadastrada na conta." }] }, "400");
@@ -453,4 +453,18 @@ test("cartão da conta da NOOWE: cobra lá e manda ao restaurante o líquido men
   assert.ok(calls.findIndex((c) => c.fn === "service_payment_mark_platform") < calls.findIndex((c) => c.fn === "service_payment_attach_provider"));
   assert.equal((provider as any).paid.token, "tok_noowe_12345");
   assert.ok(!calls.some((c) => c.fn === "service_payment_card_token"), "não procura token da subconta");
+});
+
+test("sem o cancelamento confirmado, a parcela não é liberada", async () => {
+  const { deps, calls, provider } = setup({ pixQrFails: true, cancelThrows: true });
+  const res = await handleCreate(req(valid), deps);
+  assert.equal(res.status, 502);
+  assert.ok(!provider.includes("pix"));
+  assert.ok(!calls.some((c) => c.fn === "service_payment_release_failed"));
+});
+
+test("saída antes do provedor desfaz a reserva", async () => {
+  const { deps, calls } = setup({ secrets: { environment: "production" } });
+  assert.equal((await handleCreate(req(valid), deps)).status, 409);
+  assert.ok(calls.some((c) => c.fn === "service_payment_release_failed" && c.args.p_reason === "environment_mismatch"));
 });

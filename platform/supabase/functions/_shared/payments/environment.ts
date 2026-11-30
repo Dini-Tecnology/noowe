@@ -40,3 +40,14 @@ export async function blockedByEnvironment(
   if (noted.error) console.error("environment notice error:", noted.error);
   return true;
 }
+
+/** RV-18 para quem não tem a conta em mãos (cartão, assinatura). Sem conseguir ler a marca, bloqueia. */
+export async function blockedForRestaurant(
+  rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: any; error: unknown }>,
+  apiKey: string, restaurantId: string,
+): Promise<boolean> {
+  const found = await rpc("service_restaurant_payment_environment", { p_restaurant_id: restaurantId });
+  if (found.error) return true;
+  if (!found.data?.accountId) return false; // sem conta de pagamento não há restaurante marcado
+  return blockedByEnvironment(rpc, apiKey, found.data.accountId, found.data.environment);
+}

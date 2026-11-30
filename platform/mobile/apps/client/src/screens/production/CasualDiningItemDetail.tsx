@@ -1,9 +1,9 @@
 /* Hallmark · pre-emit critique: P5 H5 E4 S5 R5 V5 */
 /* Hallmark · macrostructure: Form · tone: warm utilitarian · anchor hue: orange */
+import { ItemImage } from '../../components/menu/ItemImage';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
-  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -32,9 +32,6 @@ import {
   type CustomizationSelection,
   type ItemCustomizationConfig,
 } from '../../utils/item-customization';
-
-const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80';
 
 /** Stable per-diner avatar colours, assigned by position at the table. */
 const AVATAR_TONES = ['#EA580C', '#DB2777', '#2563EB', '#9333EA', '#0D9488', '#CA8A04'];
@@ -224,7 +221,7 @@ export default function CasualDiningItemDetail({
 
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.imageWrap}>
-            <Image source={{ uri: item.imageUrl || FALLBACK_IMAGE }} style={styles.image} resizeMode="cover" />
+            <ItemImage uri={item.imageUrl} style={styles.image} />
           </View>
 
           <Text style={styles.name}>{item.name}</Text>

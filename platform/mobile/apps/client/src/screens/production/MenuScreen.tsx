@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Image, Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ItemImage } from '../../components/menu/ItemImage';
+import { Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import Toast from 'react-native-toast-message';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -28,9 +29,6 @@ import {
   type CustomizationSelection,
   type ItemCustomizationConfig,
 } from '../../utils/item-customization';
-
-const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=80';
 
 export default function MenuScreen({ route, navigation }: any) {
   const colors = useColors();
@@ -375,7 +373,7 @@ export default function MenuScreen({ route, navigation }: any) {
                 : 0;
             const content = (
               <>
-                <Image source={{ uri: item.imageUrl || FALLBACK_IMAGE }} style={styles.menuImage} resizeMode="cover" />
+                <ItemImage uri={item.imageUrl} style={styles.menuImage} />
                 <View style={styles.menuContent}>
                   <View style={styles.menuNameRow}>
                     <Text style={styles.menuName} numberOfLines={1}>{item.name}</Text>
@@ -549,7 +547,7 @@ function MenuItemDetailModal({
       <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose}>
         <TouchableOpacity activeOpacity={1} style={styles.sheet} onPress={(e) => e.stopPropagation()}>
           <View>
-            <Image source={{ uri: item.imageUrl || FALLBACK_IMAGE }} style={styles.image} resizeMode="cover" />
+            <ItemImage uri={item.imageUrl} style={styles.image} />
             <TouchableOpacity style={styles.backBtn} onPress={onClose} accessibilityRole="button" accessibilityLabel="Fechar">
               <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
             </TouchableOpacity>

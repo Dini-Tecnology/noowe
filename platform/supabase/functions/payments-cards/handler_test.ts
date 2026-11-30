@@ -20,7 +20,8 @@ function setup(over: { tokenizeThrows?: unknown; account?: string | null; rpcErr
       if (fn === "service_platform_card_customer") return { data: { providerCustomerId: null, name: "Ana", email: "a@x.com" }, error: null };
       if (fn === "service_platform_add_card") return { data: { id: CARD, last4: args.p_last4 }, error: null };
       if (fn === "service_payment_card_account") return { data: "account" in over ? over.account : ACCT, error: null };
-      if (fn === "service_payment_account_secrets") return { data: { apiKey: "ak", environment: over.environment }, error: null };
+      if (fn === "service_payment_account_secrets") return { data: { apiKey: over.environment ? "ak" : "$aact_hmlg_ak", environment: over.environment ?? "sandbox" }, error: null };
+      if (fn === "service_restaurant_payment_environment") return { data: over.environment ? { accountId: ACCT, environment: over.environment } : null, error: null };
       if (fn === "service_payment_customer") return { data: { providerCustomerId: "customerId" in over ? over.customerId : "cus_1", name: "Ana", email: "a@x.com" }, error: null };
       if (fn === "service_payment_add_card") return { data: { id: CARD, brand: args.p_brand, last4: args.p_last4, expMonth: args.p_exp_month, expYear: args.p_exp_year, isDefault: true }, error: null };
       return { data: null, error: over.rpcError ?? null };

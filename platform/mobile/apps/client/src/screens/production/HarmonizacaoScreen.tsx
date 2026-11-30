@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ItemImage } from '../../components/menu/ItemImage';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useQuery } from '@tanstack/react-query';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -8,9 +9,6 @@ import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 import customerBackend from '../../services/customer-backend';
 import { suggestPairingFromMenu } from './home-restaurant-ui';
 import { StateView, useQueryRefreshControl } from './shared';
-
-const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=80';
 
 /**
  * Rule-based pairing suggestions (see suggestPairing) — labeled honestly in
@@ -75,7 +73,7 @@ export default function HarmonizacaoScreen({ route, navigation }: any) {
         <View style={styles.listContent}>
           {items.map((item) => (
             <View key={item.id} style={styles.card}>
-              <Image source={{ uri: item.imageUrl || FALLBACK_IMAGE }} style={styles.image} resizeMode="cover" />
+              <ItemImage uri={item.imageUrl} style={styles.image} />
               <View style={styles.content}>
                 <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
                 <View style={styles.pairingRow}>

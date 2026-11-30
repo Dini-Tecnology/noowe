@@ -308,7 +308,8 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
 
   const summary = [
     { label: 'Sua parte do consumo', value: money(cart.total) },
-    ...(hasTip && quote.data ? [{ label: 'Gorjeta', value: moneyCents(quote.data.tipCents) }] : []),
+    // No balcão a gorjeta não vai no pedido: não aparece nem soma.
+    ...(hasTip && quote.data && !payAtCounter ? [{ label: 'Gorjeta', value: moneyCents(quote.data.tipCents) }] : []),
     ...(couponDiscountCents > 0 ? [{ label: 'Cupom', value: `− ${moneyCents(couponDiscountCents)}` }] : []),
     ...(quote.data?.convenienceCents ? [{ label: 'Taxa de conveniência NOOWE', value: moneyCents(quote.data.convenienceCents), hint: 'Cobre o pedido pelo app, sem fila. Vai para a NOOWE, não para o restaurante.' }] : []),
   ];
@@ -355,7 +356,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
               payAtCounter={payAtCounter}
               savedCards={cards.data ?? []}
               onAddCard={() => navigation.navigate('AddCard', { restaurantId: cart.restaurantId })}
-              tip={tipOffered ? {
+              tip={tipOffered && !payAtCounter ? {
                 options: [0, ...tipOptions].map((bps) => ({
                   key: String(bps), label: bps ? `${percentFromBps(bps)}%` : 'Sem',
                   // Invariante 2: o R$ de cada percentual é o que o servidor calculou.
@@ -373,7 +374,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
               payerDocument={{ required: needsDocument, value: document, onChange: setDocument }}
               scrollRef={scrollRef}
               summary={summary}
-              totalCents={quote.data ? quote.data.totalCents : null}
+              totalCents={quote.data ? quote.data.totalCents - (payAtCounter ? quote.data.tipCents : 0) : null}
               paying={place.isPending}
               disabled={!cart.items.length || !policyAccepted || couponPending}
               onPay={confirmAndPlace}
