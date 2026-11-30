@@ -2,10 +2,8 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native-paper';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Crypto from 'expo-crypto';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 import { useVisitSession } from '../../contexts/VisitSessionContext';
@@ -16,6 +14,7 @@ import customerBackend from '../../services/customer-backend';
 import { billShares, type SharePayment } from '../../services/bill-shares';
 import { centsFromDigits, moneyCents, percentFromBps, StateView } from './shared';
 import { INVALID_RECEIPT_DOCUMENT, RECEIPT_DOCUMENT_OFF, receiptDocumentForPayment, taxDocumentConsentForPayment } from '../../components/payment/ReceiptDocumentField';
+import { PaymentHeader } from '../../components/payment/PaymentHeader';
 import { PaymentPending, PaymentSheet, type PaymentSelection } from '../../components/payment/PaymentSheet';
 import { savedCards as savedCardsApi } from '../../services/saved-cards';
 
@@ -195,11 +194,6 @@ export default function SharePaymentScreen({ route, navigation }: any) {
   const paidCount = list.filter((s) => s.status === 'paid').length;
 
   const styles = useMemo(() => StyleSheet.create({
-    gradientHeader: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 20 },
-    headerTop: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-    backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
-    headerTitle: { fontSize: 18, fontWeight: '700', color: '#FFFFFF' },
-    headerSub: { fontSize: 13, color: 'rgba(255,255,255,0.9)' },
     content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32, gap: 16 },
     card: { borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, padding: 16, gap: 12 },
     cardTitle: { fontSize: 15, fontWeight: '700', color: colors.foreground },
@@ -237,15 +231,7 @@ export default function SharePaymentScreen({ route, navigation }: any) {
 
   return (
     <ScreenContainer edges={['top', 'bottom']}>
-      <LinearGradient colors={[colors.primary, colors.primaryDark ?? colors.primary]} style={styles.gradientHeader}>
-        <View style={styles.headerTop}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Voltar">
-            <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
-          </TouchableOpacity>
-        </View>
-        <Text style={styles.headerTitle}>Pagamento</Text>
-        <Text style={styles.headerSub}>{restaurantName ?? 'Restaurante'}</Text>
-      </LinearGradient>
+      <PaymentHeader subtitle={restaurantName ?? 'Restaurante'} onBack={() => navigation.goBack()} />
 
       <ScrollView ref={scrollRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <StateView loading={bill.isLoading || shares.isLoading} error={bill.error ?? shares.error} onRetry={() => { void bill.refetch(); void shares.refetch(); }} />

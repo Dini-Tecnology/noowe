@@ -3,7 +3,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native-paper';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -19,6 +18,7 @@ import { PixPendingPanel } from '../../components/quick/PixPendingPanel';
 import { QUICK_ORDER_ERROR_COPY, duplicateOrderId, quickOrderErrorKind } from '../../services/quick-service-errors';
 import { billShares } from '../../services/bill-shares';
 import { savedCards as savedCardsApi } from '../../services/saved-cards';
+import { PaymentHeader } from '../../components/payment/PaymentHeader';
 import { PaymentPending, PaymentSheet, type PaymentSelection } from '../../components/payment/PaymentSheet';
 import { centsFromDigits, money, moneyCents, percentFromBps, translateOrderError } from './shared';
 import { formatDistance, isFarFromRestaurant, pickupPolicyText } from './quick-service-ui';
@@ -291,12 +291,6 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
         root: { flex: 1, backgroundColor: colors.background },
         scroll: { flex: 1 },
         scrollContent: { paddingBottom: 32, gap: 16 },
-        gradientHeader: { paddingTop: 8, paddingBottom: 24, paddingHorizontal: 16 },
-        headerTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-        backBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.20)', alignItems: 'center', justifyContent: 'center' },
-        headerTitleWrap: { flex: 1 },
-        headerTitle: { fontSize: 18, fontWeight: '700', color: '#FFFFFF' },
-        headerSubtitle: { fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
         sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.foreground },
         warnCard: {
           flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14,
@@ -323,17 +317,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
     <ScreenContainer edges={[]}>
       <View style={styles.root}>
         <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-          <LinearGradient colors={[colors.primary, colors.primaryDark ?? colors.primary]} style={[styles.gradientHeader, { paddingTop: insets.top + 8 }]}>
-            <View style={styles.headerTop}>
-              <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Voltar">
-                <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
-              </TouchableOpacity>
-              <View style={styles.headerTitleWrap}>
-                <Text style={styles.headerTitle}>Pagamento</Text>
-                <Text style={styles.headerSubtitle} numberOfLines={1}>{cart.restaurantName ?? 'Quick Service'}</Text>
-              </View>
-            </View>
-          </LinearGradient>
+          <PaymentHeader subtitle={cart.restaurantName ?? 'Quick Service'} onBack={() => navigation.goBack()} topInset={insets.top} />
 
           {pix?.code ? (
             <View style={styles.pixWrap}>
