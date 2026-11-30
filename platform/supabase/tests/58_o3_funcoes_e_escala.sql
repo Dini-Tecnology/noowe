@@ -198,7 +198,9 @@ begin
   insert into _ctx values ('estacao', st);
 end $$;
 select pg_temp.act(pg_temp.ctx('owner'));
-select is((public.restaurant_create_shift(pg_temp.ctx('r'), pg_temp.ctx('escalado'), now(), '10:00', '18:00', 'waiter', null, 'Varanda O3', pg_temp.ctx('estacao'))->>'area'),
+-- shifts.date guarda o dia local como 00:00 UTC (EQ-07); now() cru vira o dia seguinte entre 21h e meia-noite.
+select is((public.restaurant_create_shift(pg_temp.ctx('r'), pg_temp.ctx('escalado'),
+    (now() at time zone 'America/Sao_Paulo')::date::timestamp at time zone 'UTC', '10:00', '18:00', 'waiter', null, 'Varanda O3', pg_temp.ctx('estacao'))->>'area'),
   'Varanda O3', 'critério 6: a escala guarda a área');
 select is((select role from public.shifts where staff_id = pg_temp.ctx('escalado')), 'waiter', 'critério 6: e a função');
 select is((select station_id from public.shifts where staff_id = pg_temp.ctx('escalado')), pg_temp.ctx('estacao'), 'critério 6: e a estação');
