@@ -2,8 +2,6 @@ import { parseDaySchedule, type Shift } from '@okinawa/shared/utils/opening-hour
 
 /** Restaurante precisa de ao menos essa janela para o pedido acontecer. */
 export const MIN_STAY_MINUTES = 60;
-/** RPC exige `p_reservation_time >= now() + 30min` — casa a folga do backend. */
-export const MIN_LEAD_MINUTES = 30;
 export const SLOT_INTERVAL_MINUTES = 30;
 export interface DayHours {
   shifts: Shift[];
@@ -22,13 +20,12 @@ export function toDateKey(date: Date): string {
 
 /**
  * Gera slots de 30 em 30 minutos entre `open` e `close - MIN_STAY_MINUTES`,
- * filtrando o passado quando a data selecionada é hoje. Também respeita a
- * folga mínima que o RPC exige (`MIN_LEAD_MINUTES`), então uma reserva enviada
- * daqui sempre atende a validação `p_reservation_time >= now() + 30min`.
+ * filtrando o passado quando a data selecionada é hoje. `leadMinutes` é a antecedência
+ * mínima do restaurante (F3-6), a mesma que o servidor confere.
  */
-export function buildTimeSlots(hours: DayHours, date: Date, now = new Date()): string[] {
+export function buildTimeSlots(hours: DayHours, date: Date, now = new Date(), leadMinutes = 0): string[] {
   const isToday = toDateKey(date) === toDateKey(now);
-  const minMinutesToday = isToday ? now.getHours() * 60 + now.getMinutes() + MIN_LEAD_MINUTES : -Infinity;
+  const minMinutesToday = isToday ? now.getHours() * 60 + now.getMinutes() + leadMinutes : -Infinity;
   const slots = new Set<string>();
   // Cada turno gera os próprios horários — o intervalo entre turnos fica sem slots.
   for (const shift of [...hours.shifts].sort((a, b) => a.open.localeCompare(b.open))) {

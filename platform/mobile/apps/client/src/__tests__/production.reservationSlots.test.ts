@@ -25,9 +25,9 @@ describe('buildTimeSlots — turnos do restaurante', () => {
     expect(slots[slots.length - 1]).toBe('00:00');
   });
 
-  it('hoje descarta horários com menos de 30 minutos de antecedência', () => {
+  it('hoje descarta horários abaixo da antecedência do restaurante (F3-6)', () => {
     const today = new Date(2026, 8, 28);
-    const slots = buildTimeSlots({ closed: false, shifts: [{ open: '09:00', close: '14:00' }] }, today, NOW);
+    const slots = buildTimeSlots({ closed: false, shifts: [{ open: '09:00', close: '14:00' }] }, today, NOW, 30);
     expect(slots[0]).toBe('10:30');
   });
 });

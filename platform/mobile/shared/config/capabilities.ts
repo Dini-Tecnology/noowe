@@ -76,6 +76,9 @@ export type RestaurantCapabilityPolicies = {
   pickupExpiryMin: number | null;
   /** F3-6: grade da retirada agendada (parâmetros do restaurante). Ausente em servidor antigo. */
   pickupSlotStepMin?: number | null;
+  /** F3-6: antecedência mínima e horizonte da reserva, do restaurante. */
+  reservationMinLeadMin?: number | null;
+  reservationMaxLeadDays?: number | null;
   pickupSlotLeadMin?: number | null;
   pickupSlotCount?: number | null;
   stampsPerReward: number | null;
