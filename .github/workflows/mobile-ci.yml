@@ -31,6 +31,8 @@ jobs:
       - run: npm run lint:client -- --max-warnings=0
       - run: npm run typecheck:client
       - run: npm run test:client -- --ci
+      # Código compartilhado pelos dois apps (platform/mobile/shared).
+      - run: npm test -- --ci --forceExit
 
   restaurant:
     name: Restaurant — independent gate
@@ -79,4 +81,10 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno test --no-check platform/supabase/functions/_shared/payments platform/supabase/functions/payments-create platform/supabase/functions/payments-sync platform/supabase/functions/payments-webhook-asaas platform/supabase/functions/_shared/fiscal platform/supabase/functions/fiscal-emit platform/supabase/functions/payments-cards platform/supabase/functions/payments-refund
+      - run: >-
+          deno test --node-modules-dir=none --no-lock --allow-all
+          platform/supabase/functions/_shared
+          platform/supabase/functions/payments-*
+          platform/supabase/functions/fiscal-emit
+          platform/supabase/functions/tap-charge
+          platform/supabase/functions/billing-*

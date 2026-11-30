@@ -10,7 +10,7 @@ const KEY = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const PAY = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const ACCT = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 
-function setup(over: { secrets?: any; reserved?: any; reserveError?: any; customerId?: string | null; existing?: any; createThrows?: boolean; pixKeyMissing?: boolean; pixQrFails?: boolean; cardToken?: string | null; platformToken?: string | null; optionsError?: any; hasTaxDocument?: boolean; getCustomer?: any; label?: string | null } = {}) {
+function setup(over: { secrets?: any; reserved?: any; reserveError?: any; customerId?: string | null; existing?: any; createThrows?: boolean; pixKeyMissing?: boolean; pixQrFails?: boolean; cardToken?: string | null; platformToken?: string | null; optionsError?: any; hasTaxDocument?: boolean; getCustomer?: any; label?: string | null; splitError?: any; splitCents?: number; setSplitThrows?: boolean; payStatus?: string; payThrows?: Error } = {}) {
   const calls: { fn: string; args: any }[] = [];
   const provider: string[] = [];
   const deps: PaymentDeps = {
