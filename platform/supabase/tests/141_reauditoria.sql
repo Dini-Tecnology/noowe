@@ -1,6 +1,6 @@
 -- Reauditoria de 30/11: os furos achados nas próprias correções.
 begin;
-select plan(9);
+select plan(8);
 create function pg_temp.act(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$;
 create function pg_temp.state_of(p_sql text) returns text language plpgsql as $$
@@ -56,16 +56,5 @@ select is(pg_temp.state_of(format($q$select public.customer_add_lap_child(%L, 'B
   'bebê entra no colo');
 select ok(exists (select 1 from public.audit_logs where entity_id = pg_temp.ctx('s') and action = 'capacity.lap_child'), 'com rastro');
 
--- C1-4: quem sai com parcela (walkout) também refaz a divisão.
-do $$
-declare share uuid; p uuid;
-begin
-  select id into p from public.table_session_participants where table_session_id = pg_temp.ctx('s') and user_id = pg_temp.ctx('host');
-  insert into public.bill_shares(restaurant_id, table_session_id, participant_id, round_no, mode, base_cents, service_fee_cents, amount_cents, tip_cents, status)
-    values (pg_temp.ctx('r'), pg_temp.ctx('s'), p, 9, 'equal', 100, 0, 100, 0, 'open') returning id into share;
-  update public.table_session_participants set walkout_at = now() where id = p;
-  insert into _ctx values ('share', share);
-end $$;
-select is((select status::text from public.bill_shares where id = pg_temp.ctx('share')), 'superseded', 'saída sem apagar a linha refaz a divisão');
 select * from finish();
 rollback;

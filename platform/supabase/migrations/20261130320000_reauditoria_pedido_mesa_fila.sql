@@ -1,4 +1,4 @@
--- Reauditoria de 30/11: expedição, cursos, pedido da equipe, alergia, colo, fila e divisão.
+-- Reauditoria de 30/11: expedição, cursos, pedido da equipe, alergia, colo e fila.
 
 -- Pedido que exige conferência e código (retirada) não passa pela expedição.
 select private.patch_function_text('public.restaurant_release_order(uuid,boolean)'::regprocedure, array[
@@ -103,8 +103,3 @@ select private.patch_function_text('private.engine_on_table()'::regprocedure, ar
   $q$elsif old.status = 'cleaning' then$q$,
   $q$elsif old.status = 'cleaning' or (old.status = 'occupied' and new.status = 'available') then$q$
 ]);
-
--- C1-4: sair com parcela e voltar também refazem a divisão igual em aberto (a linha não é apagada).
-drop trigger if exists trg_resplit_on_participant_walkout on public.table_session_participants;
-create trigger trg_resplit_on_participant_walkout after update of walkout_at on public.table_session_participants
-  for each row when (old.walkout_at is distinct from new.walkout_at) execute function private.resplit_on_participant_left();

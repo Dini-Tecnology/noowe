@@ -24,7 +24,7 @@ parciais e dos bugs apontados foi corrigida (abaixo); **não houve uma terceira 
 - Pedido lançado pela equipe é rateado na mesa e respeita o serviço da comanda.
 - Vegano ou vegetariano na mesa não trava a entrega.
 - "No colo" só até a idade do restaurante, com rastro.
-- Fila chama só quem entrou no dia, também quando a mesa é liberada direto; saída com parcela refaz a divisão.
+- Fila chama só quem entrou no dia, também quando a mesa é liberada direto.
 - Check-in responde o modelo da sessão; reserva sem mesa só pede junção quando o grupo não cabe em nenhuma.
 - Gorjeta fora do "pague no balcão"; item sem foto não mostra foto de outro prato; cancelamento do garçom grava o motivo
   digitado.
@@ -41,7 +41,7 @@ parciais e dos bugs apontados foi corrigida (abaixo); **não houve uma terceira 
 | C1-2 | A retirada Quick por código não pede conferência de alergia. |
 | O7-3 | "Retirar" e "Entregar" do salão entregam sem passar pelo Chef (só alergia trava). |
 | N2-5 | Só quem está na comanda passa por aprovação ao cancelar (decisão 5 de 29/11). |
-| C1-4 | Ao refazer a divisão, a taxa retirada e o cupom digitado precisam ser escolhidos de novo. |
+| C1-4 | Quem sai com parcela passa a parte ao titular, sem refazer a divisão (ADR-032); ao refazer por entrada, a taxa retirada e o cupom precisam ser escolhidos de novo. |
 | O6-6 | Se o chamado expira, o próximo da fila não é chamado sozinho. |
 | D1-1 | Sem item de curso "drink", volta uma sugestão em texto fixo. |
 | D1-3 | A tela do cliente usa níveis fixos, não as faixas do restaurante. |
