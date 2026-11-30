@@ -113,3 +113,12 @@ describe('CustomerBackend production contracts', () => {
     });
   });
 });
+
+describe('F2-1: dinheiro vem dos centavos', () => {
+  const { moneyValue } = jest.requireActual('../services/customer-backend');
+  it('usa os centavos quando existem, e os reais só no banco antigo', () => {
+    expect(moneyValue(1990, '1.00')).toBe(19.9);
+    expect(moneyValue(null, '12.50')).toBe(12.5);
+    expect(moneyValue(0, '9.99')).toBe(0);
+  });
+});
