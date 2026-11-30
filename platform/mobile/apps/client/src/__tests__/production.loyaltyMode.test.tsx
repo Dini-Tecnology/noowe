@@ -1,0 +1,39 @@
+/** P1-6: o loyalty_mode do restaurante decide se aparecem pontos ou selos. */
+import React from 'react';
+import { render, waitFor } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import LoyaltyScreen from '../screens/production/LoyaltyScreen';
+
+const mockMode = jest.fn();
+jest.mock('@expo/vector-icons/Ionicons', () => 'Icon');
+jest.mock('expo-linear-gradient', () => ({ LinearGradient: ({ children }: React.PropsWithChildren) => <>{children}</> }));
+jest.mock('@okinawa/shared/contexts/ThemeContext', () => ({ useColors: () => new Proxy({}, { get: () => '#333333' }) }));
+jest.mock('@okinawa/shared/components/ScreenContainer', () => ({ ScreenContainer: ({ children }: React.PropsWithChildren) => <>{children}</> }));
+jest.mock('../hooks/useServiceTypeFeatures', () => ({ useServiceTypeFor: () => ({ capabilities: { loyaltyMode: mockMode() } }) }));
+jest.mock('../screens/production/shared', () => ({ StateView: () => null, useQueryRefreshControl: () => undefined }));
+jest.mock('../services/customer-backend', () => ({ __esModule: true, default: {
+  listLoyalty: async () => [{ id: 'p1', restaurantId: 'r1', restaurantName: 'Casa', points: 120, totalVisits: 2, tier: 'bronze', lastVisit: null, claimedRewards: [] }],
+  listOrders: async () => ({ data: [], nextCursor: null }),
+  listStampCards: async () => [{ id: 's1', restaurantName: 'Balcão', currentStamps: 3, requiredStamps: 10, reward: 'Um lanche' }],
+  redeemLoyaltyReward: jest.fn(),
+} }));
+
+function renderScreen() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  return render(<QueryClientProvider client={client}><LoyaltyScreen navigation={{ goBack: jest.fn() }} /></QueryClientProvider>);
+}
+
+test('modo selos: mostra o cartão e esconde pontos e resgate', async () => {
+  mockMode.mockReturnValue('stamps');
+  const view = renderScreen();
+  await waitFor(() => expect(view.getByText('3 de 10 selos')).toBeTruthy());
+  expect(view.queryByText('SEUS PONTOS')).toBeNull();
+  expect(view.queryByText('Recompensas')).toBeNull();
+});
+
+test('modo pontos: mostra pontos e recompensas', async () => {
+  mockMode.mockReturnValue('points');
+  const view = renderScreen();
+  await waitFor(() => expect(view.getByText('SEUS PONTOS')).toBeTruthy());
+  expect(view.getByText('Recompensas')).toBeTruthy();
+});

@@ -522,6 +522,7 @@ export type CustomerLoyalty = {
   lastVisit: string | null;
   claimedRewards: CustomerLoyaltyClaim[];
 };
+export type CustomerStampCard = { id: string; restaurantName: string; currentStamps: number; requiredStamps: number; reward: string };
 export type CustomerPromotion = { id: string; restaurantId: string; code: string; title: string; description: string | null; validUntil: string };
 
 export type CustomerPaymentMethod = {
@@ -744,6 +745,7 @@ export interface CustomerBackend {
   reportReview(id: string, reason: string, details?: string): Promise<void>;
   listLoyalty(): Promise<CustomerLoyalty[]>;
   redeemLoyaltyReward(programId: string, rewardCode: string): Promise<void>;
+  listStampCards(): Promise<CustomerStampCard[]>;
   listPromotions(restaurantId?: string): Promise<CustomerPromotion[]>;
   getWalletSnapshot(): Promise<CustomerWalletSnapshot>;
   addPixPaymentMethod(pixKey: string, setDefault?: boolean): Promise<CustomerWalletSnapshot>;
@@ -2256,6 +2258,19 @@ export const customerBackend: CustomerBackend = {
         claimedRewards: claims,
       };
     });
+  },
+
+  async listStampCards() {
+    const userId = await requireUserId();
+    const { data, error } = await (getSupabaseClient() as any).from('stamp_cards')
+      .select('id, current_stamps, required_stamps, reward_description, restaurant:restaurants(name)')
+      .eq('user_id', userId).order('current_stamps', { ascending: false });
+    if (error) throw error;
+    return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+      id: String(row.id), restaurantName: String(objectValue(row.restaurant).name ?? 'Restaurante'),
+      currentStamps: numberValue(row.current_stamps), requiredStamps: numberValue(row.required_stamps),
+      reward: String(row.reward_description ?? ''),
+    }));
   },
 
   async redeemLoyaltyReward(programId, rewardCode) {
