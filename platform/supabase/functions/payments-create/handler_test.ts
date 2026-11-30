@@ -10,7 +10,7 @@ const KEY = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const PAY = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const ACCT = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 
-function setup(over: { secrets?: any; reserved?: any; reserveError?: any; customerId?: string | null; existing?: any; createThrows?: boolean; pixKeyMissing?: boolean; pixQrFails?: boolean; cardToken?: string | null; platformToken?: string | null; optionsError?: any; hasTaxDocument?: boolean; getCustomer?: any } = {}) {
+function setup(over: { secrets?: any; reserved?: any; reserveError?: any; customerId?: string | null; existing?: any; createThrows?: boolean; pixKeyMissing?: boolean; pixQrFails?: boolean; cardToken?: string | null; platformToken?: string | null; optionsError?: any; hasTaxDocument?: boolean; getCustomer?: any; label?: string | null } = {}) {
   const calls: { fn: string; args: any }[] = [];
   const provider: string[] = [];
   const deps: PaymentDeps = {
@@ -27,6 +27,7 @@ function setup(over: { secrets?: any; reserved?: any; reserveError?: any; custom
       if (fn === "service_platform_card_token") return { data: over.platformToken ?? null, error: null };
       if (fn === "service_platform_card_customer") return { data: { providerCustomerId: "cus_noowe", name: "Ana" }, error: null };
       if (fn === "service_payment_account_secrets") return { data: { apiKey: "$aact_hmlg_ak", environment: "sandbox", pixProvider: "asaas", walletId: "w_rest", ...over.secrets }, error: null };
+      if (fn === "service_payment_charge_label") return { data: over.label === undefined ? "Pedido · Cantina Noowe · via NOOWE" : over.label, error: null };
       if (fn === "service_payment_customer") return { data: { providerCustomerId: over.customerId ?? null, name: "Ana", email: "a@x.com", phone: null, hasTaxDocument: over.hasTaxDocument }, error: null };
       return { data: null, error: null };
     },
@@ -100,6 +101,15 @@ test("PIX: cria cliente, cobrança com split NOOWE e QR; devolve pendente (nunca
   assert.equal(input.externalReference, PAY);
   assert.ok(calls.some((c) => c.fn === "service_payment_attach_provider" && c.args.p_provider_ref === "pay_asaas"));
   assert.ok(!calls.some((c) => c.fn === "service_payment_apply_event"));
+});
+
+test("ADR-035: a cobrança diz de qual restaurante é a compra; sem nome, cai no texto da NOOWE", async () => {
+  const named = setup();
+  assert.equal((await handleCreate(req(valid), named.deps)).status, 200);
+  assert.equal((named.provider as any).input.description, "Pedido · Cantina Noowe · via NOOWE");
+  const unnamed = setup({ label: null });
+  assert.equal((await handleCreate(req(valid), unnamed.deps)).status, 200);
+  assert.equal((unnamed.provider as any).input.description, "Pedido NOOWE");
 });
 
 test("documento do pagador é exigido só na primeira vez", async () => {

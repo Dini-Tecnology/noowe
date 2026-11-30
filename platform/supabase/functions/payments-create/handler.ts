@@ -168,10 +168,14 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
     chargeAttempted = true;
     if (!charge) {
       const returnUrl = deps.env("PAYMENT_RETURN_URL");
+      // ADR-035: o restaurante é quem vende; a cobrança diz de qual restaurante é a compra.
+      const label = await deps.rpc("service_payment_charge_label", { p_payment_id: r.paymentId });
+      const description = typeof label.data === "string" && label.data
+        ? label.data : purpose === "bill_share" ? "Conta da mesa NOOWE" : "Pedido NOOWE";
       charge = await deps.provider.createCharge(chargeKey, {
         customer: customerId, billingType: method === "pix" ? "PIX" : "CREDIT_CARD",
         valueCents: r.amountCents, dueDate: saoPauloDate(deps.now?.() ?? new Date()),
-        externalReference: r.paymentId, description: purpose === "bill_share" ? "Conta da mesa NOOWE" : "Pedido NOOWE",
+        externalReference: r.paymentId, description,
         successUrl: returnUrl ? `${returnUrl}?pid=${r.paymentId}` : null,
       });
     }

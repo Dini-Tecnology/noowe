@@ -37,6 +37,8 @@ export const ACTION_LABEL: Record<string, string> = {
   'quick_order.closed_refund': 'Pedido encerrado com estorno',
   'quick_order.accept_timeout': 'Pedido não aceito a tempo',
   'quick_order.pix_expired': 'Pix expirado',
+  'quick_order.unpaid_expired': 'Pedido sem pagamento no prazo',
+  'quick_order.stale_refund': 'Pedido estornado por falta de baixa',
   'quick_service.policy_update': 'Regras do balcão alteradas',
   'payment.refund_enqueued': 'Estorno solicitado',
   'payment.refund_failed': 'Estorno falhou',

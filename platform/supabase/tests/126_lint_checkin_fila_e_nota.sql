@@ -15,6 +15,12 @@ declare r uuid := 'c1000000-0000-4000-8000-000000000002'; owner_id uuid := 'c100
   a uuid := gen_random_uuid(); tbl jsonb;
 begin
   insert into auth.users(id, email) values (a, a || '@t126.test');
+  -- Aberto o dia todo: o check-in fora do horário dá P0010 e o teste não pode depender da hora do CI.
+  update public.restaurants set opening_hours = (
+    select jsonb_object_agg(d, jsonb_build_object('closed', false,
+      'shifts', jsonb_build_array(jsonb_build_object('open', '00:00', 'close', '23:59'))))
+    from unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) d
+  ) where id = r;
   perform pg_temp.act(owner_id);
   tbl := public.restaurant_create_table(r, 'test-126-' || a, 4);
   insert into public.waitlist_entries(restaurant_id, customer_id, party_size, status, customer_name, position, kids_allergies)
