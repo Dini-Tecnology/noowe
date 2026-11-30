@@ -50,7 +50,10 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
     })
     : await deps.rpc("service_payment_reserve_order", {
       p_user_id: user.id, p_order_id: body.targetId, p_payment_method: method, p_idempotency_key: body.idempotencyKey,
-      p_tip_bps: tipBps ?? 0, p_tip_cents: tip ?? 0,
+      // Só a retomada pede para manter a gorjeta: apps antigos omitem os campos quando a escolha é "Sem".
+      ...(body?.keepTip === true && tipBps === null && tip === null
+        ? { p_tip_bps: null, p_tip_cents: null }
+        : { p_tip_bps: tipBps ?? 0, p_tip_cents: tip ?? 0 }),
     });
   if (reserved.error) {
     const mapped = mapRpcError(reserved.error.code);

@@ -134,7 +134,7 @@ describe('OrderDetail — acompanhamento do Quick Service (ADR-013)', () => {
     const button = await view.findByTestId('pay-with-saved-card');
     expect(view.getByText('Pagar com cartão •••• 2220')).toBeTruthy();
     fireEvent.press(button);
-    await waitFor(() => expect(backend.startPayment).toHaveBeenCalledWith({ orderId: 'q1', restaurantId: 'r1', paymentMethod: 'credit_card', paymentMethodId: 'card-9' }));
+    await waitFor(() => expect(backend.startPayment).toHaveBeenCalledWith({ orderId: 'q1', restaurantId: 'r1', paymentMethod: 'credit_card', paymentMethodId: 'card-9', keepTip: true }));
     client.clear();
   });
 

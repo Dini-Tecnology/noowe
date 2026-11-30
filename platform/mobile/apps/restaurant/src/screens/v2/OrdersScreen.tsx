@@ -149,7 +149,7 @@ export default function OrdersScreen() {
             <Text key={item} style={{ color: colors.foregroundSecondary, fontSize: 13 }}>{item}</Text>
           ))}
           <View style={[styles.footer, { borderTopColor: colors.border }]}>
-            <Text style={{ fontWeight: '700', color: colors.primary }}>R$ {order.total.toFixed(2)}</Text>
+            <Text style={{ fontWeight: '700', color: colors.primary }}>R$ {order.total.toFixed(2).replace('.', ',')}</Text>
             {order.orderType === 'pickup' && (
               // Pedido de retirada: aceite, conferência, retirada por código e estorno vivem no painel Quick.
               <TouchableOpacity

@@ -138,3 +138,8 @@ test('fila fechada: a próxima abertura em outro dia vem pronta do servidor', ()
   // Hoje ainda vale a regra antiga (só cita o horário se ele ainda está à frente).
   expect(closedQueueMessage('19:00', at(15, 8), 'às 19:00')).toBe('A fila virtual abre junto com o restaurante, hoje às 19:00.');
 });
+
+test('E2-5: com mesa livre a recusa explica o que fazer, sem culpar a conexão', () => {
+  expect(waitlistErrorMessage({ message: 'Há mesa livre para o seu grupo: leia o QR da mesa ou fale com a recepção', code: 'P0001' }))
+    .toBe('Há mesa livre para o seu grupo: leia o QR da mesa ou fale com a recepção.');
+});

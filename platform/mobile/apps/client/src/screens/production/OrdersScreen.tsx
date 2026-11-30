@@ -37,7 +37,8 @@ function filterOf(order: Pick<CustomerOrder, 'status' | 'serviceModel' | 'fulfil
 
 function visitDate(value: string) {
   const date = new Date(value);
-  const days = Math.floor((Date.now() - date.getTime()) / 86_400_000);
+  // Dia do calendário, não janela de 24 h: o pedido de ontem à tarde não é "Hoje" de manhã.
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(value).setHours(0, 0, 0, 0)) / 86_400_000);
   if (days <= 0) return 'Hoje';
   if (days === 1) return 'Ontem';
   if (days < 7) return `Há ${days} dias`;

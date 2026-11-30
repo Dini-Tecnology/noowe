@@ -47,6 +47,16 @@ test('restores the current server visit instead of a stale cached table', async 
   expect(result.current.session).toEqual(newVisit);
 });
 
+test('a experiência escolhida sem mesa (Retirada) sobrevive ao reinício e à conferência no servidor', async () => {
+  const pickup = { restaurantId: 'r1', tableId: '', tableSessionId: '', tableNumber: '', serviceModel: 'quick_service' };
+  await AsyncStorage.setItem(key, JSON.stringify(pickup));
+  const { result } = setup();
+  await waitFor(() => expect(result.current.restoring).toBe(false));
+  await act(async () => { await result.current.refreshSession(); });
+  expect(result.current.session).toEqual(pickup);
+  expect(JSON.parse((await AsyncStorage.getItem(key))!)).toEqual(pickup);
+});
+
 test('an older payment completion cannot clear a newer visit', async () => {
   mockActive.mockResolvedValue(oldVisit);
   const { result } = setup();

@@ -74,3 +74,40 @@ QUICK-RT (transição), S1-2, F1-5 e MX-23 (corte de tarefas velhas), O0-5, P2-2
 
 **Pix:** no controle de 30/11 o sandbox gerou o QR sem split, com split depois e com split na criação. O `400` de 27 a
 29/11 não se repetiu; um Pix gerado pelo app, ao vivo, ainda não foi refeito.
+
+## Teste ao vivo no simulador (30/11, banco de dev)
+
+iPhone 17 Pro (simulador), app do cliente e app do restaurante. Pagamentos no sandbox do Asaas; nenhuma cobrança foi paga.
+
+### Falhas encontradas e corrigidas (branch `fix/pix-retomada-gorjeta`)
+
+| Falha | Correção | Teste |
+|---|---|---|
+| Retomar o Pix abria uma segunda cobrança, sem a gorjeta escolhida | Os botões de retomar enviam `keepTip`, e só então o servidor mantém a gorjeta da cobrança anterior (migração `20261130330000`, `payments-create`) | pgTAP 142, Deno |
+| A tela do Pix não mostrava o valor cobrado | Valor do Pix no checkout e no pedido | pedido: ao vivo; checkout: não conferido |
+| Depois de reiniciar, o carrinho de retirada virava carrinho de mesa | A experiência escolhida sobrevive à conferência no servidor | `production.visitSession` |
+| Com mesa livre, a fila respondia "Verifique sua conexão" | Mensagem do servidor traduzida | `production.waitlistUi` |
+| Pedido de ontem aparecia como "Hoje" | Dia do calendário | ao vivo |
+| Restaurante mostrava "R$ 98.00" | Vírgula decimal | ao vivo |
+| Cartão de mesa ocupada cortava "Equipe" e "Parada há…" | Altura mínima em vez de fixa | ao vivo |
+
+### Conferido ao vivo
+
+Pix com QR na QA · Três Serviços (a conta em que falhava), gorjeta do Quick com valores do servidor, comprovante com gorjeta e aviso de nota,
+principal em espera até o disparo na expedição, alérgenos no KDS, cancelamento de item com motivo e registro em `audit_log`.
+
+### Não conferido ao vivo
+
+- Confirmação do pagamento (ninguém paga a cobrança de teste) e, com ela, a entrada do Quick na cozinha.
+- Aprovação de cancelamento pelo garçom sentado na mesa: a conta logada é o Dono, que é isento. Coberto por pgTAP.
+- "Retirar" com alergia de cliente: a mesa de teste não tinha alergia cadastrada. Coberto por pgTAP.
+- Chamado automático da fila, iPhone real e Android.
+
+### Observações não corrigidas
+
+- Toda a tela de pagamento rola por baixo da barra de status.
+- Pedido entregue mostra "Tempo estimado: Pronto".
+- No KDS, o item já pronto não tem rótulo próprio dentro de um pedido em preparo.
+- A busca de restaurantes diferencia acentos.
+- O carrinho continua cheio se o app sai da tela do Pix (o servidor recusa o pedido repetido).
+- **Visitar outro restaurante faz o carrinho de retirada virar carrinho de mesa.** O app guarda a experiência escolhida de um restaurante só; a correção é o carrinho guardar a própria experiência.

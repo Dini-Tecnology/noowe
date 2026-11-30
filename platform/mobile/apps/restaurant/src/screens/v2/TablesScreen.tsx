@@ -764,7 +764,7 @@ const TableCell = React.memo(function TableCell({
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
       accessibilityLabel={tableCellA11yLabel(table, meta.label)}
-      style={({ pressed }) => [{ width: size, height: Math.max(112, Math.min(size, 124)) }, pressed && styles.cellPressed]}
+      style={({ pressed }) => [{ width: size, minHeight: Math.max(112, Math.min(size, 124)) }, pressed && styles.cellPressed]}
     >
       <Animated.View
         style={[
@@ -824,7 +824,7 @@ const styles = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cellPressed: { opacity: 0.86 },
-  cell: { flex: 1, borderRadius: 18, paddingHorizontal: 11, paddingVertical: 12, overflow: 'hidden' },
+  cell: { flexGrow: 1, borderRadius: 18, paddingHorizontal: 11, paddingVertical: 12, overflow: 'hidden' },
   cellSelectedShadow: { shadowColor: '#7C2D12', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.14, shadowRadius: 7, elevation: 4 },
   tableCellHeader: { minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
   tableNumber: { flexShrink: 1, fontSize: 18, lineHeight: 22, fontWeight: '900', letterSpacing: -0.4 },

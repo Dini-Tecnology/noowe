@@ -37,7 +37,7 @@ export type QuickCheckoutParams = {
 };
 
 /** Cobrança criada e ainda não confirmada: Pix com `code`; cartão salvo sem código, esperando o webhook. */
-type PendingCharge = { orderId: string; paymentId?: string | null; code: string | null; expiresAt: string | null; simulated: boolean; approved?: boolean; counterNumber?: string | null };
+type PendingCharge = { amountCents?: number | null; orderId: string; paymentId?: string | null; code: string | null; expiresAt: string | null; simulated: boolean; approved?: boolean; counterNumber?: string | null };
 
 /**
  * Checkout do Skip the Line: cria o pedido e a cobrança no provedor que o servidor indicar.
@@ -184,7 +184,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
         return undefined;
       }
       if (payment.paymentStatus === 'pending' && (payment.pixCode || payment.cardResult)) {
-        setPix({ orderId: order.id, paymentId: payment.transactionId || null, code: payment.pixCode, expiresAt: payment.paymentExpiresAt, simulated: payment.simulated, approved: payment.cardResult === 'approved' });
+        setPix({ orderId: order.id, paymentId: payment.transactionId || null, code: payment.pixCode, expiresAt: payment.paymentExpiresAt, amountCents: payment.amountCents, simulated: payment.simulated, approved: payment.cardResult === 'approved' });
         return undefined;
       }
       Alert.alert('Pagamento não confirmado', 'O pagamento ainda não foi confirmado. Tente novamente.');
@@ -325,6 +325,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
               <PixPendingPanel
                 code={pix.code}
                 expiresAt={pix.expiresAt}
+                amountLabel={pix.amountCents ? `Valor do Pix: ${moneyCents(pix.amountCents)}` : undefined}
                 checking={pixOrder.isFetching}
                 onCheck={() => {
                   void pixOrder.refetch().then((result) => {
