@@ -8,7 +8,8 @@ const mockRelease = jest.fn().mockResolvedValue({});
 const mockFire = jest.fn().mockResolvedValue({});
 const mockGet = jest.fn();
 jest.mock('@okinawa/shared/contexts/ThemeContext', () => ({ useColors: () => new Proxy({}, { get: () => '#333333' }) }));
-jest.mock('../contexts/RestaurantRoleContext', () => ({ useRestaurantRole: () => ({ restaurantId: 'r1' }) }));
+let mockRoles = ['chef'];
+jest.mock('../contexts/RestaurantRoleContext', () => ({ useRestaurantRole: () => ({ restaurantId: 'r1', serverRoles: mockRoles }) }));
 jest.mock('../screens/v2/shared/V2Shell', () => ({ V2Shell: ({ children }: React.PropsWithChildren) => <>{children}</> }));
 jest.mock('@okinawa/shared/services/supabase-api', () => ({ supabaseApiAdapter: {
   getExpedition: (...a: unknown[]) => mockGet(...a),
@@ -32,4 +33,14 @@ test('libera só confirmando a alergia, e dispara o curso segurado', async () =>
   await waitFor(() => expect(mockRelease).toHaveBeenCalledWith('o1', true));
   fireEvent.press(view.getByText('Disparar sobremesa'));
   await waitFor(() => expect(mockFire).toHaveBeenCalledWith('o2', 'dessert'));
+});
+
+test('O7-3: o garçom vê o passe, mas não libera', async () => {
+  mockRoles = ['waiter'];
+  mockGet.mockResolvedValue([
+    { orderId: 'o1', label: 'Mesa 4', createdAt: '', allergy: null, ready: true, heldCourses: [], items: [] },
+  ]);
+  const view = render(<ExpeditionScreen />);
+  await waitFor(() => expect(view.getByText('Mesa 4')).toBeTruthy());
+  expect(view.queryByTestId('expedition-release-o1')).toBeNull();
 });

@@ -507,7 +507,7 @@ export interface SupabaseApiAdapter {
   getMyOrders(): Promise<any>;
   getOrder(id: string): Promise<any>;
   getRestaurantOrders(params?: SupabaseRestaurantOrdersParams): Promise<any>;
-  updateOrderStatus(orderId: string, status: SupabaseOrderStatus | string, estimated_time?: number): Promise<any>;
+  updateOrderStatus(orderId: string, status: SupabaseOrderStatus | string, estimated_time?: number, reason?: string): Promise<any>;
   cancelOrder(id: string, reason?: string): Promise<any>;
   // ── Tables ───────────────────────────────────────────────────────────────────
   getRestaurantTables(restaurantId?: string): Promise<any>;
@@ -958,11 +958,12 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
     return data;
   },
 
-  async updateOrderStatus(orderId: string, status: string, estimated_time?: number) {
+  async updateOrderStatus(orderId: string, status: string, estimated_time?: number, reason?: string) {
     const { data, error } = await getSupabaseClient().rpc('restaurant_update_order_status', {
       p_order_id: orderId,
       p_status: status,
       p_estimated_time: estimated_time || null,
+      ...(reason ? { p_reason: reason } : {}),
     });
     if (error) throw error;
     return data;

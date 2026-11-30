@@ -16,7 +16,9 @@ const COURSE_LABEL: Record<string, string> = { starter: 'entrada', main: 'princi
  */
 export default function ExpeditionScreen() {
   const colors = useColors();
-  const { restaurantId } = useRestaurantRole();
+  const { restaurantId, serverRoles } = useRestaurantRole();
+  // O7-3: quem libera é o Chef (ou Gerente e Dono); o salão acompanha. O servidor confere de novo.
+  const canRelease = serverRoles.some((role) => role === 'chef' || role === 'owner' || role === 'manager');
   const [orders, setOrders] = useState<ExpeditionOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -74,7 +76,7 @@ export default function ExpeditionScreen() {
                   <Text style={{ color: colors.foreground, fontWeight: '700' }}>Disparar {COURSE_LABEL[course] ?? course}</Text>
                 </TouchableOpacity>
               ))}
-              {order.ready ? (
+              {order.ready && canRelease ? (
                 <TouchableOpacity disabled={busy === order.orderId} accessibilityRole="button" testID={`expedition-release-${order.orderId}`}
                   style={[styles.btn, { backgroundColor: '#22C55E' }]} onPress={() => release(order)}>
                   <Text style={{ color: '#FFF', fontWeight: '800' }}>Liberar</Text>
