@@ -1,5 +1,8 @@
 # Validação das correções do reteste de 27/11 (29/11/2026)
 
+> **Superado em 30/11.** Parte do que está abaixo não se sustentou numa auditoria independente. O estado atual está em
+> `AUDITORIA-RETESTE-2026-11-30.md`.
+
 Branch `fix/reteste-27-11`. O banco usado foi o de dev `eplivpvqemowmbivhfpx`, com o Asaas em sandbox. O app do
 cliente rodou no simulador iOS (iPhone 17 Pro) com Metro local, e as contas de teste foram as de QA já existentes.
 
