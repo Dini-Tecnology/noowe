@@ -330,7 +330,25 @@ describe('RestaurantScreen — Quick Service: o totem dentro do app (ADR-013)', 
     const { findByText, navigation } = renderScreen();
     fireEvent.press(await findByText('Fazer pedido'));
 
-    expect(navigation.navigate).toHaveBeenCalledWith('Menu', { restaurantId: 'r1' });
+    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('Menu', { restaurantId: 'r1' }));
+  });
+
+  it('APP-02: o toque relê o status; o "encerrado" de antes da meia-noite não prende', async () => {
+    mockGetRestaurant.mockResolvedValue(buildRestaurant('quick_service'));
+    mockGetCapabilities.mockResolvedValue(quickContract());
+    const status = (acceptingOrders: boolean) => ({
+      r1: {
+        restaurantId: 'r1', state: acceptingOrders ? 'open' : 'closing', acceptingOrders, isOpen: true, paused: false, closesAt: null,
+        acceptsUntilMinutes: null, pickupLocation: null, estimatedPrepMinutes: 10, ordersInQueue: 0,
+      },
+    });
+    mockGetQuickStatus.mockResolvedValue(status(false));
+    const { findByText, navigation } = renderScreen();
+    const button = await findByText('Fazer pedido');
+    await waitFor(() => expect(mockGetQuickStatus).toHaveBeenCalled());
+    mockGetQuickStatus.mockResolvedValue(status(true));
+    fireEvent.press(button);
+    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('Menu', { restaurantId: 'r1' }));
   });
 
   it('não leva ao cardápio como se tudo estivesse bem quando os pedidos estão pausados', async () => {

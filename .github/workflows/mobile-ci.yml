@@ -88,3 +88,4 @@ jobs:
           platform/supabase/functions/fiscal-emit
           platform/supabase/functions/tap-charge
           platform/supabase/functions/billing-*
+          platform/supabase/functions/send-push-notification/sound_test.ts

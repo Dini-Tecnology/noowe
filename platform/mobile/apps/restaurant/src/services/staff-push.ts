@@ -110,6 +110,14 @@ export async function registerStaffPushToken(receivedDevicePushToken?: Notificat
       vibrationPattern: [0, 250, 180, 250],
       lightColor: '#FF4B22',
     });
+    // S1-3: chamado do cliente vibra sem som.
+    await Notifications.setNotificationChannelAsync('noowe-staff-quiet', {
+      name: 'Noowe chamados (sem som)',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: null,
+      vibrationPattern: [0, 250, 180, 250],
+      lightColor: '#FF4B22',
+    });
   }
   const current = await Notifications.getPermissionsAsync();
   const permission = current.status === 'granted' ? current : await Notifications.requestPermissionsAsync();
