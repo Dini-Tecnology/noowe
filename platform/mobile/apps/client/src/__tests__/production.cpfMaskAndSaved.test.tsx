@@ -19,3 +19,11 @@ test('CPF salvo com aceite já vem marcado e preenchido', async () => {
   render(<ReceiptDocumentField value={RECEIPT_DOCUMENT_OFF} onChange={onChange} />);
   await waitFor(() => expect(onChange).toHaveBeenCalledWith({ enabled: true, document: '529.982.247-25', save: false }));
 });
+
+test('CPF do pagador e CPF do titular do cartão ganham máscara ao digitar', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const read = (file: string) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8') as string;
+  expect(read('components/payment/PaymentSheet.tsx')).toContain('payerDocument.onChange(maskTaxDocumentTyping(text))');
+  expect(read('screens/payment/AddCardScreen.tsx')).toContain("set('cpf')(maskTaxDocumentTyping(");
+});

@@ -7,7 +7,7 @@ import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 import { CardBrandIcon } from '../../components/payment/CardBrandIcon';
 import { savedCards } from '../../services/saved-cards';
-import { formatTaxDocument, isValidTaxDocument, taxDocumentDigits } from '../../services/tax-document';
+import { maskTaxDocumentTyping, isValidTaxDocument, taxDocumentDigits } from '../../services/tax-document';
 import { formatBrazilianPhone, formatBrazilianPostalCode } from '@okinawa/shared/utils/phone-validation';
 import { detectCardBrand, formatCardNumber, formatExpiry, isExpired, isValidLuhn, onlyDigits, parseExpiry } from '../../utils/card';
 
@@ -107,7 +107,7 @@ export default function AddCardScreen({ route, navigation }: any) {
           {field('CVV', 'ccv', { keyboardType: 'number-pad', placeholder: '123', maxLength: 4, secureTextEntry: true, onChangeText: (t) => set('ccv')(onlyDigits(t)) })}
         </View>
         {field('Nome impresso no cartão', 'holderName', { autoCapitalize: 'characters', autoComplete: 'cc-name' })}
-        {field('CPF do titular', 'cpf', { keyboardType: 'number-pad', placeholder: '000.000.000-00', maxLength: 14, onChangeText: (t) => set('cpf')(formatTaxDocument(onlyDigits(t).slice(0, 11))) })}
+        {field('CPF do titular', 'cpf', { keyboardType: 'number-pad', placeholder: '000.000.000-00', maxLength: 14, onChangeText: (t) => set('cpf')(maskTaxDocumentTyping(onlyDigits(t).slice(0, 11))) })}
         <View style={styles.row}>
           {field('CEP', 'postalCode', { keyboardType: 'number-pad', placeholder: '00000-000', maxLength: 9, onChangeText: (t) => set('postalCode')(formatBrazilianPostalCode(t)) })}
           {field('Número', 'addressNumber', { placeholder: '123' })}

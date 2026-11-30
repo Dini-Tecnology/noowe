@@ -4,6 +4,7 @@ import { Text } from 'react-native-paper';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import type { SavedCard } from '../../services/bill-shares';
+import { maskTaxDocumentTyping } from '../../services/tax-document';
 import { moneyCents } from '../../screens/production/shared';
 import { CardBrandIcon } from './CardBrandIcon';
 import { ReceiptDocumentField, type ReceiptDocumentState } from './ReceiptDocumentField';
@@ -167,9 +168,9 @@ export function PaymentSheet(props: PaymentSheetProps) {
             placeholder="000.000.000-00"
             placeholderTextColor={colors.foregroundMuted}
             keyboardType="number-pad"
-            maxLength={14}
-            value={payerDocument.value}
-            onChangeText={payerDocument.onChange}
+            maxLength={18}
+            value={maskTaxDocumentTyping(payerDocument.value)}
+            onChangeText={(text) => payerDocument.onChange(maskTaxDocumentTyping(text))}
             accessibilityLabel="CPF do pagador"
           />
         </View>

@@ -16,7 +16,6 @@ export const EXPERIENCE_ROUTES: readonly string[] = [
   'CallWaiter',
   'FecharConta',
   'SplitBill',
-  'TipPayment',
   'SharePayment',
   'Harmonizacao',
   'ModoFamilia',
