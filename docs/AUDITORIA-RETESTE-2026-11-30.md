@@ -110,9 +110,19 @@ principal em espera até o disparo na expedição, alérgenos no KDS, cancelamen
 Conferido ao vivo nesta rodada: valor do Pix no checkout (R$ 70,40, cobrança de homologação, não paga) e botão "Liberar" da expedição com
 alergia, com confirmação obrigatória e registro `order.allergy_confirmed` (alergia de teste removida depois).
 
+Pagamento do Quick, ao vivo: Pix de R$ 35,20 confirmado pelo endpoint de teste do Asaas (`/v3/sandbox/payment/{id}/confirm`).
+A cobrança passou a `completed`, o pedido e o item foram para `preparing` com estação, e o app abriu o status com o código de retirada e
+"Ver comprovante".
+
+Cancelamento pelo garçom sentado na mesa, ao vivo: a conta logada recebeu o papel de garçom no QA só durante o teste (removido
+depois). Na aba Pedidos, "Cancelar" abriu "Solicitar cancelamento" com motivo obrigatório; o pedido seguiu em preparo e a solicitação
+ficou `pending` com autor e motivo. A aprovação foi feita no banco, como o Dono de teste do QA: pedido `cancelled` e `approval.approved`
+no `audit_log`. A Central de Aprovações não foi conferida na tela.
+
+Visto na aba Pedidos do garçom: o selo "Sem mesa" de um pedido de retirada passava da caixa. Corrigido (o texto centraliza
+e reduz para caber); a correção ainda não foi conferida na tela.
+
 ### Não conferido ao vivo
 
-- Confirmação do pagamento e, com ela, a entrada do Quick na cozinha.
-- Aprovação de cancelamento pelo garçom sentado na mesa: a conta logada é o Dono, que é isento. Coberto por pgTAP.
 - "Retirar" da aba Pedidos com alergia (ao vivo só o "Liberar" da expedição).
 - Chamado automático da fila, iPhone real e Android.
