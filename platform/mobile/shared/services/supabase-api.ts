@@ -651,6 +651,7 @@ export interface SupabaseApiAdapter {
   updateBillStatus(billId: string, status: string): Promise<any>;
   deleteBill(billId: string): Promise<any>;
   getCustomers(restaurantId?: string, limit?: number): Promise<any>;
+  getAttendantRatings(restaurantId: string): Promise<any>;
   getShifts(restaurantId?: string, from?: string, to?: string): Promise<any>;
   getMyShifts(restaurantId: string): Promise<StaffShift[]>;
   getDayTeamShifts(restaurantId: string, area: 'floor' | 'kitchen'): Promise<StaffShift[]>;
@@ -1866,6 +1867,10 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
     });
     if (error) throw error;
     return data;
+  },
+
+  async getAttendantRatings(restaurantId: string) {
+    return rpcData('restaurant_get_attendant_ratings', { p_restaurant_id: restaurantId });
   },
 
   async getCustomers(restaurantId?: string, limit = 50) {

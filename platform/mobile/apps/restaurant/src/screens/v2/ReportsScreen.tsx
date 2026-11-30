@@ -8,6 +8,7 @@ import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { supabaseApiAdapter } from '@okinawa/shared/services/supabase-api';
 import { useRestaurantRole } from '../../contexts/RestaurantRoleContext';
 import { V2Shell } from './shared/V2Shell';
+import { AttendantRatingsCard } from './shared/AttendantRatingsCard';
 import { userErrorMessage } from '@okinawa/shared/utils/user-error-message';
 
 interface Reports {
@@ -201,6 +202,7 @@ export default function ReportsScreen() {
             )}
           </>
         )}
+        {restaurantId ? <AttendantRatingsCard restaurantId={restaurantId} /> : null}
       </ScrollView>
     </V2Shell>
   );
