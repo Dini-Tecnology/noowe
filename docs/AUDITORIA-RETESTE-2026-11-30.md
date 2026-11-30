@@ -59,7 +59,7 @@ QUICK-RT (transição), S1-2, F1-5 e MX-23 (corte de tarefas velhas), O0-5, P2-2
   telas dos dois apps não há mais comparação direta, e um teste guarda isso.
 - **Histórico de migrações do dev** diverge do repositório entre 01/10 e 04/11. Alinhar mexe nos registros de um banco
   compartilhado.
-- **Nada desta rodada foi testado ao vivo** no simulador; os apps só recebem as mudanças num build novo.
+- O teste ao vivo veio depois (seção abaixo); os apps só recebem as mudanças num build novo.
 
 ## Depende de terceiros
 
@@ -73,7 +73,7 @@ QUICK-RT (transição), S1-2, F1-5 e MX-23 (corte de tarefas velhas), O0-5, P2-2
 | NFC-e real, projeto de produção, iPhone real e build Android | Pedro, contador, NOOWE |
 
 **Pix:** no controle de 30/11 o sandbox gerou o QR sem split, com split depois e com split na criação. O `400` de 27 a
-29/11 não se repetiu; um Pix gerado pelo app, ao vivo, ainda não foi refeito.
+29/11 não se repetiu. Depois, no teste ao vivo, o Pix gerado pelo app saiu e foi confirmado no sandbox (seção abaixo).
 
 ## Teste ao vivo no simulador (30/11, banco de dev)
 
@@ -119,10 +119,21 @@ depois). Na aba Pedidos, "Cancelar" abriu "Solicitar cancelamento" com motivo ob
 ficou `pending` com autor e motivo. A aprovação foi feita no banco, como o Dono de teste do QA: pedido `cancelled` e `approval.approved`
 no `audit_log`. A Central de Aprovações não foi conferida na tela.
 
-Visto na aba Pedidos do garçom: o selo "Sem mesa" de um pedido de retirada passava da caixa. Corrigido (o texto centraliza
-e reduz para caber); a correção ainda não foi conferida na tela.
+### Teste ao vivo, terceira rodada (30/11, fim da tarde): telas que faltavam
+
+Conferido no simulador, com dados de teste criados no banco de dev e encerrados depois:
+
+- **Central de Aprovações:** o cancelamento pendente apareceu para o Dono; "Aprovar" na tela cancelou o pedido e gravou
+  `approval.approved` no `audit_log`.
+- **Alergia:** "Entregar" (aba Pedidos do Dono) e "Retirar" (início do garçom) recusaram o pedido com alergia, com a
+  mensagem para a expedição conferir; o pedido seguiu pronto.
+- **Fila:** liberar a mesa pela tela passou o grupo de `waiting` para `called` sem outra ação.
+- **Selo de mesa:** "Sem mesa" cabe na caixa nas abas Pedidos. Na Cozinha do garçom o selo levava também o nome do cliente
+  e ficava ilegível; corrigido (o nome foi para a linha de baixo) e conferido na tela.
+
+Observações visuais em aberto (não corrigidas): o cartão da Central de Aprovações encosta nos indicadores do painel, e o
+último cartão da Cozinha do garçom encosta em "Minha gorjeta".
 
 ### Não conferido ao vivo
 
-- "Retirar" da aba Pedidos com alergia (ao vivo só o "Liberar" da expedição).
-- Chamado automático da fila, iPhone real e Android.
+- iPhone real. Android ficou fora desta rodada.
