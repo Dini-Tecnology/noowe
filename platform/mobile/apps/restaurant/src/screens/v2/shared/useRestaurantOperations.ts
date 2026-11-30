@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { minutesLabel } from './timeLabel';
+export { minutesLabel };
 import ApiService from '@okinawa/shared/services/api';
 import { getSupabaseClient } from '@okinawa/shared/services/supabase';
 import { supabaseApiAdapter } from '@okinawa/shared/services/supabase-api';
@@ -195,16 +197,6 @@ export function elapsedLabel(value?: string | null): string {
 
   const diffMinutes = Math.max(0, Math.floor((Date.now() - then) / 60000));
   return diffMinutes < 1 ? 'agora' : minutesLabel(diffMinutes);
-}
-
-/** F1-5: um só formato de tempo decorrido nas telas da equipe ("45min", "3h 5min", "2d 15h"), nunca "3805min". */
-export function minutesLabel(totalMinutes: number): string {
-  const m = Math.max(0, Math.floor(totalMinutes));
-  if (m < 60) return `${m}min`;
-  const hours = Math.floor(m / 60);
-  if (hours < 24) return m % 60 ? `${hours}h ${m % 60}min` : `${hours}h`;
-  const days = Math.floor(hours / 24);
-  return hours % 24 ? `${days}d ${hours % 24}h` : `${days}d`;
 }
 
 function clockLabel(value?: string | null): string {
@@ -586,6 +578,11 @@ export type TableBill = {
   isPaid: boolean;
   status: string;
 };
+
+/** O0-3: quantas mesas têm conta a cobrar (uma mesa com 6 pedidos conta uma vez). */
+export function tablesToCharge(unpaid: Pick<TableBill, 'tableSessionId' | 'tableNumber'>[]): number {
+  return new Set(unpaid.map((bill) => bill.tableSessionId ?? bill.tableNumber)).size;
+}
 
 function mapTableBill(raw: any): TableBill {
   return {

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { minutesLabel } from './shared/timeLabel';
 import { RefreshControl, ScrollView, TouchableOpacity, View, StyleSheet } from 'react-native';
 import { Text } from 'react-native-paper';
 import { Bell, Check, Clock, AlertCircle } from 'lucide-react-native';
@@ -36,8 +37,7 @@ function callTypeLabel(type: string): string {
 function elapsedLabel(iso: string): string {
   const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
   if (diff < 1) return 'Agora';
-  if (diff === 1) return '1 min atrás';
-  return `${diff} min atrás`;
+  return `${minutesLabel(diff)} atrás`;
 }
 
 function statusTone(status: string): { bg: string; border: string; icon: typeof Bell } {

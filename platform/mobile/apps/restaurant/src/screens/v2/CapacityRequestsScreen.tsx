@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { minutesLabel } from './shared/timeLabel';
 import { RefreshControl, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { Check, Users } from 'lucide-react-native';
@@ -62,7 +63,7 @@ export function describeRequest(request: Pick<CapacityRequest, 'requestKind' | '
 function elapsedLabel(iso: string, now: number): string {
   const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000);
   if (minutes < 1) return 'Agora';
-  return `há ${minutes} min`;
+  return `há ${minutesLabel(minutes)}`;
 }
 
 function describeError(error: unknown): string {

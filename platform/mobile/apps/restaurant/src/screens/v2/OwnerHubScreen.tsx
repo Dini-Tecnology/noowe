@@ -81,7 +81,7 @@ import { PaymentActionsPanel } from './shared/PaymentActionsPanel';
 import { canApproveRequest } from './shared/staffRoles';
 import { getOptionalSupabaseSessionUser } from '@okinawa/shared/services/supabase-auth';
 import type { TableBill, ServiceCall } from './shared/useRestaurantOperations';
-import { minutesLabel } from './shared/useRestaurantOperations';
+import { minutesLabel, tablesToCharge } from './shared/useRestaurantOperations';
 import { BillChargeModal } from './shared/BillChargeModal';
 import { formatTableLabel } from './shared/tableLabel';
 import { waiterTableA11yLabel } from './shared/tableBill';
@@ -526,8 +526,11 @@ export function DashboardTab({ onNavigate, colors }: { onNavigate: (s: string) =
     ? snapshot.revenue_today / snapshot.paid_orders_today
     : 0;
   const alerts = React.useMemo(() => {
+    // MX-23: alerta de "Novo pedido" é de hoje; pedido parado de outros dias não volta a avisar.
+    const today = new Date().toDateString();
     const orderAlerts = recentOrders
-      .filter((order) => order.rawStatus === 'pending' || order.rawStatus === 'confirmed')
+      .filter((order) => (order.rawStatus === 'pending' || order.rawStatus === 'confirmed')
+        && !!order.createdAt && new Date(order.createdAt).toDateString() === today)
       .map((order) => ({
         id: `order-${order.id}`,
         message: `Novo pedido na ${order.table} — ${customerDisplayName(order.customerName)}`,
@@ -1954,7 +1957,7 @@ function WaiterCommandCenter({
         mesas={activeTables.length}
         retirar={readyOrders.length}
         chamados={openCalls.length}
-        cobrar={unpaidBills.length}
+        cobrar={tablesToCharge(unpaidBills)}
       />
       {view === 'waiter-table-actions' ? (
         <WaiterTablesBody
