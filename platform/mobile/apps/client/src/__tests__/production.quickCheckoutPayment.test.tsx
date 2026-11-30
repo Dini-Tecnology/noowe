@@ -287,3 +287,20 @@ test('RV-05: abaixo do mínimo online faz o pedido, não cobra e mostra "Pague n
   expect(nav.replace).not.toHaveBeenCalled();
   client.clear();
 });
+
+test.each([['pix_qr_failed', 'Pix não gerado'], ['pix_unavailable', 'Pix indisponível neste restaurante.']])(
+  'PAG-04: %s mostra o motivo que veio do servidor',
+  async (code, shown) => {
+    const message = 'Pix indisponível neste restaurante.';
+    mockStart.mockRejectedValue(Object.assign(new Error(message), { code }));
+    const alert = require('react-native').Alert.alert as jest.Mock;
+    const { view, client } = renderScreen();
+    await waitFor(() => expect(view.getByText('Pix')).toBeTruthy());
+    fireEvent.press(view.getByText('Pix'));
+    await acceptAndPay(view);
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(alert.mock.calls.flat()).toContain(message);
+    if (code === 'pix_qr_failed') expect(alert.mock.calls[0][0]).toBe(shown);
+    client.clear();
+  },
+);

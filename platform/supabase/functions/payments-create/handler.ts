@@ -126,6 +126,8 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
   }
 
   let chargeAttempted = false;
+  // Fora do try: se algo falhar depois de a cobrança existir, ela é cancelada.
+  let charge: Awaited<ReturnType<PaymentDeps["provider"]["findChargeByExternalRef"]>> = null;
   try {
     const customerRow = onPlatform
       ? await deps.rpc("service_platform_card_customer", { p_user_id: user.id })
@@ -164,7 +166,7 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
       if (marked.error) throw new Error(`mark platform: ${marked.error.message}`);
     }
     // Se uma tentativa anterior caiu depois do Asaas responder, a cobrança já existe.
-    let charge = await deps.provider.findChargeByExternalRef(chargeKey, r.paymentId);
+    charge = await deps.provider.findChargeByExternalRef(chargeKey, r.paymentId);
     chargeAttempted = true;
     if (!charge) {
       const returnUrl = deps.env("PAYMENT_RETURN_URL");
@@ -262,7 +264,24 @@ export async function handleCreate(req: Request, deps: PaymentDeps): Promise<Res
       const aborted = await deps.rpc("service_payment_abort_unsent", { p_payment_id: r.paymentId, p_error: (err as Error).message });
       if (aborted.data === true) return json({ error: "provider_unavailable", retryable: true }, 502);
     }
-    await deps.rpc("service_payment_mark_failed", { p_payment_id: r.paymentId, p_error: (err as Error).message });
+    const detail = err instanceof AsaasError ? `${err.message}: ${JSON.stringify(err.body ?? null).slice(0, 300)}` : (err as Error).message;
+    await deps.rpc("service_payment_mark_failed", { p_payment_id: r.paymentId, p_error: detail });
+    // PAG-04: o cliente não recebeu como pagar. Sem cobrança viva (recusada na criação, ou cancelada agora), a parcela é
+    // liberada na hora. Sem essa certeza (5xx, rede), a cobrança segue `creating` e a mesma chave retoma.
+    const refused = err instanceof AsaasError && err.status >= 400 && err.status < 500;
+    const noLiveCharge = charge
+      ? charge.status === "PENDING" && await deps.provider.cancelCharge(chargeKey, charge.id).then(() => true, () => false)
+      : chargeAttempted && refused;
+    if (noLiveCharge) {
+      const missingKey = method === "pix" && isMissingPixKey(err);
+      const reason = missingKey ? PIX_UNAVAILABLE : (!charge && err instanceof AsaasError && asaasMessage(err)) || (method === "pix" ? PIX_QR_FAILED : CHARGE_FAILED);
+      const released = await deps.rpc("service_payment_release_failed", {
+        p_payment_id: r.paymentId, p_user_id: user.id, p_reason: `${reason} (${detail})`,
+      });
+      if (released.error) console.error("payments-create release error:", released.error.message);
+      const error = missingKey ? "pix_unavailable" : method === "pix" ? "pix_qr_failed" : "provider_unavailable";
+      return json({ error, retryable: !missingKey, message: reason, paymentId: r.paymentId }, missingKey ? 422 : 502);
+    }
     // Subconta sem chave Pix: não é instabilidade, repetir não adianta (QA PAG-06).
     if (method === "pix" && isMissingPixKey(err)) return json({ error: "pix_unavailable", retryable: false, paymentId: r.paymentId }, 422);
     // A cobrança segue `creating`: repetir com a mesma chave retoma de onde parou.
@@ -291,6 +310,7 @@ function isMissingPixKey(err: unknown): boolean {
 
 const DECLINED_DEFAULT = "O cartão foi recusado. Tente outro cartão ou pague com Pix.";
 const PIX_QR_FAILED = "O banco não gerou o QR do Pix agora. Tente de novo em instantes ou pague com cartão.";
+const CHARGE_FAILED = "Não foi possível criar a cobrança. Tente de novo.";
 const PIX_UNAVAILABLE = "Pix indisponível neste restaurante. Pague com cartão.";
 
 function cardOutcome(status: string): "approved" | "declined" | "pending" {
