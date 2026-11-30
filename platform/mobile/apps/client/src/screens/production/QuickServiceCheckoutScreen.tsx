@@ -374,8 +374,9 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
               tip={tipOffered ? {
                 options: [0, ...tipOptions].map((bps) => ({
                   key: String(bps), label: bps ? `${percentFromBps(bps)}%` : 'Sem',
-                  // Só exibição; o valor cobrado é o do servidor (resumo abaixo).
-                  detail: moneyCents(Math.floor((Math.round(total * 100) * bps) / 10000)),
+                  // Invariante 2: o R$ de cada percentual é o que o servidor calculou.
+                  detail: bps === 0 ? moneyCents(0)
+                    : (() => { const cents = quote.data?.tipOptions?.find((o) => o.bps === bps)?.cents; return cents == null ? undefined : moneyCents(cents); })(),
                   // eslint-disable-next-line react-hooks/refs -- chooseTip só mexe no ref quando o botão é tocado, não no render
                   selected: tipBps === bps && tipCents === 0, onPress: () => chooseTip(bps, ''),
                 })),

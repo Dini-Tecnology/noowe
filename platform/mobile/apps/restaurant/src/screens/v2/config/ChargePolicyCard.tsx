@@ -71,7 +71,7 @@ function ServicePolicy({ restaurantId, policy, onSaved }: { restaurantId: string
         feeOrTipMode: mode,
         serviceFeeBps: mode === 'service_fee' ? bpsFromPercent(feePercent) : policy.serviceFeeBps,
         tipPresetsBps: presets,
-        tipDefaultBps: policy.prepaid ? null : activeDefault,
+        tipDefaultBps: activeDefault,
         splitModes: policy.prepaid ? null : splitModes,
       });
       await onSaved();
@@ -93,7 +93,7 @@ function ServicePolicy({ restaurantId, policy, onSaved }: { restaurantId: string
     <View style={[styles.block, { borderBottomColor: colors.border }]}>
       <Text style={[styles.title, { color: colors.foreground }]}>{SERVICE_LABELS[policy.serviceModel] ?? policy.serviceModel}</Text>
       {policy.prepaid ? (
-        <Text style={[styles.hint, { color: colors.foregroundSecondary }]}>Pedido pago antes do preparo: só gorjeta opcional, sem nada marcado.</Text>
+        <Text style={[styles.hint, { color: colors.foregroundSecondary }]}>Pedido pago antes do preparo: só gorjeta opcional.</Text>
       ) : (
         <View style={styles.row}>
           {([['service_fee', 'Taxa de serviço'], ['tip', 'Gorjeta']] as const).map(([value, label]) => (
@@ -127,18 +127,14 @@ function ServicePolicy({ restaurantId, policy, onSaved }: { restaurantId: string
             accessibilityLabel={`Sugestões de gorjeta, ${SERVICE_LABELS[policy.serviceModel] ?? policy.serviceModel}`}
             style={[styles.input, { color: colors.foreground, backgroundColor: colors.backgroundTertiary }]}
           />
-          {!policy.prepaid && (
-            <>
-              <Text style={[styles.label, { color: colors.foregroundSecondary }]}>Já vem marcada</Text>
-              <View style={styles.row}>
-                {[null, ...presets].map((bps) => (
-                  <Pressable key={bps ?? 'nenhuma'} accessibilityRole="button" accessibilityState={{ selected: activeDefault === bps }} onPress={() => setTipDefault(bps)} style={chip(activeDefault === bps)}>
-                    <Text style={chipText(activeDefault === bps)}>{bps ? `${percentFromBps(bps)}%` : 'Nenhuma'}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </>
-          )}
+          <Text style={[styles.label, { color: colors.foregroundSecondary }]}>Já vem marcada</Text>
+          <View style={styles.row}>
+            {[null, ...presets].map((bps) => (
+              <Pressable key={bps ?? 'nenhuma'} accessibilityRole="button" accessibilityState={{ selected: activeDefault === bps }} onPress={() => setTipDefault(bps)} style={chip(activeDefault === bps)}>
+                <Text style={chipText(activeDefault === bps)}>{bps ? `${percentFromBps(bps)}%` : 'Nenhuma'}</Text>
+              </Pressable>
+            ))}
+          </View>
         </>
       )}
 

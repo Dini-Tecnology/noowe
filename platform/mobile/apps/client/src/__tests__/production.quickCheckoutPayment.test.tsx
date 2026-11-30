@@ -161,7 +161,7 @@ test('restaurante sem pagamento online: acima do mínimo também faz o pedido pa
   client.clear();
 });
 
-test('gorjeta do Quick: opcional e sem nada marcado (G5, 7)', async () => {
+test('gorjeta do Quick: sem padrão no restaurante, nada vem marcado', async () => {
   mockPolicies.mockReturnValue({ feeOrTipMode: 'tip', tipPresetsBps: [1000, 1500], tipDefaultBps: null });
   mockStart.mockResolvedValue({ ...charge, pixCode: 'pix' });
   const { view, client } = renderScreen();
@@ -304,3 +304,12 @@ test.each([['pix_qr_failed', 'Pix não gerado'], ['pix_unavailable', 'Pix indisp
     client.clear();
   },
 );
+
+test('PADRONIZAÇÃO: o padrão da gorjeta vem marcado e o R$ de cada percentual vem do servidor', async () => {
+  mockPolicies.mockReturnValue({ feeOrTipMode: 'tip', tipPresetsBps: [1000, 1500], tipDefaultBps: 1000 });
+  mockTipQuote.mockResolvedValue({ tipCents: 311, totalCents: 3311, convenienceCents: 0, tipOptions: [{ bps: 1000, cents: 311 }, { bps: 1500, cents: 466 }] });
+  const { view, client } = renderScreen();
+  await waitFor(() => expect(mockTipQuote).toHaveBeenCalledWith('r1', 3000, expect.objectContaining({ tipBps: 1000 })));
+  expect(await view.findByText(/R\$\s?4,66/)).toBeTruthy();
+  client.clear();
+});
