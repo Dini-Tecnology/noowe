@@ -158,7 +158,7 @@ select is((select reason from public.audit_logs where action = 'approval.approve
 select ok(private.manager_fallback_roles(pg_temp.ctx('r')) @> array['manager','owner']::public.user_roles_role_enum[],
   'critério 5: sem turno, gerentes ativos e Dono');
 insert into public.shifts(staff_id, restaurant_id, date, start_time, end_time, role, status, is_overtime, created_at, updated_at)
-  values (pg_temp.ctx('manager'), pg_temp.ctx('r'), (now() at time zone private.restaurant_time_zone())::date, '00:00', '23:59', 'manager', 'scheduled', false, now(), now());
+  values (pg_temp.ctx('manager'), pg_temp.ctx('r'), (now() at time zone private.restaurant_time_zone())::date, '00:00', '00:00', 'manager', 'scheduled', false, now(), now());
 select is(private.manager_fallback_roles(pg_temp.ctx('r')), array['manager']::public.user_roles_role_enum[], 'com Gerente em turno, só ele');
 
 -- ---------------------------------------------------------------------------
@@ -206,7 +206,7 @@ begin
     where restaurant_id = r;
   update public.restaurants set opening_hours = (
     select jsonb_object_agg(d, jsonb_build_object('closed', false,
-      'shifts', jsonb_build_array(jsonb_build_object('open', '00:00', 'close', '23:59'))))
+      'shifts', jsonb_build_array(jsonb_build_object('open','00:00','close','23:59'),jsonb_build_object('open','23:59','close','00:00'))))
     from unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) d
   ) where id = r;
   update public.restaurant_model_policies set close_orders_before_min = 0, accept_mode = 'manual', accept_timeout_min = 5,

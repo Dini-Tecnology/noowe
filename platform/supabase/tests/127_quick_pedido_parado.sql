@@ -15,7 +15,7 @@ begin
     where restaurant_id = r;
   -- Aberto o dia todo e aceite automático: as regras de restaurante fechado e de aceite não entram neste teste.
   update public.restaurants set opening_hours = (
-    select jsonb_object_agg(d, jsonb_build_object('closed', false, 'shifts', jsonb_build_array(jsonb_build_object('open', '00:00', 'close', '23:59'))))
+    select jsonb_object_agg(d, jsonb_build_object('closed', false, 'shifts', jsonb_build_array(jsonb_build_object('open','00:00','close','23:59'),jsonb_build_object('open','23:59','close','00:00'))))
     from unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) d) where id = r;
   update public.restaurant_model_policies set accept_mode = 'auto', stale_order_hours = 12
     where restaurant_id = r and service_model = 'quick_service';
