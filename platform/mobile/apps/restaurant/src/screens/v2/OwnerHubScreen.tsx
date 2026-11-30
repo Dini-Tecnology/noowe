@@ -1421,7 +1421,7 @@ function ManagerOrdersView({ colors }: { colors: ReturnType<typeof useColors> })
         <View key={order.id} style={[styles.managerOrderCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
           <View style={styles.orderRow}>
             <View style={styles.tableNumberBubble}>
-              <Text style={styles.tableNumberText}>{order.table.replace('Mesa ', '')}</Text>
+              <Text numberOfLines={2} adjustsFontSizeToFit style={styles.tableNumberText}>{order.table.replace('Mesa ', '')}</Text>
             </View>
             <View style={{ flex: 1 }}>
               <View style={styles.managerOrderHeader}>
@@ -2254,7 +2254,7 @@ function WaiterKitchenBody({
         <View key={order.id} style={[styles.managerOrderCard, { borderColor: '#FECACA', backgroundColor: '#FEF2F2' }]}>
           <View style={styles.managerOrderHeader}>
             <View style={styles.waiterKitchenNumber}>
-              <Text style={styles.waiterKitchenNumberText}>{order.table.replace('Mesa ', '')}</Text>
+              <Text numberOfLines={2} adjustsFontSizeToFit style={styles.waiterKitchenNumberText}>{order.table.replace('Mesa ', '')}</Text>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.staffName, { color: colors.foreground }]}>
@@ -2282,7 +2282,7 @@ function WaiterKitchenBody({
           <View key={order.id} style={[styles.managerOrderCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
             <View style={styles.managerOrderHeader}>
               <View style={[styles.waiterKitchenNumber, { backgroundColor: '#FEF3C7' }]}>
-                <Text style={[styles.waiterKitchenNumberText, { color: '#B45309' }]}>{order.table.replace('Mesa ', '')}</Text>
+                <Text numberOfLines={2} adjustsFontSizeToFit style={[styles.waiterKitchenNumberText, { color: '#B45309' }]}>{order.table.replace('Mesa ', '')}</Text>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.staffName, { color: colors.foreground }]}>
@@ -3130,7 +3130,7 @@ function WaiterOrdersView({ colors }: { colors: ReturnType<typeof useColors> }) 
           return (
             <View key={order.id} style={[styles.managerOrderCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
               <View style={styles.orderRow}>
-                <View style={styles.tableNumberBubble}><Text style={styles.tableNumberText}>{order.table.replace('Mesa ', '')}</Text></View>
+                <View style={styles.tableNumberBubble}><Text numberOfLines={2} adjustsFontSizeToFit style={styles.tableNumberText}>{order.table.replace('Mesa ', '')}</Text></View>
                 <View style={{ flex: 1 }}>
                   <View style={styles.managerOrderHeader}>
                     <Text style={[styles.staffName, { color: colors.foreground }]}>{customerDisplayName(order.customerName)}</Text>
@@ -3533,8 +3533,8 @@ const styles = StyleSheet.create({
   managementMetaGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
   metaLine: { width: '50%', flexDirection: 'row', alignItems: 'center', gap: 6 },
   metaLineText: { flex: 1, fontSize: 12, fontWeight: '600' },
-  tableNumberBubble: { width: 46, height: 46, borderRadius: 16, backgroundColor: '#FEF2F2', alignItems: 'center', justifyContent: 'center' },
-  tableNumberText: { color: '#FF5A3D', fontWeight: '800', fontSize: 16 },
+  tableNumberBubble: { width: 46, height: 46, paddingHorizontal: 4, borderRadius: 16, backgroundColor: '#FEF2F2', alignItems: 'center', justifyContent: 'center' },
+  tableNumberText: { textAlign: 'center', color: '#FF5A3D', fontWeight: '800', fontSize: 16 },
   statusChip: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, fontSize: 9, fontWeight: '800', overflow: 'hidden' },
   orderItemChips: { flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' },
   orderItemChip: { backgroundColor: '#F3F4F6', color: '#6B7280', fontSize: 10, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 999, overflow: 'hidden' },
@@ -3760,8 +3760,8 @@ const styles = StyleSheet.create({
   waiterProgressFill: { height: '100%', borderRadius: 999 },
   waiterProgressPct: { fontSize: 11, fontWeight: '700', minWidth: 32, textAlign: 'right' },
   waiterSectionLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5, marginTop: 4 },
-  waiterKitchenNumber: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#FEE2E2', alignItems: 'center', justifyContent: 'center' },
-  waiterKitchenNumberText: { fontSize: 15, fontWeight: '800', color: '#EF4444' },
+  waiterKitchenNumber: { width: 40, height: 40, paddingHorizontal: 3, borderRadius: 12, backgroundColor: '#FEE2E2', alignItems: 'center', justifyContent: 'center' },
+  waiterKitchenNumberText: { textAlign: 'center', fontSize: 15, fontWeight: '800', color: '#EF4444' },
   waiterPickupBtn: { backgroundColor: '#EF4444', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 9 },
   waiterPickupBtnText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
   waiterTimerPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FEF3C7', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },

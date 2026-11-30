@@ -53,7 +53,11 @@ export default function CartScreen({ navigation, route }: any) {
   const seatedHere = !!session?.tableSessionId && (!cart.restaurantId || cart.restaurantId === session.restaurantId);
   const { capabilities, policies, type: serviceModel } = useServiceTypeFor(
     seatedHere ? session?.restaurantId : cart.restaurantId ?? session?.restaurantId,
-    session?.serviceModel,
+    // Nunca a experiência de outro restaurante: fora deste, vale a que o carrinho guardou.
+    seatedHere ? session?.serviceModel
+      : !cart.restaurantId || cart.restaurantId === session?.restaurantId
+        ? session?.serviceModel ?? cart.serviceModel
+        : cart.serviceModel,
   );
   // Every journey decision below reads the restaurant's server capabilities,
   // never the service model name (CLAUDE.md, regra estrutural).

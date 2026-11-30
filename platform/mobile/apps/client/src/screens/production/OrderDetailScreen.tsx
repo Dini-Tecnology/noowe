@@ -17,7 +17,7 @@ import customerBackend, { type CustomerOrderStatus } from '../../services/custom
 import { PixPendingPanel } from '../../components/quick/PixPendingPanel';
 import { savedCards as savedCardsApi } from '../../services/saved-cards';
 import { loadPickupFromCache } from '../../services/pickup-code-cache';
-import { money, rootNavigate, StateView, useQueryRefreshControl, tableLabel, translateOrderError } from './shared';
+import { money, moneyCents, rootNavigate, StateView, useQueryRefreshControl, tableLabel, translateOrderError } from './shared';
 import { QUICK_TRACKING_STEPS, canCustomerCancelQuickOrder, describeQuickEvent, pickupPolicyText, quickTrackingStep } from './quick-service-ui';
 
 type TrackingStep = 'received' | 'preparing' | 'ready' | 'delivered';
@@ -88,17 +88,17 @@ export default function OrderDetailScreen({ route, navigation }: any) {
   // table journeys follow the kitchen status of the order.
   const pickupSteps = capabilities?.orderTracking === 'pickup_steps';
   const showPickupCode = capabilities?.pickupCode === true;
-  const [resumedPix, setResumedPix] = React.useState<{ code: string; expiresAt: string | null } | null>(null);
+  const [resumedPix, setResumedPix] = React.useState<{ code: string; expiresAt: string | null; amountCents?: number | null } | null>(null);
   const statusEvents = useQuery({
     queryKey: ['orders', orderId, 'status-events'],
     queryFn: () => customerBackend.listOrderStatusEvents(orderId),
     enabled: pickupSteps && !!query.data,
   });
   const resumePix = useMutation({
-    mutationFn: () => customerBackend.startPayment({ orderId, restaurantId: query.data!.restaurantId, paymentMethod: 'pix' }),
+    mutationFn: () => customerBackend.startPayment({ orderId, restaurantId: query.data!.restaurantId, paymentMethod: 'pix', keepTip: true }),
     onSuccess: (payment) => {
       if (payment.paymentStatus === 'pending' && payment.pixCode) {
-        setResumedPix({ code: payment.pixCode, expiresAt: payment.paymentExpiresAt });
+        setResumedPix({ code: payment.pixCode, expiresAt: payment.paymentExpiresAt, amountCents: payment.amountCents });
       }
       void queryClient.invalidateQueries({ queryKey: ['orders', orderId] });
     },
@@ -112,7 +112,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
   });
   const defaultCard = cards.data?.find((c) => c.isDefault) ?? cards.data?.[0];
   const payWithCard = useMutation({
-    mutationFn: () => customerBackend.startPayment({ orderId, restaurantId: query.data!.restaurantId, paymentMethod: 'credit_card', paymentMethodId: defaultCard!.id }),
+    mutationFn: () => customerBackend.startPayment({ orderId, restaurantId: query.data!.restaurantId, paymentMethod: 'credit_card', paymentMethodId: defaultCard!.id, keepTip: true }),
     onSuccess: (payment) => {
       if (payment.cardResult === 'declined') Alert.alert('Cartão recusado', payment.declineReason ?? 'Tente outro cartão ou pague com Pix.');
       setResumedPix(null);
@@ -348,9 +348,10 @@ export default function OrderDetailScreen({ route, navigation }: any) {
                     : order.status === 'cancelled' ? 'Pedido cancelado'
                     : quick?.awaitingPayment ? 'Aguardando pagamento'
                     : awaitingAccept ? 'Aguardando o restaurante aceitar'
+                    : ['delivered', 'completed'].includes(order.status) ? 'Pedido entregue'
                     : 'Tempo estimado'}
                 </Text>
-                {order.status !== 'cancelled' && !quick?.terminal && !quick?.awaitingPayment && !awaitingAccept && (
+                {!['cancelled', 'delivered', 'completed'].includes(order.status) && !quick?.terminal && !quick?.awaitingPayment && !awaitingAccept && (
                   <Text style={styles.timeCardValue}>{estimatedRangeLabel(order.estimatedTime, order.status)}</Text>
                 )}
                 <View style={styles.progressTrack}>
@@ -390,6 +391,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
               <PixPendingPanel
                 code={resumedPix.code}
                 expiresAt={resumedPix.expiresAt}
+                amountLabel={resumedPix.amountCents ? `Valor do Pix: ${moneyCents(resumedPix.amountCents)}` : undefined}
                 checking={query.isFetching}
                 onCheck={() => { void query.refetch(); }}
                 onExpired={() => { void query.refetch(); }}

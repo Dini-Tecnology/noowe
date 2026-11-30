@@ -30,3 +30,8 @@ test('cozinha cancela o item certo, só com motivo; item pronto não mostra canc
   await waitFor(() => expect(mockApi.updateOrderItemStatus).toHaveBeenCalledWith('i1', 'cancelled', 'Cliente desistiu'));
   expect(mockRefresh).toHaveBeenCalled();
 });
+
+test('item pronto dentro de pedido em preparo tem rótulo próprio', () => {
+  const view = render(<KitchenDisplayScreen />);
+  expect(view.getAllByText('Pronto')).toHaveLength(1);
+});

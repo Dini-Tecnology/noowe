@@ -74,3 +74,55 @@ QUICK-RT (transição), S1-2, F1-5 e MX-23 (corte de tarefas velhas), O0-5, P2-2
 
 **Pix:** no controle de 30/11 o sandbox gerou o QR sem split, com split depois e com split na criação. O `400` de 27 a
 29/11 não se repetiu; um Pix gerado pelo app, ao vivo, ainda não foi refeito.
+
+## Teste ao vivo no simulador (30/11, banco de dev)
+
+iPhone 17 Pro (simulador), app do cliente e app do restaurante. Pagamentos no sandbox do Asaas; nenhuma cobrança foi paga.
+
+### Falhas encontradas e corrigidas (branch `fix/pix-retomada-gorjeta`)
+
+| Falha | Correção | Teste |
+|---|---|---|
+| Retomar o Pix abria uma segunda cobrança, sem a gorjeta escolhida | Os botões de retomar enviam `keepTip`, e só então o servidor mantém a gorjeta da cobrança anterior (migração `20261130330000`, `payments-create`) | pgTAP 142, Deno |
+| A tela do Pix não mostrava o valor cobrado | Valor do Pix no checkout e no pedido | ao vivo |
+| Depois de reiniciar, o carrinho de retirada virava carrinho de mesa | A experiência escolhida sobrevive à conferência no servidor | `production.visitSession` |
+| Com mesa livre, a fila respondia "Verifique sua conexão" | Mensagem do servidor traduzida | `production.waitlistUi` |
+| Pedido de ontem aparecia como "Hoje" | Dia do calendário | ao vivo |
+| Restaurante mostrava "R$ 98.00" | Vírgula decimal | ao vivo |
+| Cartão de mesa ocupada cortava "Equipe" e "Parada há…" | Altura mínima em vez de fixa | ao vivo |
+
+### Conferido ao vivo
+
+Pix com QR na QA · Três Serviços (a conta em que falhava), gorjeta do Quick com valores do servidor, comprovante com gorjeta e aviso de nota,
+principal em espera até o disparo na expedição, alérgenos no KDS, cancelamento de item com motivo e registro em `audit_log`.
+
+### Segunda rodada (30/11, tarde): pendências e observações
+
+| Pendência | Correção | Conferência |
+|---|---|---|
+| Visitar outro restaurante fazia o carrinho de retirada virar de mesa | O carrinho guarda a própria experiência e nunca usa a de outro restaurante | ao vivo; `production.cartExperience`, `cartEmptyMenu`, `sessionCartAndLabels` |
+| Carrinho continuava cheio ao sair da tela do Pix | Esvazia ao sair com a cobrança aberta (o pedido é retomado em Pedidos). Se o app for fechado à força, continua cheio | ao vivo; `quickCheckoutPayment` |
+| Tela de pagamento rolava por baixo da barra de status | Cabeçalho fora da rolagem | ao vivo |
+| Pedido entregue mostrava "Tempo estimado: Pronto" | Mostra "Pedido entregue" | `production.orderDetail` |
+| KDS sem rótulo no item pronto de pedido em preparo | Rótulo "Pronto" no item | `kitchenCancelItem` |
+| Busca diferenciava acentos | Campo `search_name` (migração `20261130340000`, já no dev). Em produção ela precisa ser aplicada **antes** do build novo, senão a busca falha | ao vivo; pgTAP 143 |
+
+Conferido ao vivo nesta rodada: valor do Pix no checkout (R$ 70,40, cobrança de homologação, não paga) e botão "Liberar" da expedição com
+alergia, com confirmação obrigatória e registro `order.allergy_confirmed` (alergia de teste removida depois).
+
+Pagamento do Quick, ao vivo: Pix de R$ 35,20 confirmado pelo endpoint de teste do Asaas (`/v3/sandbox/payment/{id}/confirm`).
+A cobrança passou a `completed`, o pedido e o item foram para `preparing` com estação, e o app abriu o status com o código de retirada e
+"Ver comprovante".
+
+Cancelamento pelo garçom sentado na mesa, ao vivo: a conta logada recebeu o papel de garçom no QA só durante o teste (removido
+depois). Na aba Pedidos, "Cancelar" abriu "Solicitar cancelamento" com motivo obrigatório; o pedido seguiu em preparo e a solicitação
+ficou `pending` com autor e motivo. A aprovação foi feita no banco, como o Dono de teste do QA: pedido `cancelled` e `approval.approved`
+no `audit_log`. A Central de Aprovações não foi conferida na tela.
+
+Visto na aba Pedidos do garçom: o selo "Sem mesa" de um pedido de retirada passava da caixa. Corrigido (o texto centraliza
+e reduz para caber); a correção ainda não foi conferida na tela.
+
+### Não conferido ao vivo
+
+- "Retirar" da aba Pedidos com alergia (ao vivo só o "Liberar" da expedição).
+- Chamado automático da fila, iPhone real e Android.

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import type { ServiceModel } from '../config/capabilities';
 import { secureStorage } from '../services/secure-storage';
 
 /** ADR-013 §2.9: ids das opções e ingredientes retirados. O servidor valida e precifica. */
@@ -58,6 +59,9 @@ export interface CartContextData {
   items: CartItem[];
   restaurantId: string | null;
   restaurantName: string | null;
+  /** Experiência escolhida para este carrinho; a sessão pode já ser de outro restaurante. */
+  serviceModel: ServiceModel | null;
+  setServiceModel: (serviceModel: ServiceModel | null) => void;
   total: number;
   itemCount: number;
   addItem: (item: Omit<CartItem, 'id'>) => void;
@@ -78,6 +82,7 @@ export function CartProvider({ children }: CartProviderProps) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [restaurantId, setRestaurantId] = useState<string | null>(null);
   const [restaurantName, setRestaurantName] = useState<string | null>(null);
+  const [serviceModel, setServiceModel] = useState<ServiceModel | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [pickupIntent, setPickupIntent] = useState<PickupIntent>('now');
 
@@ -90,7 +95,7 @@ export function CartProvider({ children }: CartProviderProps) {
   useEffect(() => {
     if (!hydrated) return;
     void saveCart();
-  }, [items, restaurantId, restaurantName, hydrated]);
+  }, [items, restaurantId, restaurantName, serviceModel, hydrated]);
 
   const loadCart = async () => {
     try {
@@ -99,6 +104,7 @@ export function CartProvider({ children }: CartProviderProps) {
         setItems(cartData.items || []);
         setRestaurantId(cartData.restaurantId || null);
         setRestaurantName(cartData.restaurantName || null);
+        setServiceModel(cartData.serviceModel || null);
       }
     } catch (error) {
       console.error('Error loading cart:', error);
@@ -113,6 +119,7 @@ export function CartProvider({ children }: CartProviderProps) {
         items,
         restaurantId,
         restaurantName,
+        serviceModel,
       });
     } catch (error) {
       console.error('Error saving cart:', error);
@@ -174,12 +181,16 @@ export function CartProvider({ children }: CartProviderProps) {
     setItems([]);
     setRestaurantId(null);
     setRestaurantName(null);
+    setServiceModel(null);
   };
 
   const setRestaurant = (id: string, name: string) => {
     // Switching restaurant drops items that belong to the previous one.
     setRestaurantId((current) => {
-      if (current && current !== id) setItems([]);
+      if (current && current !== id) {
+        setItems([]);
+        setServiceModel(null);
+      }
       return id;
     });
     setRestaurantName(name);
@@ -202,6 +213,8 @@ export function CartProvider({ children }: CartProviderProps) {
         items,
         restaurantId,
         restaurantName,
+        serviceModel,
+        setServiceModel,
         total,
         itemCount,
         addItem,

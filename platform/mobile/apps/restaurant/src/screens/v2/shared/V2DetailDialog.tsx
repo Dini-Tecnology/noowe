@@ -89,7 +89,7 @@ export function V2DetailDialog({ visible, onClose, order, footerAction }: V2Deta
               <View style={styles.section}>
                 <Text style={[styles.sectionLabel, { color: colors.foregroundSecondary }]}>Total</Text>
                 <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 18 }}>
-                  R$ {order.total.toFixed(2)}
+                  R$ {order.total.toFixed(2).replace('.', ',')}
                 </Text>
               </View>
             ) : null}

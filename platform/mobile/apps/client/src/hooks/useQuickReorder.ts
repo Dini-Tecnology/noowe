@@ -12,7 +12,7 @@ export function useQuickReorder(navigation: { navigate: (route: string, params?:
   const cart = useCart();
   const [pending, setPending] = useState(false);
 
-  const reorder = useCallback(async (order: Pick<CustomerOrder, 'restaurantId' | 'restaurantName' | 'items'>) => {
+  const reorder = useCallback(async (order: Pick<CustomerOrder, 'restaurantId' | 'restaurantName' | 'items' | 'serviceModel'>) => {
     if (pending) return;
     setPending(true);
     try {
@@ -30,6 +30,7 @@ export function useQuickReorder(navigation: { navigate: (route: string, params?:
       }
       cart.clearCart();
       cart.setRestaurant(order.restaurantId, order.restaurantName);
+      cart.setServiceModel(order.serviceModel);
       cartItems.forEach((item) => cart.addItem(item));
       const leftOut = [
         unavailable.length > 0 ? `Não estão mais disponíveis: ${unavailable.join(', ')}.` : '',

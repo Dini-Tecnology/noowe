@@ -84,6 +84,7 @@ const WAITLIST_ERROR_MESSAGES: [RegExp, string][] = [
   [/waitlist is unavailable/i, 'A fila virtual não está disponível neste restaurante agora.'],
   [/cannot be updated/i, 'Sua entrada na fila já foi encerrada. Puxe para atualizar.'],
   [/invalid party size/i, 'Quantidade de pessoas inválida.'],
+  [/há mesa livre/i, 'Há mesa livre para o seu grupo: leia o QR da mesa ou fale com a recepção.'],
   [/setor indispon/i, 'Esse setor não está mais disponível. Escolha outro ou "Qualquer".'],
   [/authentication required/i, 'Entre na sua conta para usar a fila virtual.'],
 ];

@@ -126,7 +126,7 @@ export default function OrdersScreen() {
         >
           <View style={styles.row}>
             <View style={styles.tableAvatar}>
-              <Text style={styles.tableAvatarText}>{order.table.replace('Mesa ', '')}</Text>
+              <Text numberOfLines={2} adjustsFontSizeToFit style={styles.tableAvatarText}>{order.table.replace('Mesa ', '')}</Text>
             </View>
             <View style={styles.customerBlock}>
               <Text style={{ fontWeight: '700', fontSize: 16, color: colors.foreground }}>
@@ -149,7 +149,7 @@ export default function OrdersScreen() {
             <Text key={item} style={{ color: colors.foregroundSecondary, fontSize: 13 }}>{item}</Text>
           ))}
           <View style={[styles.footer, { borderTopColor: colors.border }]}>
-            <Text style={{ fontWeight: '700', color: colors.primary }}>R$ {order.total.toFixed(2)}</Text>
+            <Text style={{ fontWeight: '700', color: colors.primary }}>R$ {order.total.toFixed(2).replace('.', ',')}</Text>
             {order.orderType === 'pickup' && (
               // Pedido de retirada: aceite, conferência, retirada por código e estorno vivem no painel Quick.
               <TouchableOpacity
@@ -232,8 +232,8 @@ const styles = StyleSheet.create({
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12 },
   card: { borderWidth: 2, borderRadius: 16, padding: 16, marginBottom: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' },
-  tableAvatar: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FEF2F2' },
-  tableAvatarText: { color: '#FF5A3D', fontWeight: '800', fontSize: 15 },
+  tableAvatar: { width: 42, height: 42, paddingHorizontal: 3, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FEF2F2' },
+  tableAvatarText: { textAlign: 'center', color: '#FF5A3D', fontWeight: '800', fontSize: 15 },
   customerBlock: { flex: 1, minWidth: 120 },
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto' },
   infoBtn: { padding: 6, borderRadius: 8 },

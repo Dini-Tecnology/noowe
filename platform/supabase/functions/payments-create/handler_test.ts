@@ -176,6 +176,19 @@ test("parcela da conta: reserva por service_pay_share com gorjeta em centavos e 
   assert.ok(provider.includes("createCharge"));
 });
 
+test("pedido: só a retomada (keepTip) manda gorjeta nula; sem o sinal, ausência é zero", async () => {
+  const tipArgs = async (extra: object) => {
+    const { deps, calls } = setup({ customerId: "cus_1" });
+    await handleCreate(req({ ...valid, ...extra }), deps);
+    const a = calls.find((c) => c.fn === "service_payment_reserve_order")!.args;
+    return [a.p_tip_bps, a.p_tip_cents];
+  };
+  assert.deepEqual(await tipArgs({ keepTip: true }), [null, null]);
+  assert.deepEqual(await tipArgs({}), [0, 0]);
+  assert.deepEqual(await tipArgs({ tipBps: 0, tipCents: 0 }), [0, 0]);
+  assert.deepEqual(await tipArgs({ tipBps: 1000, keepTip: true }), [1000, 0]);
+});
+
 // ---- F6: cartão salvo (checkout hospedado do Asaas) ----------------------------------------
 const card = { ...valid, method: "credit_card" };
 const SAVED = "ffffffff-ffff-4fff-8fff-ffffffffffff";

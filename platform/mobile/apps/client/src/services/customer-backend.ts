@@ -625,12 +625,14 @@ export interface CustomerBackend {
   /** Como este restaurante cobra pedidos agora; quem decide é o servidor. */
   getOrderPaymentMode(restaurantId: string): Promise<OrderPaymentMode>;
   /** Cria a cobrança do pedido (ADR-020). `confirmed` só existe depois do webhook; a tela nunca confirma nada. */
-  startPayment(input: { orderId: string; restaurantId: string; paymentMethod: string; idempotencyKey?: string; payerCpfCnpj?: string; tipBps?: number; tipCents?: number; receiptDocument?: string | null; saveTaxDocument?: true; taxDocumentConsentText?: string; paymentMethodId?: string }): Promise<{
+  startPayment(input: { orderId: string; restaurantId: string; paymentMethod: string; idempotencyKey?: string; payerCpfCnpj?: string; tipBps?: number; tipCents?: number; /** Retomada: mantém a gorjeta da cobrança anterior. */ keepTip?: boolean; receiptDocument?: string | null; saveTaxDocument?: true; taxDocumentConsentText?: string; paymentMethodId?: string }): Promise<{
     transactionId: string; orderId: string; paymentStatus: CustomerPaymentStatus; idempotentReplay: boolean; simulated: boolean;
     fulfillmentStatus: CustomerFulfillmentStatus | null;
     /** Pix pendente: copia-e-cola e prazo (ADR-013). */
     pixCode: string | null;
     paymentExpiresAt: string | null;
+    /** Valor desta cobrança (consumo + gorjeta), calculado no servidor. */
+    amountCents?: number | null;
     /** Cartão: página hospedada do Asaas, onde o cartão é digitado. */
     checkoutUrl: string | null;
     /** Cartão salvo: resposta do provedor na hora; recusado vem com o motivo. */
@@ -1233,7 +1235,8 @@ export const customerBackend: CustomerBackend = {
       .eq('listed', true)
       .overlaps('service_models', ['fine_dining', 'casual_dining', 'quick_service'])
       .order('id', { ascending: true }).limit(limit + 1);
-    if (input.search?.trim()) query = query.ilike('name', `%${input.search.trim()}%`);
+    // Busca sem acento dos dois lados: `search_name` é o campo calculado no banco.
+    if (input.search?.trim()) query = query.ilike('search_name', `%${input.search.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')}%`);
     if (input.cuisine?.trim()) query = query.contains('cuisine_types', [input.cuisine.trim()]);
     if (input.serviceType?.trim()) query = query.contains('service_models', [input.serviceType.trim()]);
     if (input.amenities?.length) {
@@ -1522,6 +1525,7 @@ export const customerBackend: CustomerBackend = {
       const charge = objectValue(await invokePaymentsCreate({
         purpose: 'order', targetId: input.orderId, method: input.paymentMethod, idempotencyKey,
         ...(input.tipBps ? { tipBps: input.tipBps } : {}), ...(input.tipCents ? { tipCents: input.tipCents } : {}),
+        ...(input.keepTip ? { keepTip: true } : {}),
         ...(input.payerCpfCnpj ? { payerCpfCnpj: input.payerCpfCnpj } : {}),
         ...(input.receiptDocument !== undefined ? { receiptDocument: input.receiptDocument } : {}),
         ...(input.saveTaxDocument ? { saveTaxDocument: true, taxDocumentConsentText: input.taxDocumentConsentText } : {}),
@@ -1536,6 +1540,7 @@ export const customerBackend: CustomerBackend = {
         fulfillmentStatus: null,
         pixCode: optionalString(objectValue(charge.pix).payload),
         paymentExpiresAt: optionalString(charge.expiresAt),
+        amountCents: typeof charge.amountCents === 'number' ? charge.amountCents : null,
         checkoutUrl: optionalString(charge.checkoutUrl),
         cardResult: cardResultOf(charge.cardResult),
         declineReason: optionalString(charge.declineReason),

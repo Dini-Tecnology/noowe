@@ -91,7 +91,7 @@ export function VisitSessionProvider({ children }: React.PropsWithChildren) {
         if (version.current !== 0) return;
         currentSession.current = active ?? currentSession.current;
         setSession(currentSession.current);
-        if (active) await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(active));
+        if (currentSession.current) await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(currentSession.current));
         else await AsyncStorage.removeItem(STORAGE_KEY);
       })
       .catch(() => {
@@ -199,7 +199,9 @@ export function VisitSessionProvider({ children }: React.PropsWithChildren) {
       if (currentSession.current?.tableSessionId) setOffline(true);
       throw error;
     }
-    await persist(active);
+    // "Sem mesa" no servidor não apaga a experiência escolhida (ex.: Retirada), que só existe no aparelho.
+    const chosen = currentSession.current && !currentSession.current.tableSessionId ? currentSession.current : null;
+    await persist(active ?? chosen);
     return active;
   }, [persist]);
 

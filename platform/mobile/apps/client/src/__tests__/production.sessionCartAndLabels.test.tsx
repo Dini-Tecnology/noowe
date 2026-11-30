@@ -2,7 +2,7 @@ import React from 'react';
 import { render } from '@testing-library/react-native';
 
 jest.mock('react-native-toast-message', () => ({ __esModule: true, default: { show: jest.fn() } }));
-let mockSession: { restaurantId: string; tableSessionId: string | null } | null = null;
+let mockSession: { restaurantId: string; tableSessionId: string | null; serviceModel?: string } | null = null;
 jest.mock('../contexts/VisitSessionContext', () => ({ useVisitSession: () => ({ session: mockSession }) }));
 const mockClearCart = jest.fn();
 let mockCart = { items: [{ id: 'i1' }], restaurantId: 'r1', clearCart: mockClearCart };
@@ -40,6 +40,18 @@ describe('SessionCartSync — Obs. H', () => {
     mockSession = { restaurantId: 'r1', tableSessionId: 's1' };
     view.rerender(<SessionCartSync />);
     expect(mockClearCart).not.toHaveBeenCalled();
+  });
+});
+
+describe('SessionCartSync — experiência do carrinho', () => {
+  it('copia a escolha do restaurante do carrinho e ignora a de outro', () => {
+    const setServiceModel = jest.fn();
+    mockCart = { ...mockCart, setServiceModel } as typeof mockCart;
+    mockSession = { restaurantId: 'r1', tableSessionId: null, serviceModel: 'quick_service' };
+    const view = render(<SessionCartSync />);
+    mockSession = { restaurantId: 'r2', tableSessionId: null, serviceModel: 'casual_dining' };
+    view.rerender(<SessionCartSync />);
+    expect(setServiceModel.mock.calls).toEqual([['quick_service']]);
   });
 });
 

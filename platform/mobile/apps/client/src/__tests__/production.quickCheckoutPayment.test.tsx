@@ -325,3 +325,14 @@ test('pague no balcão: a gorjeta marcada não aparece nem soma, porque não vai
   expect(view.queryByText(/R\$\s?33,00/)).toBeNull();
   client.clear();
 });
+
+test('sair da tela com o Pix aberto esvazia o carrinho: o pedido é retomado em Pedidos', async () => {
+  mockStart.mockResolvedValue({ ...charge, pixCode: 'pix-aberto' });
+  const { view, client } = renderScreen();
+  await acceptAndPay(view);
+  await waitFor(() => expect(view.getByText('pix-aberto')).toBeTruthy());
+  expect(mockClearCart).not.toHaveBeenCalled();
+  view.unmount();
+  expect(mockClearCart).toHaveBeenCalledTimes(1);
+  client.clear();
+});

@@ -114,6 +114,13 @@ describe('OrderDetail — acompanhamento do Quick Service (ADR-013)', () => {
     client.clear();
   });
 
+  it('pedido entregue não mostra "Tempo estimado: Pronto"', async () => {
+    const { view, client } = await renderQuick(quickOrder({ fulfillmentStatus: 'picked_up', status: 'delivered' }));
+    expect(view.getByText('Pedido entregue')).toBeTruthy();
+    expect(view.queryByText('Tempo estimado')).toBeNull();
+    client.clear();
+  });
+
   it('a conferência do KDS aparece como "Em preparo"', async () => {
     const { view, client } = await renderQuick(quickOrder({ fulfillmentStatus: 'checking', status: 'preparing' }));
     expect(view.getByTestId('stepper').props.children).toMatch(/@2$/);
@@ -134,7 +141,7 @@ describe('OrderDetail — acompanhamento do Quick Service (ADR-013)', () => {
     const button = await view.findByTestId('pay-with-saved-card');
     expect(view.getByText('Pagar com cartão •••• 2220')).toBeTruthy();
     fireEvent.press(button);
-    await waitFor(() => expect(backend.startPayment).toHaveBeenCalledWith({ orderId: 'q1', restaurantId: 'r1', paymentMethod: 'credit_card', paymentMethodId: 'card-9' }));
+    await waitFor(() => expect(backend.startPayment).toHaveBeenCalledWith({ orderId: 'q1', restaurantId: 'r1', paymentMethod: 'credit_card', paymentMethodId: 'card-9', keepTip: true }));
     client.clear();
   });
 
