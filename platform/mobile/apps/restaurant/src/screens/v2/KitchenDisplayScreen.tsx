@@ -124,6 +124,9 @@ export default function KitchenDisplayScreen() {
               <Text style={{ color: colors.foreground, fontSize: 13, flex: 1 }}>{name}</Text>
               <View style={styles.itemSide}>
                 <Text style={{ color: colors.foregroundSecondary, fontSize: 12 }}>{time}</Text>
+                {order.status !== 'ready' && order.itemStates[i]?.status === 'ready' && (
+                  <Text style={{ color: V2_TONE.success.text, fontSize: 12, fontWeight: '700' }}>Pronto</Text>
+                )}
                 <CancelItemLink name={name} status={order.itemStates[i]?.status ?? ''} onPress={() => cancelItem.request(order.itemIds[i], name)} />
               </View>
             </View>

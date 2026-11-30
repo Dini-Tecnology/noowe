@@ -33,6 +33,13 @@ export function SessionCartSync() {
     if (previous && previous !== current && cart.items.length > 0) cart.clearCart();
   }, [cart, session?.tableSessionId]);
 
+  // A experiência escolhida acompanha o carrinho deste restaurante, mesmo depois de visitar outro.
+  useEffect(() => {
+    if (session?.serviceModel && session.restaurantId === cart.restaurantId && session.serviceModel !== cart.serviceModel) {
+      cart.setServiceModel(session.serviceModel);
+    }
+  }, [cart, session?.restaurantId, session?.serviceModel]);
+
   useEffect(() => {
     const sessionRestaurantId = session?.restaurantId ?? null;
     const tableSessionId = session?.tableSessionId ?? null;

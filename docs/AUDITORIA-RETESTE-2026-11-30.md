@@ -84,7 +84,7 @@ iPhone 17 Pro (simulador), app do cliente e app do restaurante. Pagamentos no sa
 | Falha | Correção | Teste |
 |---|---|---|
 | Retomar o Pix abria uma segunda cobrança, sem a gorjeta escolhida | Os botões de retomar enviam `keepTip`, e só então o servidor mantém a gorjeta da cobrança anterior (migração `20261130330000`, `payments-create`) | pgTAP 142, Deno |
-| A tela do Pix não mostrava o valor cobrado | Valor do Pix no checkout e no pedido | pedido: ao vivo; checkout: não conferido |
+| A tela do Pix não mostrava o valor cobrado | Valor do Pix no checkout e no pedido | ao vivo |
 | Depois de reiniciar, o carrinho de retirada virava carrinho de mesa | A experiência escolhida sobrevive à conferência no servidor | `production.visitSession` |
 | Com mesa livre, a fila respondia "Verifique sua conexão" | Mensagem do servidor traduzida | `production.waitlistUi` |
 | Pedido de ontem aparecia como "Hoje" | Dia do calendário | ao vivo |
@@ -96,18 +96,23 @@ iPhone 17 Pro (simulador), app do cliente e app do restaurante. Pagamentos no sa
 Pix com QR na QA · Três Serviços (a conta em que falhava), gorjeta do Quick com valores do servidor, comprovante com gorjeta e aviso de nota,
 principal em espera até o disparo na expedição, alérgenos no KDS, cancelamento de item com motivo e registro em `audit_log`.
 
+### Segunda rodada (30/11, tarde): pendências e observações
+
+| Pendência | Correção | Conferência |
+|---|---|---|
+| Visitar outro restaurante fazia o carrinho de retirada virar de mesa | O carrinho guarda a própria experiência e nunca usa a de outro restaurante | ao vivo; `production.cartExperience`, `cartEmptyMenu`, `sessionCartAndLabels` |
+| Carrinho continuava cheio ao sair da tela do Pix | Esvazia ao sair com a cobrança aberta (o pedido é retomado em Pedidos). Se o app for fechado à força, continua cheio | ao vivo; `quickCheckoutPayment` |
+| Tela de pagamento rolava por baixo da barra de status | Cabeçalho fora da rolagem | ao vivo |
+| Pedido entregue mostrava "Tempo estimado: Pronto" | Mostra "Pedido entregue" | `production.orderDetail` |
+| KDS sem rótulo no item pronto de pedido em preparo | Rótulo "Pronto" no item | `kitchenCancelItem` |
+| Busca diferenciava acentos | Campo `search_name` (migração `20261130340000`, já no dev). Em produção ela precisa ser aplicada **antes** do build novo, senão a busca falha | ao vivo; pgTAP 143 |
+
+Conferido ao vivo nesta rodada: valor do Pix no checkout (R$ 70,40, cobrança de homologação, não paga) e botão "Liberar" da expedição com
+alergia, com confirmação obrigatória e registro `order.allergy_confirmed` (alergia de teste removida depois).
+
 ### Não conferido ao vivo
 
-- Confirmação do pagamento (ninguém paga a cobrança de teste) e, com ela, a entrada do Quick na cozinha.
+- Confirmação do pagamento e, com ela, a entrada do Quick na cozinha.
 - Aprovação de cancelamento pelo garçom sentado na mesa: a conta logada é o Dono, que é isento. Coberto por pgTAP.
-- "Retirar" com alergia de cliente: a mesa de teste não tinha alergia cadastrada. Coberto por pgTAP.
+- "Retirar" da aba Pedidos com alergia (ao vivo só o "Liberar" da expedição).
 - Chamado automático da fila, iPhone real e Android.
-
-### Observações não corrigidas
-
-- Toda a tela de pagamento rola por baixo da barra de status.
-- Pedido entregue mostra "Tempo estimado: Pronto".
-- No KDS, o item já pronto não tem rótulo próprio dentro de um pedido em preparo.
-- A busca de restaurantes diferencia acentos.
-- O carrinho continua cheio se o app sai da tela do Pix (o servidor recusa o pedido repetido).
-- **Visitar outro restaurante faz o carrinho de retirada virar carrinho de mesa.** O app guarda a experiência escolhida de um restaurante só; a correção é o carrinho guardar a própria experiência.

@@ -262,6 +262,11 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
     if (pix && pixOrder.data?.paymentStatus === 'confirmed') finish(pixOrder.data.id);
   }, [pixOrder.data, pix, finish]);
 
+  // Saiu com a cobrança aberta: o pedido já existe e é retomado em "Pedidos"; o carrinho não fica cheio.
+  const leftPending = useRef<(() => void) | null>(null);
+  React.useEffect(() => { leftPending.current = pix && !pixExpired ? cart.clearCart : null; });
+  React.useEffect(() => () => leftPending.current?.(), []);
+
   const simulatePixPaid = useMutation({
     mutationFn: () => customerBackend.confirmSimulatedPix(pix!.orderId),
     onSuccess: () => { void pixOrder.refetch(); },
@@ -317,8 +322,9 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
   return (
     <ScreenContainer edges={[]}>
       <View style={styles.root}>
+        {/* Fora da rolagem: o conteúdo não passa por baixo da barra de status. */}
+        <PaymentHeader subtitle={cart.restaurantName ?? 'Quick Service'} onBack={() => navigation.goBack()} topInset={insets.top} />
         <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-          <PaymentHeader subtitle={cart.restaurantName ?? 'Quick Service'} onBack={() => navigation.goBack()} topInset={insets.top} />
 
           {pix?.code ? (
             <View style={styles.pixWrap}>

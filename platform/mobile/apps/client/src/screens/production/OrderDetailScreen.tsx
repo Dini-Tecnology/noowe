@@ -348,9 +348,10 @@ export default function OrderDetailScreen({ route, navigation }: any) {
                     : order.status === 'cancelled' ? 'Pedido cancelado'
                     : quick?.awaitingPayment ? 'Aguardando pagamento'
                     : awaitingAccept ? 'Aguardando o restaurante aceitar'
+                    : ['delivered', 'completed'].includes(order.status) ? 'Pedido entregue'
                     : 'Tempo estimado'}
                 </Text>
-                {order.status !== 'cancelled' && !quick?.terminal && !quick?.awaitingPayment && !awaitingAccept && (
+                {!['cancelled', 'delivered', 'completed'].includes(order.status) && !quick?.terminal && !quick?.awaitingPayment && !awaitingAccept && (
                   <Text style={styles.timeCardValue}>{estimatedRangeLabel(order.estimatedTime, order.status)}</Text>
                 )}
                 <View style={styles.progressTrack}>

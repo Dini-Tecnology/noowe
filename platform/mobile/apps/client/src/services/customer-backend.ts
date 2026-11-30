@@ -1235,7 +1235,8 @@ export const customerBackend: CustomerBackend = {
       .eq('listed', true)
       .overlaps('service_models', ['fine_dining', 'casual_dining', 'quick_service'])
       .order('id', { ascending: true }).limit(limit + 1);
-    if (input.search?.trim()) query = query.ilike('name', `%${input.search.trim()}%`);
+    // Busca sem acento dos dois lados: `search_name` é o campo calculado no banco.
+    if (input.search?.trim()) query = query.ilike('search_name', `%${input.search.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')}%`);
     if (input.cuisine?.trim()) query = query.contains('cuisine_types', [input.cuisine.trim()]);
     if (input.serviceType?.trim()) query = query.contains('service_models', [input.serviceType.trim()]);
     if (input.amenities?.length) {

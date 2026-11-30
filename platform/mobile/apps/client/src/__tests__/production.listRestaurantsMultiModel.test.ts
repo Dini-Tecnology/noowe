@@ -32,6 +32,11 @@ describe('listRestaurants — restaurante com mais de uma categoria (ADR-017)', 
     expect(page.data[0].serviceType).toBe('casual_dining');
   });
 
+  it('busca sem acento', async () => {
+    await customerBackend.listRestaurants({ search: ' Três Serviços ' });
+    expect(mockCalls).toContainEqual(['ilike', ['search_name', '%Tres Servicos%']]);
+  });
+
   it('sem a coluna nova, cai no tipo principal', async () => {
     mockRows = [{ ...parrilaria, service_models: null }];
     const page = await customerBackend.listRestaurants({});
