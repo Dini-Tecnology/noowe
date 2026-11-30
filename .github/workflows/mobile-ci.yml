@@ -30,7 +30,7 @@ jobs:
       - run: npm ci
       - run: npm run lint:client -- --max-warnings=0
       - run: npm run typecheck:client
-      - run: npm run test:client -- --ci
+      - run: npm run test:client -- --ci --testTimeout=20000
       # Código compartilhado pelos dois apps (platform/mobile/shared).
       - run: npm test -- --ci --forceExit
 

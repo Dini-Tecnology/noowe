@@ -110,7 +110,8 @@ export default function CreateReservationScreen({ route, navigation }: any) {
   const { status: serviceTypeStatus, features, policies } = useServiceTypeFor(restaurantId);
   // F3-6: antecedência e horizonte são do restaurante; o servidor confere os mesmos valores.
   const leadMinutes = policies?.reservationMinLeadMin ?? 0;
-  const maxLeadDays = policies?.reservationMaxLeadDays ?? QUICK_DATE_WINDOW_DAYS;
+  // Sem o parâmetro carregado, o calendário não inventa um limite: o servidor confere.
+  const maxLeadDays = policies?.reservationMaxLeadDays ?? null;
   const reservationsUnavailable = !!restaurantId && serviceTypeStatus !== 'loading' && !features.reservations;
 
   const openDates = useMemo(() => upcomingOpenDates(openingHours), [openingHours]);
@@ -256,6 +257,7 @@ export default function CreateReservationScreen({ route, navigation }: any) {
   };
 
   const maxSelectableDate = useMemo(() => {
+    if (maxLeadDays == null) return undefined;
     const max = todayStart();
     max.setDate(max.getDate() + maxLeadDays);
     return max;
@@ -413,7 +415,7 @@ interface CalendarModalProps {
   visible: boolean;
   selectedDate: Date;
   minDate: Date;
-  maxDate: Date;
+  maxDate?: Date;
   openingHours: Record<string, unknown>;
   onClose: () => void;
   onSelect: (date: Date) => void;
@@ -486,7 +488,7 @@ function OpeningHoursCalendarModal({
 
   const canGoNext = useMemo(() => {
     const nextMonthStart = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1);
-    return nextMonthStart <= maxDate;
+    return !maxDate || nextMonthStart <= maxDate;
   }, [monthCursor, maxDate]);
 
   const styles = useMemo(
@@ -629,7 +631,7 @@ function OpeningHoursCalendarModal({
               if (!date) return <View key={`empty-${index}`} style={styles.dayCell} />;
               const key = toDateKey(date);
               const isPast = date < minDate;
-              const isBeyond = date > maxDate;
+              const isBeyond = !!maxDate && date > maxDate;
               const closed = !isOpenOn(openingHours, date);
               const disabled = isPast || isBeyond || closed;
               const isSelected = !disabled && key === selectedKey;
