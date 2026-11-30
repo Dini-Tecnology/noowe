@@ -4,26 +4,24 @@ import { isCounterJourney, isTableJourney, journeyFeatures } from '@okinawa/shar
 
 // CLAUDE.md / IV-10: nada ramifica por service_model; ramifica-se por capacidade
 // (journeyFeatures/isTableJourney/isCounterJourney em shared/config/service-types).
-const SRC = path.join(__dirname, '..');
-// HomeScreen: o id do chip de filtro escolhido pelo usuário, não a capacidade de um restaurante.
-const ALLOWED = new Set(['screens/production/HomeScreen.tsx']);
+// Os dois apps e o código compartilhado, sem exceção.
+const ROOT = path.join(__dirname, '../../../..');
+const SOURCES = ['apps/client/src', 'apps/restaurant/src', 'shared'];
 const MODEL = `'(fine_dining|casual_dining|quick_service)'`;
 const FORBIDDEN = [new RegExp(`[!=]==\\s*${MODEL}`), new RegExp(`${MODEL}\\s*[!=]==`), new RegExp(`\\.includes\\(${MODEL}\\)`), new RegExp(`\\[${MODEL}(,\\s*${MODEL})*\\]\\.includes\\(`)];
 
 function files(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const full = path.join(dir, e.name);
-    if (e.isDirectory()) return e.name === '__tests__' ? [] : files(full);
-    return /\.tsx?$/.test(e.name) ? [full] : [];
+    if (e.isDirectory()) return ['__tests__', 'node_modules'].includes(e.name) ? [] : files(full);
+    return /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [full] : [];
   });
 }
 
-test('nenhum arquivo do app compara o modelo de serviço', () => {
-  const offenders = files(SRC).flatMap((file) => {
-    const rel = path.relative(SRC, file);
-    if (ALLOWED.has(rel)) return [];
-    const source = fs.readFileSync(file, 'utf8').replace(/\/\/.*$/gm, '');
-    return FORBIDDEN.some((p) => p.test(source)) ? [rel] : [];
+test('nenhum arquivo dos apps compara o modelo de serviço', () => {
+  const offenders = SOURCES.flatMap((source) => files(path.join(ROOT, source))).flatMap((file) => {
+    const content = fs.readFileSync(file, 'utf8').replace(/\/\/.*$/gm, '');
+    return FORBIDDEN.some((p) => p.test(content)) ? [path.relative(ROOT, file)] : [];
   });
   expect(offenders).toEqual([]);
 });
