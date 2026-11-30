@@ -10,7 +10,7 @@ const mockApi = {
   getPlanLocks: jest.fn().mockResolvedValue([]),
   getCreditIndex: jest.fn(),
   getPlanSummary: jest.fn(), listPlans: jest.fn(), choosePlan: jest.fn(), changePlan: jest.fn(), cancelSubscription: jest.fn(),
-  listInvoices: jest.fn(), getCredits: jest.fn(), applyPromoCode: jest.fn(),
+  listInvoices: jest.fn(), getCredits: jest.fn(), applyPromoCode: jest.fn(), undoCancelSubscription: jest.fn().mockResolvedValue(undefined),
 };
 let mockRoles = ['owner'];
 const mockNavigate = jest.fn();
@@ -217,5 +217,16 @@ describe('Índice e cadeado (M4, M5)', () => {
     mockRoles = ['owner'];
     expect(render(<CreditIndexCard />).toJSON()).toBeNull();
     mockRoles = ['owner'];
+  });
+});
+
+describe('MX-10: assinatura cancelada', () => {
+  it('não mostra "Próxima cobrança" junto de "Cancelada", e o Dono desfaz', async () => {
+    api.getPlanSummary.mockResolvedValue({ ...active, cancelAt: '2026-12-29' });
+    const view = render(<PlanScreen />);
+    expect(await view.findByText(/Cancelada: segue até/)).toBeTruthy();
+    expect(view.queryByText(/Próxima cobrança/)).toBeNull();
+    fireEvent.press(view.getByTestId('plan-undo-cancel'));
+    await waitFor(() => expect(api.undoCancelSubscription).toHaveBeenCalledWith('r1'));
   });
 });

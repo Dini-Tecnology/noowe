@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from '@okinawa/shared/contexts/ThemeContext';
@@ -18,6 +18,7 @@ const mockGetCapabilities = jest.fn();
 const mockGetMenu = jest.fn();
 const mockGetCustomizations = jest.fn();
 const mockGetActiveVisit = jest.fn();
+let mockMenuChange: () => void = () => undefined;
 
 jest.mock('../services/customer-backend', () => ({
   __esModule: true,
@@ -28,6 +29,7 @@ jest.mock('../services/customer-backend', () => ({
     getMenuCustomizations: (...args: unknown[]) => mockGetCustomizations(...args),
     getActiveVisit: (...args: unknown[]) => mockGetActiveVisit(...args),
     listTableDiners: jest.fn().mockResolvedValue([]),
+    subscribeToMenuChanges: (_restaurantId: string, onChange: () => void) => { mockMenuChange = onChange; return { unsubscribe: jest.fn() }; },
   },
 }));
 
@@ -168,6 +170,14 @@ describe('MenuScreen — modo expositivo da descoberta', () => {
     expect(screen.queryByText(/adicionar à comanda/)).toBeNull();
     expect(screen.queryByText(/Monte seu pedido/)).toBeNull();
     expect(mockGetCustomizations).not.toHaveBeenCalled();
+  });
+
+  it('N1-1: quando o cardápio muda no servidor, a tela relê na hora', async () => {
+    const screen = setup('casual_dining', casualDining(), true);
+    expect(await screen.findByText('Risoto de Funghi')).toBeTruthy();
+    const before = mockGetMenu.mock.calls.length;
+    mockMenuChange();
+    await waitFor(() => expect(mockGetMenu.mock.calls.length).toBeGreaterThan(before));
   });
 
   it('não oferece o combo builder, nem na aba de combos', async () => {
