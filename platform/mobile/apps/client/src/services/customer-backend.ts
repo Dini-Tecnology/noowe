@@ -292,6 +292,8 @@ export type CustomerOrder = {
   acceptedAt: string | null;
   pickedUpAt: string | null;
   refundedCents: number;
+  /** A parcela que esta pessoa pagou na comanda foi estornada. */
+  refunded?: boolean;
   subtotal: number;
   total: number;
   estimatedTime: number | null;
@@ -1577,7 +1579,10 @@ export const customerBackend: CustomerBackend = {
     if (error) throw error;
     const rows = (data ?? []) as unknown as Record<string, unknown>[];
     const pageRows = rows.slice(0, limit);
-    return { data: pageRows.map(mapOrder), nextCursor: rows.length > limit ? String(pageRows.at(-1)?.created_at) : null };
+    // COMPROVANTES: o estorno da parcela paga na comanda não muda o pedido; o servidor diz quais comandas.
+    const refunds = await (getSupabaseClient() as any).rpc('customer_refunded_sessions');
+    const refunded = new Set<string>(Array.isArray(refunds.data) ? refunds.data : []);
+    return { data: pageRows.map(mapOrder).map((o) => (o.tableSessionId && refunded.has(o.tableSessionId) ? { ...o, refunded: true } : o)), nextCursor: rows.length > limit ? String(pageRows.at(-1)?.created_at) : null };
   },
 
   async listSessionOrders(tableSessionId) {

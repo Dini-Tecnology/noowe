@@ -14,7 +14,6 @@ import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 import customerBackend, { type DigitalReceipt } from '../../services/customer-backend';
 import { moneyCents, rootNavigate, StateView } from './shared';
-import { quickReceiptFromOrder } from './quick-receipt';
 import { fiscalIsSettling, fiscalNotice } from './receipt-fiscal';
 
 const money = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
@@ -92,11 +91,10 @@ export default function DigitalReceiptScreen({ route, navigation }: any) {
     queryKey: ['receipt', receiptId ?? orderId],
     queryFn: async () => {
       if (receiptId) return customerBackend.getReceipt(receiptId);
-      // O comprovante é sempre o do servidor (QA COMPROVANTES); o montado no app só cobre o intervalo antes de o pagamento confirmar.
+      // QA COMPROVANTES: o comprovante é sempre o do servidor; o app não monta um.
       const serverReceiptId = await customerBackend.getReceiptIdForOrder(orderId!);
-      if (serverReceiptId) return customerBackend.getReceipt(serverReceiptId);
-      const [order, fiscal] = await Promise.all([customerBackend.getOrder(orderId!), customerBackend.getOrderFiscal(orderId!)]);
-      return quickReceiptFromOrder(order, fiscal);
+      if (!serverReceiptId) throw new Error('O comprovante aparece assim que o pagamento for confirmado.');
+      return customerBackend.getReceipt(serverReceiptId);
     },
     enabled: !!receiptId || !!orderId,
     // A nota é emitida depois do pagamento: a tela acompanha até sair o resultado.

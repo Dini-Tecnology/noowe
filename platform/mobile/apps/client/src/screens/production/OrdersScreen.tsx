@@ -27,10 +27,10 @@ const EMPTY_MESSAGES: Record<OrderFilter, string> = {
 };
 
 // "Entregue" still belongs to the open table tab: the order is only concluded after payment.
-function filterOf(order: Pick<CustomerOrder, 'status' | 'serviceModel' | 'fulfillmentStatus' | 'paymentStatus'>): OrderFilter {
+function filterOf(order: Pick<CustomerOrder, 'status' | 'serviceModel' | 'fulfillmentStatus' | 'paymentStatus' | 'refunded'>): OrderFilter {
   // Quick Service não tem comanda aberta: o pedido termina na retirada (ou no "não retirado").
   if (isCounterJourney(order.serviceModel)) return quickOrdersFilter(order);
-  if (order.status === 'completed' || (order.status === 'delivered' && order.paymentStatus === 'confirmed')) return 'completed';
+  if (order.status === 'completed' || (order.status === 'delivered' && (order.paymentStatus === 'confirmed' || order.refunded))) return 'completed';
   if (order.status === 'cancelled') return 'cancelled';
   return 'active';
 }
@@ -105,8 +105,10 @@ export default function OrdersScreen({ navigation }: any) {
 
   const renderOrder = ({ item }: { item: CustomerOrder }) => {
     const quickStatus = isCounterJourney(item.serviceModel) ? quickOrderStatusLabel(item) : null;
-    const statusLabel = quickStatus?.label ?? STATUS_LABELS[item.status] ?? item.status;
-    const statusColor = quickStatus
+    // COMPROVANTES: estorno aparece no histórico em qualquer serviço.
+    const wasRefunded = item.refunded || item.paymentStatus === 'refunded';
+    const statusLabel = wasRefunded ? 'Estornado' : quickStatus?.label ?? STATUS_LABELS[item.status] ?? item.status;
+    const statusColor = wasRefunded ? '#DC2626' : quickStatus
       ? { ok: '#16A34A', warn: '#EA580C', off: '#64748B', bad: '#DC2626' }[quickStatus.tone]
       : STATUS_COLORS[item.status] ?? colors.primary;
     const firstItemName = item.items[0]?.name;
