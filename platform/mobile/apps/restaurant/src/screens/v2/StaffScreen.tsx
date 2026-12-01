@@ -466,9 +466,9 @@ export default function StaffScreen() {
         subtitle={editingMember
           ? 'Altere a função deste membro da equipe'
           : inviteMode === 'link'
-            ? 'Busque por e-mail um usuário já cadastrado no app'
+            ? 'Busque por e-mail um usuário já cadastrado no app. Quem ainda não é da equipe recebe um convite e só entra ao aceitar'
             : 'A pessoa recebe o convite e cria a própria senha'}
-        saveLabel={editingMember ? 'Salvar alterações' : inviteMode === 'link' ? 'Vincular à equipe' : 'Enviar convite'}
+        saveLabel={editingMember ? 'Salvar alterações' : inviteMode === 'link' && foundUser?.already_in_this_restaurant ? 'Vincular à equipe' : 'Enviar convite'}
         saving={saving}
         saveDisabled={!canSubmitInvite}
         onClose={closeInvite}

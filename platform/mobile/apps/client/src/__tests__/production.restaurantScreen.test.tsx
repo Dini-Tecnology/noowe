@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, Dimensions } from 'react-native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { CommonActions } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -349,6 +349,29 @@ describe('RestaurantScreen — Quick Service: o totem dentro do app (ADR-013)', 
     mockGetQuickStatus.mockResolvedValue(status(true));
     fireEvent.press(button);
     await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('Menu', { restaurantId: 'r1' }));
+  });
+
+  it('APP-02: aberto de 00:00 às 23:59, passada a meia-noite a página sai de "Encerrando pedidos" sem tocar em nada', async () => {
+    jest.useFakeTimers();
+    try {
+      mockGetRestaurant.mockResolvedValue(buildRestaurant('quick_service'));
+      mockGetCapabilities.mockResolvedValue(quickContract());
+      const status = (state: string) => ({
+        r1: {
+          restaurantId: 'r1', state, acceptingOrders: state === 'open', isOpen: true, paused: false, closesAt: null,
+          acceptsUntilMinutes: null, pickupLocation: null, estimatedPrepMinutes: 10, ordersInQueue: 0,
+        },
+      });
+      mockGetQuickStatus.mockResolvedValue(status('closing'));
+      const { findByText, queryByText } = renderScreen();
+      await findByText('Encerrando pedidos');
+      mockGetQuickStatus.mockResolvedValue(status('open'));
+      await act(async () => { jest.advanceTimersByTime(61_000); });
+      await waitFor(() => expect(queryByText('Encerrando pedidos')).toBeNull());
+      expect(await findByText('Aceitando pedidos')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('não leva ao cardápio como se tudo estivesse bem quando os pedidos estão pausados', async () => {

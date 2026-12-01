@@ -376,7 +376,7 @@ export const PAYMENT_ERRORS: Record<string, string> = {
   payment_not_allowed: 'Este pagamento não pode ser feito agora. Atualize a tela.',
   not_found: 'Cobrança não encontrada.',
   card_not_found: 'Cartão salvo não encontrado. Escolha outro cartão.',
-  card_required_saved: 'Cadastre o cartão para pagar com ele.',
+  card_required_saved: 'Cadastre o cartão para pagar com ele. Cartões salvos antes precisam ser cadastrados de novo, uma única vez.',
   invalid_request: 'Dados de pagamento inválidos.',
   pix_unavailable: 'Pix indisponível neste restaurante no momento. Pague com cartão ou combine com a equipe.',
   provider_unavailable: 'O provedor de pagamento está indisponível. Tente novamente em instantes.',

@@ -519,6 +519,10 @@ export function DashboardTab({ onNavigate, colors }: { onNavigate: (s: string) =
     { title: 'Escalas', screen: 'Shifts', icon: CalendarClock },
     // Sem Maître, o Dono abre mesa pela fila: a tela segue a capacidade, não o modelo de serviço.
     ...(serviceFeatures.virtualQueue ? [{ title: 'Fila', screen: 'Waitlist', icon: Clock }] : []),
+    // PL-05: o que o plano não inclui não some para o Dono; aparece com cadeado e leva ao upgrade.
+    ...([['reservations', 'Reservas'], ['waitlist', 'Fila virtual'], ['bill_split', 'Divisão de conta']] as const)
+      .filter(([feature]) => planGate(locks, feature, role) === 'locked')
+      .map(([, title]) => ({ title: `${title} · fora do plano`, screen: 'Plan', icon: Lock })),
   ];
   const occupancy = snapshot?.tables.total
     ? Math.round((snapshot.tables.occupied / snapshot.tables.total) * 100)
