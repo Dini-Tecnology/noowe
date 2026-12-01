@@ -29,7 +29,7 @@ export function SavedCardsSection({ onAddCard }: { onAddCard?: () => void }) {
   return (
     <View style={styles.wrap}>
       <Text style={styles.title}>Meus cartões</Text>
-      {cards.data?.length === 0 && <Text style={styles.muted}>Nenhum cartão salvo.</Text>}
+      {cards.data?.length === 0 && <Text style={styles.muted}>Nenhum cartão salvo. Se você tinha cartões salvos antes, eles precisam ser cadastrados de novo, uma única vez.</Text>}
       {(cards.data ?? []).map((card) => (
         <View key={card.id} style={styles.row} testID={`my-card-${card.id}`}>
           <CardBrandIcon brand={card.brand} width={36} />

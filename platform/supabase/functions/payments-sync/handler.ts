@@ -9,14 +9,17 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 // e continua passando pela mesma fronteira do webhook.
 export async function handleSync(req: Request, deps: PaymentDeps): Promise<Response> {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-  const user = await deps.getUser(bearer(req));
-  if (!user) return json({ error: "unauthorized" }, 401);
+  // Chamada do banco (cron): a chave da service role, igual byte a byte (a função não passa pelo JWT do gateway).
+  const serviceKey = deps.env("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const fromDb = serviceKey !== "" && bearer(req) === serviceKey;
+  const user = fromDb ? null : await deps.getUser(bearer(req));
+  if (!fromDb && !user) return json({ error: "unauthorized" }, 401);
   const body = await req.json().catch(() => null);
   if (!UUID.test(body?.paymentId ?? "")) return json({ error: "invalid_request" }, 400);
 
   const row = await deps.rpc("service_payment_get", { p_payment_id: body.paymentId });
   const local = row.data;
-  if (!local || local.customerId !== user.id) return json({ error: "not_found" }, 404);
+  if (!local || (!fromDb && local.customerId !== user?.id)) return json({ error: "not_found" }, 404);
   if (local.provider !== "asaas" || !local.providerRef || !["creating", "pending"].includes(local.status)) {
     return json({ paymentId: local.paymentId, status: local.status });
   }

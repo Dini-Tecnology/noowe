@@ -45,7 +45,7 @@ Nenhum item de comportamento da 2ª auditoria ficou sem tratamento. As decisões
 | O6-6 | Chamado vencido chama o próximo que cabe numa mesa livre | pgTAP 144 |
 | C1-4 | Taxa retirada e cupom continuam com a pessoa quando a divisão é refeita | pgTAP 146 |
 | P2-2 | A avaliação vai para quem atendia a mesa na hora do pedido; pedidos antigos já entregues ficam sem atribuição | pgTAP 145 |
-| F3-6 | Intervalo e permanência mínima vêm do restaurante; "6+" aceita o número real. O servidor não confere a grade de horários | pgTAP 148, Jest |
+| F3-6 | Intervalo e permanência mínima vêm do restaurante; "6+" aceita o número real | pgTAP 148, Jest |
 | D1-1 | Sem bebida no cardápio, não há sugestão | Jest |
 | D1-3 | Níveis e faixas de consumo do restaurante | pgTAP 149, Jest |
 | N2-5 | Cancelamento depois de confirmado vai à aprovação para quem não é Gerente nem Dono (`20261130410000`) | pgTAP 150 |
@@ -56,6 +56,19 @@ Nenhum item de comportamento da 2ª auditoria ficou sem tratamento. As decisões
 
 **Ordem para a `20261130380000` e a `20261130420000`:** instalar primeiro o build com esta branch e só depois aplicar. O app
 anterior não envia a confirmação de alergia e mostraria erro em "Retirar" e "Entregar" onde a expedição está ligada.
+
+### Fechado em 01/12 (branch `fix/respostas-pedro-01-12`)
+| Item | Correção | Teste |
+|---|---|---|
+| F3-6 (grade) | O servidor recusa reserva fora do expediente ou da grade (`20261130450000`, já no dev) | pgTAP 152 |
+| PAG-02b | Varredura a cada minuto reconsulta cobranças `pending`, também da conta raiz, com o app fechado (`20261201100000`, já no dev; `payments-sync` publicado) | Deno, pgTAP 153 |
+| PAG-02b | Cartões salvos antes da troca: aviso em "Meus cartões" e no checkout; chave `card_on_platform` indo e voltando | Jest, pgTAP 153 |
+| PL-05 | Reservas, Fila virtual e Divisão de conta fora do plano aparecem com cadeado para o Dono | tsc, Jest |
+| MX-27 | "Vincular à equipe" vira "Enviar convite" quando a pessoa ainda não é da equipe | Jest |
+| Faixa da Home, APP-02 (meia-noite), QUICK-RT (transição) | Testes que faltavam | Jest |
+
+Continua sem conferência na tela: o nome da unidade no aviso (o servidor o põe no título; não visto no aparelho).
+Migrações aplicadas pela CLI não estão no histórico do Supabase.
 
 ### Parcial: só falta o teste
 PAG-04/06 na tela da mesa, histórico "Estornado", faixa da Home (MX-01, PADRONIZAÇÃO), G1-1, APP-01 no servidor,

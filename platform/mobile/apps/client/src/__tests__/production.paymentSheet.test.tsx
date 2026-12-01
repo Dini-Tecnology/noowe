@@ -123,3 +123,10 @@ test('Meus cartões: tornar padrão e remover (com confirmação) vão ao servid
   await waitFor(() => expect(mockRemove.mock.calls[0][0]).toBe('c1'));
   expect(mockList).toHaveBeenCalledWith();
 });
+
+test('Meus cartões vazio: avisa que cartões antigos precisam ser cadastrados de novo', async () => {
+  mockList.mockResolvedValue([]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(<QueryClientProvider client={client}><SavedCardsSection /></QueryClientProvider>);
+  expect(await view.findByText(/cartões salvos antes, eles precisam ser cadastrados de novo/)).toBeTruthy();
+});
