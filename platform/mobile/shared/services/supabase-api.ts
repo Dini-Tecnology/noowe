@@ -438,6 +438,8 @@ export type QuickPanelOrder = {
   pickupExpiresAt: string | null;
   pickedUpAt: string | null;
   recallCount: number;
+  /** C1-2: alergia de quem vai receber; a conferência exige confirmação. */
+  allergyNote?: string | null;
   acceptDeadline: string | null;
   tab: QuickPanelTab | null;
   items: { id: string; menu_item_id: string; name?: string; quantity: number; status: string }[];

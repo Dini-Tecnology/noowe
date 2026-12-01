@@ -31,3 +31,11 @@ describe('buildTimeSlots — turnos do restaurante', () => {
     expect(slots[0]).toBe('10:30');
   });
 });
+
+describe('buildTimeSlots — parâmetros do restaurante (F3-6)', () => {
+  it('usa o intervalo e a permanência mínima informados', () => {
+    const day = new Date(2030, 0, 10);
+    expect(buildTimeSlots({ closed: false, shifts: [{ open: '12:00', close: '14:00' }] }, day, new Date(2030, 0, 1), 0, { intervalMin: 20, minStayMin: 90 }))
+      .toEqual(['12:00', '12:20']);
+  });
+});

@@ -29,6 +29,10 @@ jobs:
         run: |
           supabase link --project-ref "$PROJECT_REF"
           supabase db push --include-all
+      # Os restaurantes de demonstração nascem nas migrações (os testes dependem deles); na produção ficam ocultos.
+      - name: Ocultar restaurantes de demonstração
+        run: |
+          supabase db query --remote="$PROJECT_REF" --yes "update public.restaurants r set is_active = false, updated_at = now() from auth.users u where u.id = r.owner_id and u.email like '%@noowe.test'"
       - name: Nenhum atalho de teste ligado
         run: ./scripts/check-dev-flags.sh "$PROJECT_REF"
       - name: Edge Functions

@@ -38,17 +38,25 @@ parciais e dos bugs apontados foi corrigida (abaixo); **não houve uma terceira 
 ### Parcial: comportamento
 | Item | O que falta |
 |---|---|
-| C1-2 | A retirada Quick por código não pede conferência de alergia. |
-| O7-3 | "Retirar" e "Entregar" do salão entregam sem passar pelo Chef (só alergia trava). |
-| N2-5 | Só quem está na comanda passa por aprovação ao cancelar (decisão 5 de 29/11). |
-| C1-4 | Quem sai com parcela passa a parte ao titular, sem refazer a divisão (ADR-032); ao refazer por entrada, a taxa retirada e o cupom precisam ser escolhidos de novo. |
-| O6-6 | Se o chamado expira, o próximo da fila não é chamado sozinho. |
-| D1-1 | Sem item de curso "drink", volta uma sugestão em texto fixo. |
-| D1-3 | A tela do cliente usa níveis fixos, não as faixas do restaurante. |
-| Selos | O cartão completo não abre um novo ciclo (a tela pode mostrar "11 de 10"). |
-| F3-6 | Intervalo de horários e permanência mínima da reserva seguem fixos no app; "6+" vira 6. |
-| P2-2 | A avaliação é atribuída ao garçom da mesa no momento da avaliação. |
-| AMBIENTE | Uma migração antiga cria o restaurante de demonstração também em produção. |
+| O7-3 | "Retirar" e "Entregar" do salão entregam sem passar pelo Chef (só alergia trava). Aguarda decisão. |
+| N2-5 | Só quem está na comanda passa por aprovação ao cancelar (decisão 5 de 29/11). Aguarda decisão. |
+| C1-4 | Quem sai com parcela passa a parte ao titular (ADR-032). Aguarda decisão. |
+| Selos | O cartão completo não abre um novo ciclo. Aguarda a regra de quando começa o próximo. |
+
+### Corrigido depois da lista de parciais (branch `fix/parciais-reteste`)
+| Item | Correção | Teste |
+|---|---|---|
+| C1-2 | A conferência do Quick exige confirmar a alergia e registra no `audit_log` (migração `20261130380000`) | pgTAP 147 |
+| O6-6 | Chamado vencido chama o próximo que cabe numa mesa livre | pgTAP 144 |
+| C1-4 | Taxa retirada e cupom continuam com a pessoa quando a divisão é refeita | pgTAP 146 |
+| P2-2 | A avaliação vai para quem atendia a mesa na hora do pedido; pedidos antigos já entregues ficam sem atribuição | pgTAP 145 |
+| F3-6 | Intervalo e permanência mínima vêm do restaurante; "6+" aceita o número real. O servidor não confere a grade de horários | pgTAP 148, Jest |
+| D1-1 | Sem bebida no cardápio, não há sugestão | Jest |
+| D1-3 | Níveis e faixas de consumo do restaurante | pgTAP 149, Jest |
+| AMBIENTE | O deploy de produção oculta os restaurantes de demonstração (o passo ainda não foi executado: não há produção) | sem teste |
+
+**Ordem para a `20261130380000`:** instalar primeiro o build com esta branch e só depois aplicar a migração. O app anterior
+não envia a confirmação e seria recusado em pedido com alergia.
 
 ### Parcial: só falta o teste
 PAG-04/06 na tela da mesa, histórico "Estornado", faixa da Home (MX-01, PADRONIZAÇÃO), G1-1, APP-01 no servidor,

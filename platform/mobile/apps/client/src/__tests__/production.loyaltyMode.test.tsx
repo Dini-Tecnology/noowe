@@ -16,6 +16,7 @@ jest.mock('../services/customer-backend', () => ({ __esModule: true, default: {
   listOrders: async () => ({ data: [], nextCursor: null }),
   listStampCards: async () => [{ id: 's1', restaurantName: 'Balcão', currentStamps: 3, requiredStamps: 10, reward: 'Um lanche' }],
   redeemLoyaltyReward: jest.fn(),
+  getLoyaltyLevels: async () => ({ tier: 'silver', spentCents: 15000, silverMinCents: 10000, goldMinCents: 30000, platinumMinCents: 90000 }),
 } }));
 
 function renderScreen() {
@@ -36,4 +37,10 @@ test('modo pontos: mostra pontos e recompensas', async () => {
   const view = renderScreen();
   await waitFor(() => expect(view.getByText('SEUS PONTOS')).toBeTruthy());
   expect(view.getByText('Recompensas')).toBeTruthy();
+});
+
+test('D1-3: nível e quanto falta vêm das faixas do restaurante', async () => {
+  mockMode.mockReturnValue('points');
+  const view = renderScreen();
+  await waitFor(() => expect(view.getByText(/Nível: Prata · faltam R\$\s150,00 em consumo para Ouro/)).toBeTruthy());
 });

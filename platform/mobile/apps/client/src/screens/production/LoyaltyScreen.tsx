@@ -16,12 +16,14 @@ const ORANGE = '#FF4B22';
 const ORANGE_DARK = '#F2360C';
 const SUCCESS = '#18A865';
 
+// D1-3: os níveis são os do servidor; os cortes de gasto são de cada restaurante.
 const LEVELS = [
-  { name: 'Silver', threshold: 0 },
-  { name: 'Gold', threshold: 500 },
-  { name: 'Platinum', threshold: 2000 },
-  { name: 'Black', threshold: 5000 },
+  { key: 'bronze', name: 'Bronze', min: null },
+  { key: 'silver', name: 'Prata', min: 'silverMinCents' },
+  { key: 'gold', name: 'Ouro', min: 'goldMinCents' },
+  { key: 'platinum', name: 'Platina', min: 'platinumMinCents' },
 ] as const;
+const formatReais = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 const REWARDS: {
   code: string;
@@ -59,13 +61,22 @@ export default function LoyaltyScreen({ navigation }: any) {
   // P1-6: o loyalty_mode do restaurante decide o que aparece: só selos não mostra pontos, níveis nem resgate.
   const { capabilities } = useServiceTypeFor(program?.restaurantId);
   const showsPoints = capabilities?.loyaltyMode !== 'stamps';
-  const levelIndex = LEVELS.reduce((current, item, index) => points >= item.threshold ? index : current, 0);
+  const levelsQuery = useQuery({
+    queryKey: ['loyalty', 'levels', program?.restaurantId],
+    queryFn: () => customerBackend.getLoyaltyLevels(program!.restaurantId),
+    enabled: !!program,
+  });
+  const levels = levelsQuery.data;
+  const levelIndex = Math.max(0, LEVELS.findIndex((item) => item.key === (levels?.tier ?? program?.tier)));
   const level = LEVELS[levelIndex];
   const nextLevel = LEVELS[levelIndex + 1];
-  const pointsToNext = nextLevel ? Math.max(0, nextLevel.threshold - points) : 0;
-  const progress = nextLevel
-    ? Math.min(1, Math.max(0, (points - level.threshold) / (nextLevel.threshold - level.threshold)))
-    : 1;
+  const currentMin = level.min ? levels?.[level.min] ?? 0 : 0;
+  const nextMin = nextLevel?.min ? levels?.[nextLevel.min] ?? null : null;
+  const progress = !nextLevel ? 1
+    : nextMin ? Math.min(1, Math.max(0, (levels!.spentCents - currentMin) / (nextMin - currentMin))) : 0;
+  const levelText = !nextLevel ? `Nível: ${level.name} · nível máximo alcançado`
+    : nextMin ? `Nível: ${level.name} · faltam ${formatReais(Math.max(0, nextMin - levels!.spentCents))} em consumo para ${nextLevel.name}`
+      : `Nível: ${level.name}`;
 
   const redeem = useMutation({
     mutationFn: (rewardCode: string) => {
@@ -194,7 +205,7 @@ export default function LoyaltyScreen({ navigation }: any) {
               <Text style={styles.heroLabel}>SEUS PONTOS</Text>
               <Text style={styles.heroPoints}>{formatPoints(points)}</Text>
               <Text style={styles.heroNext}>
-                {nextLevel ? `Nível: ${level.name} · próximo nível em ${formatPoints(pointsToNext)} pts` : 'Nível: Black · nível máximo alcançado'}
+                {levelText}
               </Text>
               <View style={styles.progressTrack}>
                 <View style={[styles.progressBar, { width: `${Math.max(4, progress * 100)}%` }]} />
@@ -216,9 +227,9 @@ export default function LoyaltyScreen({ navigation }: any) {
 
             <View style={styles.tiers}>
               {LEVELS.map((item) => {
-                const active = item.name === level.name;
+                const active = item.key === level.key;
                 return (
-                  <View key={item.name} style={[styles.tier, active && styles.tierActive]}>
+                  <View key={item.key} style={[styles.tier, active && styles.tierActive]}>
                     <Text style={[styles.tierText, active && styles.tierTextActive]}>{item.name}</Text>
                   </View>
                 );

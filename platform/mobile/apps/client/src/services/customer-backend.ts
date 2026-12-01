@@ -522,6 +522,14 @@ export type CustomerLoyalty = {
   lastVisit: string | null;
   claimedRewards: CustomerLoyaltyClaim[];
 };
+export interface CustomerLoyaltyLevels {
+  tier: string;
+  spentCents: number;
+  silverMinCents: number | null;
+  goldMinCents: number | null;
+  platinumMinCents: number | null;
+}
+
 export type CustomerStampCard = { id: string; restaurantName: string; currentStamps: number; requiredStamps: number; reward: string };
 export type CustomerPromotion = { id: string; restaurantId: string; code: string; title: string; description: string | null; validUntil: string };
 
@@ -748,6 +756,8 @@ export interface CustomerBackend {
   listLoyalty(): Promise<CustomerLoyalty[]>;
   redeemLoyaltyReward(programId: string, rewardCode: string): Promise<void>;
   listStampCards(): Promise<CustomerStampCard[]>;
+  /** D1-3: nível do cliente e faixas de gasto do restaurante. */
+  getLoyaltyLevels(restaurantId: string): Promise<CustomerLoyaltyLevels | null>;
   listPromotions(restaurantId?: string): Promise<CustomerPromotion[]>;
   getWalletSnapshot(): Promise<CustomerWalletSnapshot>;
   addPixPaymentMethod(pixKey: string, setDefault?: boolean): Promise<CustomerWalletSnapshot>;
@@ -2263,6 +2273,12 @@ export const customerBackend: CustomerBackend = {
         claimedRewards: claims,
       };
     });
+  },
+
+  async getLoyaltyLevels(restaurantId) {
+    const { data, error } = await (getSupabaseClient() as any).rpc('customer_loyalty_levels', { p_restaurant_id: restaurantId });
+    if (error) throw error;
+    return (data ?? null) as CustomerLoyaltyLevels | null;
   },
 
   async listStampCards() {

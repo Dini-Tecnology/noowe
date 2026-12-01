@@ -234,3 +234,8 @@ test('D1-1: harmonização só sugere bebida disponível no cardápio', () => {
   expect(suggestPairingFromMenu({ name: 'Ceviche', description: null }, drinks)).toBe('Combina com Prosecco.');
   expect(suggestPairingFromMenu({ name: 'Pudim', description: 'sobremesa' }, drinks)).toBe('Peça ao garçom uma bebida da casa para este prato.');
 });
+
+test('D1-1: sem bebida no cardápio, não há sugestão de texto fixo', () => {
+  const { suggestPairingFromMenu } = jest.requireActual('../screens/production/home-restaurant-ui');
+  expect(suggestPairingFromMenu({ name: 'Ceviche', description: null }, [])).toBeNull();
+});
