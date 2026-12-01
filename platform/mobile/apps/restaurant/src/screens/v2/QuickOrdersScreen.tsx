@@ -231,6 +231,13 @@ export default function QuickOrdersScreen() {
               <Text style={styles.btnText}>Aprovar conferência</Text>
             </TouchableOpacity>
           )}
+          {!!order.stampRewardCardId && (
+            <TouchableOpacity style={[styles.btn, { backgroundColor: '#7C3AED' }]} disabled={busy}
+              onPress={() => { void run(() => supabaseApiAdapter.redeemStampReward(order.stampRewardCardId!), 'Prêmio não registrado'); }}
+              accessibilityRole="button">
+              <Text style={styles.btnText}>Entregar prêmio de selos</Text>
+            </TouchableOpacity>
+          )}
           {actions.recall && (
             <TouchableOpacity style={[styles.btn, { backgroundColor: colors.primary }]} disabled={busy}
               onPress={() => { void run(() => supabaseApiAdapter.recallQuickPickup(order.id), 'Não foi possível chamar'); }}

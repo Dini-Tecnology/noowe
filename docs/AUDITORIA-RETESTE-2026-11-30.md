@@ -36,12 +36,7 @@ parciais e dos bugs apontados foi corrigida (abaixo); **não houve uma terceira 
   funções do banco, gerar um build e então remover as colunas.
 
 ### Parcial: comportamento
-| Item | O que falta |
-|---|---|
-| O7-3 | "Retirar" e "Entregar" do salão entregam sem passar pelo Chef (só alergia trava). Aguarda decisão. |
-| N2-5 | Só quem está na comanda passa por aprovação ao cancelar (decisão 5 de 29/11). Aguarda decisão. |
-| C1-4 | Quem sai com parcela passa a parte ao titular (ADR-032). Aguarda decisão. |
-| Selos | O cartão completo não abre um novo ciclo. Aguarda a regra de quando começa o próximo. |
+Nenhum item de comportamento da 2ª auditoria ficou sem tratamento. As decisões estão em `DECISOES-QA-2026-11-29.md`.
 
 ### Corrigido depois da lista de parciais (branch `fix/parciais-reteste`)
 | Item | Correção | Teste |
@@ -53,10 +48,14 @@ parciais e dos bugs apontados foi corrigida (abaixo); **não houve uma terceira 
 | F3-6 | Intervalo e permanência mínima vêm do restaurante; "6+" aceita o número real. O servidor não confere a grade de horários | pgTAP 148, Jest |
 | D1-1 | Sem bebida no cardápio, não há sugestão | Jest |
 | D1-3 | Níveis e faixas de consumo do restaurante | pgTAP 149, Jest |
+| N2-5 | Cancelamento depois de confirmado vai à aprovação para quem não é Gerente nem Dono (`20261130410000`) | pgTAP 150 |
+| O7-3 | Com Expedição ligada, "Retirar" e "Entregar" não entregam (`20261130420000`, segurada até o build) | pgTAP 150 |
+| C1-4 (saída sem pagar) | Mantido o ADR-032 | pgTAP 36 |
+| Selos | Cartão completo guardado, novo ciclo e resgate registrado pela equipe (`20261130440000`) | pgTAP 151, Jest |
 | AMBIENTE | O deploy de produção oculta os restaurantes de demonstração (o passo ainda não foi executado: não há produção) | sem teste |
 
-**Ordem para a `20261130380000`:** instalar primeiro o build com esta branch e só depois aplicar a migração. O app anterior
-não envia a confirmação e seria recusado em pedido com alergia.
+**Ordem para a `20261130380000` e a `20261130420000`:** instalar primeiro o build com esta branch e só depois aplicar. O app
+anterior não envia a confirmação de alergia e mostraria erro em "Retirar" e "Entregar" onde a expedição está ligada.
 
 ### Parcial: só falta o teste
 PAG-04/06 na tela da mesa, histórico "Estornado", faixa da Home (MX-01, PADRONIZAÇÃO), G1-1, APP-01 no servidor,

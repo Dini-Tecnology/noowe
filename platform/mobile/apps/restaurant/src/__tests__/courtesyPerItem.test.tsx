@@ -56,6 +56,8 @@ describe('pedir cortesia por item', () => {
 });
 
 describe('Central de Aprovações mostra a cortesia', () => {
+  // A primeira carga da tela é pesada; fora do teste para não consumir o prazo do waitFor.
+  beforeAll(() => { require('../screens/v2/OwnerHubScreen'); });
   beforeEach(() => {
     mockRoles.serverRoles = ['manager']; mockRoles.serverRole = 'manager';
     mockApprovals.length = 0;

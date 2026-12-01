@@ -530,7 +530,7 @@ export interface CustomerLoyaltyLevels {
   platinumMinCents: number | null;
 }
 
-export type CustomerStampCard = { id: string; restaurantName: string; currentStamps: number; requiredStamps: number; reward: string };
+export type CustomerStampCard = { id: string; restaurantName: string; currentStamps: number; requiredStamps: number; reward: string; rewardReady: boolean };
 export type CustomerPromotion = { id: string; restaurantId: string; code: string; title: string; description: string | null; validUntil: string };
 
 export type CustomerPaymentMethod = {
@@ -2284,13 +2284,13 @@ export const customerBackend: CustomerBackend = {
   async listStampCards() {
     const userId = await requireUserId();
     const { data, error } = await (getSupabaseClient() as any).from('stamp_cards')
-      .select('id, current_stamps, required_stamps, reward_description, restaurant:restaurants(name)')
-      .eq('user_id', userId).order('current_stamps', { ascending: false });
+      .select('id, current_stamps, required_stamps, reward_description, completed, restaurant:restaurants(name)')
+      .eq('user_id', userId).is('redeemed_at', null).order('current_stamps', { ascending: false });
     if (error) throw error;
     return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
       id: String(row.id), restaurantName: String(objectValue(row.restaurant).name ?? 'Restaurante'),
       currentStamps: numberValue(row.current_stamps), requiredStamps: numberValue(row.required_stamps),
-      reward: String(row.reward_description ?? ''),
+      reward: String(row.reward_description ?? ''), rewardReady: row.completed === true,
     }));
   },
 

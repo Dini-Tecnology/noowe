@@ -1479,7 +1479,7 @@ export function ManagerApprovalsView({ colors, hideWhenEmpty = false }: { colors
   if (hideWhenEmpty && !error && approvals.length === 0) return null;
 
   return (
-    <View style={styles.managerApprovalList}>
+    <View style={[styles.managerApprovalList, hideWhenEmpty && { marginBottom: 12 }]}>
       {hideWhenEmpty ? <SectionTitle title="Central de Aprovações" colors={colors} /> : null}
       <View style={[styles.approvalsSummary, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
         <ShieldAlert size={17} color="#16A66A" />
