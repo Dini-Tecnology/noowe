@@ -60,7 +60,11 @@ export default function HarmonizacaoScreen({ route, navigation }: any) {
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Harmonização</Text>
         </View>
-        <Text style={styles.subtitle}>Sugestões de harmonização para os pratos do cardápio.</Text>
+        <Text style={styles.subtitle}>
+          {!menu.isLoading && drinks.length === 0
+            ? 'Este cardápio ainda não tem bebidas para sugerir.'
+            : 'Sugestões de harmonização para os pratos do cardápio.'}
+        </Text>
 
         <StateView
           loading={menu.isLoading}
@@ -76,10 +80,12 @@ export default function HarmonizacaoScreen({ route, navigation }: any) {
               <ItemImage uri={item.imageUrl} style={styles.image} />
               <View style={styles.content}>
                 <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
-                <View style={styles.pairingRow}>
-                  <Ionicons name="wine-outline" size={15} color={colors.primary} />
-                  <Text style={styles.pairingText}>{suggestPairingFromMenu(item, drinks)}</Text>
-                </View>
+                {drinks.length > 0 && (
+                  <View style={styles.pairingRow}>
+                    <Ionicons name="wine-outline" size={15} color={colors.primary} />
+                    <Text style={styles.pairingText}>{suggestPairingFromMenu(item, drinks)}</Text>
+                  </View>
+                )}
               </View>
             </View>
           ))}

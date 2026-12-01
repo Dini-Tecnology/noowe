@@ -204,10 +204,11 @@ const PAIRING_RULES: { keywords: string[]; suggestion: string; drinkKeywords: st
  * D1-1: a harmonização só sugere o que está no cardápio e disponível agora. Sem bebida compatível, não inventa: pede ao
  * garçom. Sem bebida nenhuma no cardápio, mostra só o estilo, como dica.
  */
-export function suggestPairingFromMenu(item: { name: string; description: string | null }, drinks: { name: string; description: string | null }[]): string {
+export function suggestPairingFromMenu(item: { name: string; description: string | null }, drinks: { name: string; description: string | null }[]): string | null {
   const haystack = `${item.name} ${item.description ?? ''}`.toLowerCase();
   const rule = PAIRING_RULES.find((r) => r.keywords.some((word) => haystack.includes(word)));
-  if (!drinks.length) return rule?.suggestion ?? DEFAULT_PAIRING;
+  // D1-1: sem bebida no cardápio não há o que sugerir.
+  if (!drinks.length) return null;
   const keywords = rule?.drinkKeywords ?? ['espumante', 'brut'];
   const matches = drinks.filter((d) => keywords.some((k) => `${d.name} ${d.description ?? ''}`.toLowerCase().includes(k))).slice(0, 2);
   return matches.length ? `Combina com ${matches.map((d) => d.name).join(' ou ')}.` : 'Peça ao garçom uma bebida da casa para este prato.';

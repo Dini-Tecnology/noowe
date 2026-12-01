@@ -112,6 +112,9 @@ export default function CreateReservationScreen({ route, navigation }: any) {
   const leadMinutes = policies?.reservationMinLeadMin ?? 0;
   // Sem o parâmetro carregado, o calendário não inventa um limite: o servidor confere.
   const maxLeadDays = policies?.reservationMaxLeadDays ?? null;
+  const slotInterval = policies?.reservationSlotIntervalMin;
+  const minStay = policies?.reservationMinStayMin;
+  const maxParty = policies?.reservationMaxParty ?? null;
   const reservationsUnavailable = !!restaurantId && serviceTypeStatus !== 'loading' && !features.reservations;
 
   const openDates = useMemo(() => upcomingOpenDates(openingHours), [openingHours]);
@@ -128,7 +131,9 @@ export default function CreateReservationScreen({ route, navigation }: any) {
 
   const selectedDate = useMemo(() => parseDateKey(selectedDateKey), [selectedDateKey]);
   const selectedDayHours = useMemo(() => hoursOfDate(openingHours, selectedDate), [openingHours, selectedDate]);
-  const partySize = guests === '6+' ? 6 : Number(guests);
+  // F3-6: em "6+" a pessoa informa o número real, até o máximo do restaurante.
+  const [bigParty, setBigParty] = useState(6);
+  const partySize = guests === '6+' ? bigParty : Number(guests);
 
   // Relógio ticando de minuto em minuto. Sem isso, `buildTimeSlots` congela o
   // `now` na primeira montagem e um slot que já passou do limite de antecedência
@@ -141,10 +146,10 @@ export default function CreateReservationScreen({ route, navigation }: any) {
 
   const candidateTimes = useMemo(() => {
     if (!selectedDayHours || selectedDayHours.closed) return [];
-    return buildTimeSlots(selectedDayHours, selectedDate, new Date(), leadMinutes);
+    return buildTimeSlots(selectedDayHours, selectedDate, new Date(), leadMinutes, { intervalMin: slotInterval, minStayMin: minStay });
     // `nowTick` é intencional na lista — força recálculo periódico.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDayHours, selectedDate, nowTick, leadMinutes]);
+  }, [selectedDayHours, selectedDate, nowTick, leadMinutes, slotInterval, minStay]);
 
   const candidateSlotIsoList = useMemo(
     () => candidateTimes.map((time) => timeToIsoOnDate(time, selectedDate)),
@@ -228,7 +233,7 @@ export default function CreateReservationScreen({ route, navigation }: any) {
       return customerBackend.createReservation({
         restaurantId,
         reservationTime: reservationDate.toISOString(),
-        partySize: guests === '6+' ? 6 : Number(guests),
+        partySize,
         specialRequests: notes || undefined,
       });
     },
@@ -384,6 +389,15 @@ export default function CreateReservationScreen({ route, navigation }: any) {
               <SelectChip key={g} label={g} variant="circle" selected={guests === g} onPress={() => setGuests(g)} />
             ))}
           </View>
+          {guests === '6+' && (
+            <View style={styles.chipRow}>
+              <SelectChip label="−" accessibilityLabel="Menos um convidado" selected={false}
+                onPress={() => setBigParty((n) => Math.max(6, n - 1))} />
+              <SelectChip label={`${bigParty} pessoas`} selected onPress={() => {}} />
+              <SelectChip label="+" accessibilityLabel="Mais um convidado" selected={false}
+                onPress={() => setBigParty((n) => (maxParty ? Math.min(maxParty, n + 1) : n + 1))} />
+            </View>
+          )}
         </SelectionSection>
 
         <ObservationsField value={notes} onChangeText={setNotes} compact />

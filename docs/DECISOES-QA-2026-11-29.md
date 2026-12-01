@@ -42,3 +42,12 @@ O responsável pelo projeto delegou à recomendação técnica as decisões que 
 | 7 | Aceita: a fatura vence mesmo sem ter chegado ao Asaas. | Sem isso, um restaurante sem CNPJ nunca teria fatura vencida. |
 | — | Vendedor de registro: o restaurante vende e a NOOWE intermedeia (ADR-035). A cobrança passa a dizer de qual restaurante é a compra. | O restaurante já emite a NFC-e do consumo. O tratamento tributário do valor que passa pela conta da NOOWE fica para o contador confirmar. |
 | — | Pedido Quick parado: cancelado no prazo do restaurante (padrão 12 h), e o pago é estornado (ADR-036). | No Quick não há entrega sem o código de retirada. É a mesma regra do aceite sem resposta e do restaurante fechado. |
+
+## Decisões de 30/11 e 01/12 (escolha delegada pelo responsável do projeto)
+
+| Tema | Decisão | Por quê | Onde está no código |
+|---|---|---|---|
+| N2-5 alteração após a confirmação | Depois de confirmado, quem não é Gerente nem Dono pede aprovação para cancelar ou devolver. Na própria comanda continua o MX-24. | É o texto da spec 3.4 e o esperado no reteste. | `private.item_cancel_needs_approval` |
+| O7-3 expedição | Com a Expedição ligada (padrão no Fine, ADR-028), prato pronto só sai pela liberação de Chef, Gerente ou Dono. | "Expedição liberada pelo Chef" é o esperado no reteste; o ADR-028 já previa a opção. | `private.expedition_enabled`, `private.require_released_by_expedition` |
+| C1-4 quem sai sem pagar | Mantido o ADR-032: a parte fica com o titular e as parcelas dos outros não mudam. Entrada e saída de pessoas refazem a divisão igual. | Redividir faria quem ficou pagar mais sem ter pedido; o ADR já estava aceito. | `public.customer_abandon_share`, gatilhos `resplit_on_*` |
+| Cartão de selos | Completou, fica guardado para o resgate; o selo seguinte abre outro cartão. A equipe registra a entrega do prêmio. | O cliente não perde o prêmio nem vê "11 de 10". | `restaurant_confirm_pickup`, `restaurant_redeem_stamp_reward` |

@@ -1,8 +1,8 @@
 import { parseDaySchedule, type Shift } from '@okinawa/shared/utils/opening-hours';
 
-/** Restaurante precisa de ao menos essa janela para o pedido acontecer. */
-export const MIN_STAY_MINUTES = 60;
-export const SLOT_INTERVAL_MINUTES = 30;
+/** Valem só enquanto o parâmetro do restaurante não chegou (F3-6). */
+export const DEFAULT_GRID = { intervalMin: 30, minStayMin: 60 } as const;
+export type SlotGrid = { intervalMin?: number | null; minStayMin?: number | null };
 export interface DayHours {
   shifts: Shift[];
   closed: boolean;
@@ -19,11 +19,13 @@ export function toDateKey(date: Date): string {
 }
 
 /**
- * Gera slots de 30 em 30 minutos entre `open` e `close - MIN_STAY_MINUTES`,
+ * Gera os horários entre `open` e `close - permanência mínima`, no intervalo do restaurante,
  * filtrando o passado quando a data selecionada é hoje. `leadMinutes` é a antecedência
  * mínima do restaurante (F3-6), a mesma que o servidor confere.
  */
-export function buildTimeSlots(hours: DayHours, date: Date, now = new Date(), leadMinutes = 0): string[] {
+export function buildTimeSlots(hours: DayHours, date: Date, now = new Date(), leadMinutes = 0, grid: SlotGrid = {}): string[] {
+  const interval = grid.intervalMin || DEFAULT_GRID.intervalMin;
+  const minStay = grid.minStayMin ?? DEFAULT_GRID.minStayMin;
   const isToday = toDateKey(date) === toDateKey(now);
   const minMinutesToday = isToday ? now.getHours() * 60 + now.getMinutes() + leadMinutes : -Infinity;
   const slots = new Set<string>();
@@ -35,8 +37,8 @@ export function buildTimeSlots(hours: DayHours, date: Date, now = new Date(), le
     // Fechamento pós-meia-noite (ex.: 00:30) rola para o dia seguinte.
     const rawCloseMin = closeH * 60 + closeM;
     const closeMin = rawCloseMin <= openMin ? rawCloseMin + 24 * 60 : rawCloseMin;
-    const lastSlot = closeMin - MIN_STAY_MINUTES;
-    for (let minutes = openMin; minutes <= lastSlot; minutes += SLOT_INTERVAL_MINUTES) {
+    const lastSlot = closeMin - minStay;
+    for (let minutes = openMin; minutes <= lastSlot; minutes += interval) {
       if (minutes < minMinutesToday) continue;
       const displayMinutes = minutes % (24 * 60);
       const h = Math.floor(displayMinutes / 60);

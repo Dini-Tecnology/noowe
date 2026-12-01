@@ -43,7 +43,7 @@ export function MyTipsPanel() {
 }
 
 const styles = StyleSheet.create({
-  panel: { borderWidth: 1, borderRadius: 16, padding: 14, marginBottom: 16, gap: 8 },
+  panel: { borderWidth: 1, borderRadius: 16, padding: 14, marginTop: 12, marginBottom: 16, gap: 8 },
   title: { fontSize: 15, fontWeight: '800' },
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   hint: { fontSize: 12 },

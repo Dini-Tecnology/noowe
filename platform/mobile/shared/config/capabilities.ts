@@ -79,6 +79,9 @@ export type RestaurantCapabilityPolicies = {
   /** F3-6: antecedência mínima e horizonte da reserva, do restaurante. */
   reservationMinLeadMin?: number | null;
   reservationMaxLeadDays?: number | null;
+  reservationSlotIntervalMin?: number | null;
+  reservationMinStayMin?: number | null;
+  reservationMaxParty?: number | null;
   pickupSlotLeadMin?: number | null;
   pickupSlotCount?: number | null;
   stampsPerReward: number | null;

@@ -438,6 +438,10 @@ export type QuickPanelOrder = {
   pickupExpiresAt: string | null;
   pickedUpAt: string | null;
   recallCount: number;
+  /** C1-2: alergia de quem vai receber; a conferência exige confirmação. */
+  allergyNote?: string | null;
+  /** Cartão de selos completo do cliente, ainda sem o prêmio entregue. */
+  stampRewardCardId?: string | null;
   acceptDeadline: string | null;
   tab: QuickPanelTab | null;
   items: { id: string; menu_item_id: string; name?: string; quantity: number; status: string }[];
@@ -532,6 +536,7 @@ export interface SupabaseApiAdapter {
   confirmQuickPickup(orderId: string, pickupCode: string): Promise<any>;
   /** Retirada por código digitado: o servidor acha o pedido pronto do dia com esse código. */
   confirmQuickPickupByCode(restaurantId: string, pickupCode: string): Promise<any>;
+  redeemStampReward(cardId: string): Promise<any>;
   /** Painel Quick: pedidos por aba + configurações (roda as expirações antes de ler). */
   getQuickPanel(restaurantId: string): Promise<QuickPanel>;
   acceptQuickOrder(orderId: string): Promise<any>;
@@ -988,6 +993,12 @@ export const supabaseApiAdapter: SupabaseApiAdapter = {
       p_order_id: orderId,
       p_pickup_code: pickupCode,
     });
+    if (error) throw error;
+    return data;
+  },
+
+  async redeemStampReward(cardId: string) {
+    const { data, error } = await (getSupabaseClient() as any).rpc('restaurant_redeem_stamp_reward', { p_card_id: cardId });
     if (error) throw error;
     return data;
   },

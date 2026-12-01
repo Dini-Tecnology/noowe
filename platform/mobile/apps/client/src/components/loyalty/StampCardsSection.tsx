@@ -16,7 +16,9 @@ export function StampCardsSection() {
       {cards.data.map((card) => (
         <View key={card.id} style={[styles.card, { borderColor: colors.border, backgroundColor: colors.card }]}>
           <Text style={{ color: colors.foreground, fontWeight: '700' }}>{card.restaurantName}</Text>
-          <Text style={{ color: colors.foreground }}>{card.currentStamps} de {card.requiredStamps} selos</Text>
+          {/* Cartão antigo pode ter passado do exigido: nunca mostrar "11 de 10". */}
+          <Text style={{ color: colors.foreground }}>{Math.min(card.currentStamps, card.requiredStamps)} de {card.requiredStamps} selos</Text>
+          {card.rewardReady && <Text style={{ color: colors.foreground, fontWeight: '800' }}>Prêmio disponível: peça no balcão</Text>}
           <Text style={{ color: colors.foregroundSecondary, fontSize: 12 }}>{card.reward}</Text>
         </View>
       ))}

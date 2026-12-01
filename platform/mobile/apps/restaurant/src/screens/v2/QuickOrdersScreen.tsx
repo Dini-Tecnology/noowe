@@ -99,6 +99,17 @@ export default function QuickOrdersScreen() {
     }
   }, [load]);
 
+  // C1-2: com alergia, a conferência só fecha depois de a pessoa confirmar que olhou.
+  const approveCheck = useCallback((order: QuickPanelOrder) => {
+    const send = (allergy: boolean) => void run(() => supabaseApiAdapter.completeQuickQualityCheck(
+      order.id, true, { items: true, packaging: true, ...(allergy ? { allergy: true } : {}) }), 'Conferência não concluída');
+    if (!order.allergyNote) return send(false);
+    Alert.alert('Alergia neste pedido', `${order.allergyNote}. Você conferiu o preparo para essa alergia?`, [
+      { text: 'Voltar', style: 'cancel' },
+      { text: 'Conferi', onPress: () => send(true) },
+    ]);
+  }, [run]);
+
   const togglePaused = useCallback((paused: boolean) => {
     if (!restaurantId) return;
     void run(() => supabaseApiAdapter.setQuickOrdersPaused(restaurantId, paused), 'Não foi possível alterar os pedidos');
@@ -139,6 +150,7 @@ export default function QuickOrdersScreen() {
     head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     name: { fontSize: 15, fontWeight: '800', color: colors.foreground },
     meta: { fontSize: 12, color: colors.foregroundSecondary },
+    allergy: { fontSize: 13, fontWeight: '800', color: '#B91C1C' },
     item: { fontSize: 13, color: colors.foreground },
     itemRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     link: { fontSize: 12, fontWeight: '700', color: '#DC2626' },
@@ -202,6 +214,7 @@ export default function QuickOrdersScreen() {
           <Text style={styles.timer} accessibilityLabel={`Prazo de retirada ${formatClock(pickup)}`}>{formatClock(pickup)}</Text>
         )}
         {order.recallCount > 0 && <Text style={styles.meta}>{`Cliente chamado ${order.recallCount}x`}</Text>}
+        {!!order.allergyNote && <Text style={styles.allergy}>{`Alergia: ${order.allergyNote}`}</Text>}
 
         <View style={styles.actions}>
           {actions.accept && (
@@ -213,9 +226,16 @@ export default function QuickOrdersScreen() {
           )}
           {actions.approveCheck && (
             <TouchableOpacity style={[styles.btn, { backgroundColor: '#16A34A' }]} disabled={busy}
-              onPress={() => { void run(() => supabaseApiAdapter.completeQuickQualityCheck(order.id, true, { items: true, packaging: true }), 'Conferência não concluída'); }}
+              onPress={() => approveCheck(order)}
               accessibilityRole="button">
               <Text style={styles.btnText}>Aprovar conferência</Text>
+            </TouchableOpacity>
+          )}
+          {!!order.stampRewardCardId && (
+            <TouchableOpacity style={[styles.btn, { backgroundColor: '#7C3AED' }]} disabled={busy}
+              onPress={() => { void run(() => supabaseApiAdapter.redeemStampReward(order.stampRewardCardId!), 'Prêmio não registrado'); }}
+              accessibilityRole="button">
+              <Text style={styles.btnText}>Entregar prêmio de selos</Text>
             </TouchableOpacity>
           )}
           {actions.recall && (

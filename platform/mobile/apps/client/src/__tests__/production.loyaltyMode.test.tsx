@@ -14,8 +14,10 @@ jest.mock('../screens/production/shared', () => ({ StateView: () => null, useQue
 jest.mock('../services/customer-backend', () => ({ __esModule: true, default: {
   listLoyalty: async () => [{ id: 'p1', restaurantId: 'r1', restaurantName: 'Casa', points: 120, totalVisits: 2, tier: 'bronze', lastVisit: null, claimedRewards: [] }],
   listOrders: async () => ({ data: [], nextCursor: null }),
-  listStampCards: async () => [{ id: 's1', restaurantName: 'Balcão', currentStamps: 3, requiredStamps: 10, reward: 'Um lanche' }],
+  listStampCards: async () => [{ id: 's1', restaurantName: 'Balcão', currentStamps: 3, requiredStamps: 10, reward: 'Um lanche', rewardReady: false },
+    { id: 's2', restaurantName: 'Quiosque', currentStamps: 11, requiredStamps: 10, reward: 'Um suco', rewardReady: true }],
   redeemLoyaltyReward: jest.fn(),
+  getLoyaltyLevels: async () => ({ tier: 'silver', spentCents: 15000, silverMinCents: 10000, goldMinCents: 30000, platinumMinCents: 90000 }),
 } }));
 
 function renderScreen() {
@@ -36,4 +38,18 @@ test('modo pontos: mostra pontos e recompensas', async () => {
   const view = renderScreen();
   await waitFor(() => expect(view.getByText('SEUS PONTOS')).toBeTruthy());
   expect(view.getByText('Recompensas')).toBeTruthy();
+});
+
+test('D1-3: nível e quanto falta vêm das faixas do restaurante', async () => {
+  mockMode.mockReturnValue('points');
+  const view = renderScreen();
+  await waitFor(() => expect(view.getByText(/Nível: Prata · faltam R\$\s150,00 em consumo para Ouro/)).toBeTruthy());
+});
+
+test('selos: o cartão completo mostra o prêmio e nunca passa do exigido', async () => {
+  mockMode.mockReturnValue('stamps');
+  const view = renderScreen();
+  await waitFor(() => expect(view.getByText('10 de 10 selos')).toBeTruthy());
+  expect(view.queryByText('11 de 10 selos')).toBeNull();
+  expect(view.getByText('Prêmio disponível: peça no balcão')).toBeTruthy();
 });
