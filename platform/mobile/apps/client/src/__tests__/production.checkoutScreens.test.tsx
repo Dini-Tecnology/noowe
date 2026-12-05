@@ -171,3 +171,19 @@ test('conta quitada no salão: a prévia antiga não mostra "Você paga" nem "Pa
   expect(view.queryByText('Pagar e concluir minha conta')).toBeNull();
   client.clear();
 });
+
+test('o item mostra para quem ele é, não quem lançou o pedido', async () => {
+  mockBill.mockResolvedValue({
+    items: [{ orderItemId: 'i1', dinerId: 'd2', dinerName: 'Bruno', placedByIsMe: true, placedByName: 'Ana', totalPrice: 68, quantity: 1, name: 'Risoto' }],
+    participants: [{ dinerId: 'd1', isMe: true, displayName: 'Ana', isHost: true }, { dinerId: 'd2', isMe: false, displayName: 'Convidado', isHost: false }],
+    subtotal: 68, serviceFeePercent: 10,
+  });
+  mockPreview.mockResolvedValue(myPlan);
+  mockShares.mockReturnValue([]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  const view = render(<QueryClientProvider client={client}><FecharContaScreen navigation={navigation()} route={{}} /></QueryClientProvider>);
+  await waitFor(() => expect(view.getByText('Risoto')).toBeTruthy());
+  expect(view.getByText('Bruno')).toBeTruthy();
+  expect(view.queryByText('Você')).toBeNull();
+  client.clear();
+});
