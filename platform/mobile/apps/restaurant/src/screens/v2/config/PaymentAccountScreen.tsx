@@ -31,6 +31,12 @@ const EMPTY_FORM = {
 };
 type FormKey = keyof typeof EMPTY_FORM;
 
+/** 00.000.000/0000-00 enquanto digita; só dígitos entram. */
+export function maskCnpj(value: string): string {
+  const d = value.replace(/\D/g, '').slice(0, 14);
+  return d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2');
+}
+
 const FIELDS: { key: FormKey; label: string; keyboard?: 'email-address' | 'number-pad' | 'phone-pad' }[] = [
   { key: 'name', label: 'Razão social' },
   { key: 'cnpj', label: 'CNPJ', keyboard: 'number-pad' },
@@ -58,6 +64,7 @@ const ERROR_COPY: Record<string, string> = {
   invalid_request: 'Confira os campos do formulário.',
   payments_not_configured: 'O recebimento online ainda não foi liberado pela NOOWE. Fale com o suporte.',
   provider_account_exists: 'Este CNPJ já tem uma conta no Asaas. Fale com o suporte da NOOWE para vinculá-la.',
+  provider_forbidden: 'O Asaas não autorizou o cadastro desta conta (permissão de subconta). Repetir não resolve: fale com o suporte da NOOWE.',
   provider_unavailable: 'O Asaas não respondeu. Tente de novo em alguns minutos.',
   account_attach_failed: 'A conta foi criada, mas não conseguimos salvá-la. Não tente de novo: fale com o suporte da NOOWE.',
 };
@@ -191,7 +198,8 @@ export default function PaymentAccountScreen() {
                     <TextInput
                       accessibilityLabel={field.label}
                       value={form[field.key]}
-                      onChangeText={(value) => setForm((current) => ({ ...current, [field.key]: value }))}
+                      onChangeText={(value) => setForm((current) => ({ ...current, [field.key]: field.key === 'cnpj' ? maskCnpj(value) : value }))}
+                      autoCorrect={false}
                       keyboardType={field.keyboard}
                       autoCapitalize={field.keyboard === 'email-address' ? 'none' : undefined}
                       style={[styles.input, { borderColor: colors.border, color: colors.foreground }]}

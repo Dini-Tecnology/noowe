@@ -166,6 +166,15 @@ test("recusa do Asaas (400) devolve a mensagem; falha de rede pede nova tentativ
   assert.ok(!down.calls.some((c) => c.fn === "service_payment_account_attach"));
 });
 
+test("F27: 403 do Asaas vira provider_forbidden, sem pedir nova tentativa", async () => {
+  const forbidden = setup({ createError: new AsaasError(403, null, "403") });
+  const res = await handleAccount(req(startBody), forbidden.deps);
+  assert.equal(res.status, 502);
+  const body = await res.json();
+  assert.equal(body.error, "provider_forbidden");
+  assert.equal(body.retryable, undefined);
+});
+
 test("attach insiste antes de desistir, porque a chave não volta", async () => {
   const flaky = setup({ attachErrors: 2 });
   assert.equal((await handleAccount(req(startBody), flaky.deps)).status, 200);

@@ -118,6 +118,8 @@ async function start(body: any, userId: string, deps: PaymentDeps): Promise<Resp
       const message = errors?.errors?.map((e) => e.description).filter(Boolean).join(" ") || null;
       return json({ error: "provider_rejected", message }, 422);
     }
+    // F27: o Asaas recusou a própria chave (permissão de subconta): repetir não resolve, é com o suporte deles.
+    if (status === 401 || status === 403) return json({ error: "provider_forbidden" }, 502);
     return json({ error: "provider_unavailable", retryable: true }, 502);
   }
 
