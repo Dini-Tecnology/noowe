@@ -418,7 +418,7 @@ test('CPF na nota: o CPF salvo com aceite já vem marcado; desmarcado vai nulo',
   await screen.findByText('Total a pagar');
   expect(screen.getByText(/consumidor não identificado/)).toBeTruthy();
   // QA 29/11: a pessoa aceitou guardar o CPF para as próximas compras; ele já vem na nota.
-  await waitFor(() => expect(screen.getByTestId('receipt-document-input').props.value).toBe('529.982.247-25'));
+  await waitFor(() => expect(screen.getByTestId('receipt-document-input').props.value).toBe('•••.982.247-••'));  // F19: o CPF salvo aparece mascarado
   fireEvent(screen.getByTestId('receipt-document-switch'), 'valueChange', false);
   expect(screen.queryByTestId('receipt-document-input')).toBeNull();
   fireEvent.press(screen.getByTestId('pay-button'));

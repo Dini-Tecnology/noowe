@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { t } from '@okinawa/shared/i18n';
 import ApiService from '@okinawa/shared/services/api';
+import { SavedTaxDocumentCard } from '../../components/payment/SavedTaxDocumentCard';
 import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 
 interface ConsentRecord {
@@ -146,6 +147,7 @@ export default function ManageConsentsScreen() {
       })}
 
       {/* Export Data Section */}
+      <SavedTaxDocumentCard />
       <View style={styles.exportSection}>
         <Text style={[styles.exportTitle, { color: colors.foreground }]}>
           Exportar Meus Dados

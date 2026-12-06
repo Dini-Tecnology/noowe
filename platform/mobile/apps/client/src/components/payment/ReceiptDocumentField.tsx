@@ -63,6 +63,7 @@ export function ReceiptDocumentField({ value, onChange, fallback }: {
     const document = value.document || (fallback && isValidTaxDocument(fallback) ? formatTaxDocument(fallback) : '');
     onChange({ ...value, enabled: true, document });
   };
+  const [editing, setEditing] = useState(false);
   const usingSaved = saved !== null && taxDocumentDigits(value.document) === saved;
   const invalid = value.enabled && taxDocumentDigits(value.document).length > 0 && !isValidTaxDocument(value.document)
     && [11, 14].includes(taxDocumentDigits(value.document).length);
@@ -83,7 +84,8 @@ export function ReceiptDocumentField({ value, onChange, fallback }: {
             placeholderTextColor={colors.foregroundMuted}
             keyboardType="number-pad"
             maxLength={18}
-            value={value.document}
+            value={usingSaved && !editing ? maskTaxDocument(value.document) : value.document}
+            onFocus={() => setEditing(true)}
             onChangeText={(document) => onChange({ ...value, document: maskTaxDocumentTyping(document) })}
             onBlur={() => { if (isValidTaxDocument(value.document)) onChange({ ...value, document: formatTaxDocument(value.document) }); }}
             accessibilityLabel="CPF na nota"
