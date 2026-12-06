@@ -363,12 +363,14 @@ describe('RestaurantScreen — Quick Service: o totem dentro do app (ADR-013)', 
         },
       });
       mockGetQuickStatus.mockResolvedValue(status('closing'));
-      const { findByText, queryByText } = renderScreen();
-      await findByText('Encerrando pedidos');
+      const { getByText, queryByText } = renderScreen();
+      // Com timers falsos o findByText não termina: avança o relógio na mão e usa getByText.
+      await act(async () => { await jest.advanceTimersByTimeAsync(1_000); });
+      expect(getByText('Encerrando pedidos')).toBeTruthy();
       mockGetQuickStatus.mockResolvedValue(status('open'));
-      await act(async () => { jest.advanceTimersByTime(61_000); });
-      await waitFor(() => expect(queryByText('Encerrando pedidos')).toBeNull());
-      expect(await findByText('Aceitando pedidos')).toBeTruthy();
+      await act(async () => { await jest.advanceTimersByTimeAsync(61_000); });
+      expect(queryByText('Encerrando pedidos')).toBeNull();
+      expect(getByText('Aceitando pedidos')).toBeTruthy();
     } finally {
       jest.useRealTimers();
     }
