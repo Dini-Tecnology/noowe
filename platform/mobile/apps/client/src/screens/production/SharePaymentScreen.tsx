@@ -113,9 +113,10 @@ export default function SharePaymentScreen({ route, navigation }: any) {
 
   const pay = useMutation({
     retry: false, // cobrança: o servidor já repete o que é seguro; aqui o cliente veria o dobro da espera
-    mutationFn: async (selection: PaymentSelection | 'resume' | null) => {
+    mutationFn: async (input: PaymentSelection | 'resume' | null) => {
+      const selection = input === 'resume' ? null : input;
       // Retomar não escolhe nada de novo: mesmo Pix, gorjeta que já está na parcela (tipCents null) e CPF intocado (F04).
-      if (selection === 'resume' && myOpen) {
+      if (input === 'resume' && myOpen) {
         const slot = `${myOpen.id}:resume`;
         if (!keys.current.has(slot)) keys.current.set(slot, Crypto.randomUUID());
         return billShares.pay({ shareId: myOpen.id, method: 'pix', tipCents: null, idempotencyKey: keys.current.get(slot)! });

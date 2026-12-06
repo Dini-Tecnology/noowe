@@ -16,6 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 import { useRestaurants } from '@okinawa/shared/hooks/useRestaurants';
+import { PendingQuickOrderBanner } from '../../components/PendingQuickOrderBanner';
 import { MOCK_QUICK_ACTIONS } from '../../constants/homeMocks';
 
 interface ApiRestaurant {
@@ -399,6 +400,7 @@ export default function HomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        <PendingQuickOrderBanner />
         {/* Header */}
         <View style={styles.header}>
           <View>
