@@ -240,7 +240,8 @@ export default function FecharContaScreen({ route, navigation }: any) {
                   <View key={item.orderItemId} style={styles.itemRow}>
                     <View>
                       <Text style={styles.itemName}>{item.name}{item.quantity > 1 ? ` (${item.quantity}x)` : ''}</Text>
-                      <Text style={styles.itemOwner}>{item.placedByIsMe ? 'Você' : item.placedByName}</Text>
+                      <Text style={styles.itemOwner}>{/* Dono do item, não quem o lançou: o anfitrião pode pedir para outro convidado. */}
+                        {(item.dinerId ? item.dinerId === me?.dinerId : item.placedByIsMe) ? 'Você' : item.dinerName}</Text>
                     </View>
                     <Text style={styles.itemPrice}>{money(item.totalPrice)}</Text>
                   </View>
