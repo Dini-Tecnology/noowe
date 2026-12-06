@@ -23,14 +23,14 @@ export type QuickServiceFilterKey = 'skip_the_line' | 'burgers' | 'pizza' | 'aca
  * one chip highlighted at a time.
  */
 export const QUICK_SERVICE_FILTERS: { key: QuickServiceFilterKey; label: string; icon: IoniconName; cuisine?: string }[] = [
-  { key: 'skip_the_line', label: 'Skip the Line', icon: 'flash' },
+  { key: 'skip_the_line', label: 'Retire no balcão', icon: 'flash' },
   { key: 'burgers', label: 'Burgers', icon: 'fast-food-outline', cuisine: 'Burgers' },
   { key: 'pizza', label: 'Pizza', icon: 'pizza-outline', cuisine: 'Pizza' },
   { key: 'acai', label: 'Açaí', icon: 'ice-cream-outline', cuisine: 'Açaí' },
   { key: 'saudavel', label: 'Saudável', icon: 'leaf-outline', cuisine: 'Saudável' },
 ];
 
-/** The 3 steps shown on the restaurant page's "Como funciona o Skip the Line" card. */
+/** The 3 steps shown on the restaurant page's "Como funciona o Retire no balcão" card. */
 export const SKIP_THE_LINE_STEPS: { title: string; icon: IoniconName }[] = [
   { title: 'Monte seu pedido pelo app', icon: 'restaurant-outline' },
   { title: 'Pague na hora — sem fila no caixa', icon: 'card-outline' },

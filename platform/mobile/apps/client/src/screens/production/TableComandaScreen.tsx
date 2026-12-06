@@ -362,7 +362,7 @@ export default function TableComandaScreen({ navigation }: any) {
                 accessibilityRole="button"
               >
                 <Ionicons name="paper-plane-outline" size={16} color={colors.primaryForeground} />
-                <Text style={styles.sendBtnText}>{send.isPending ? 'Enviando…' : offline ? 'Sem conexão' : 'Enviar para a cozinha'}</Text>
+                <Text style={styles.sendBtnText}>{send.isPending ? 'Enviando…' : offline ? 'Sem conexão · sua comanda está salva' : 'Enviar para a cozinha'}</Text>
               </TouchableOpacity>
             </View>
           )}

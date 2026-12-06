@@ -48,6 +48,7 @@ export default function PlanScreen() {
     setBusy(true);
     try {
       await work();
+      setCancelReason(''); // F17: o motivo de um cancelamento não fica no campo depois dele
       await load();
       if (done) Alert.alert('Pronto', done);
     } catch (err) {

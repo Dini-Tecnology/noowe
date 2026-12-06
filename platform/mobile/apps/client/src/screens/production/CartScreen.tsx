@@ -328,7 +328,7 @@ export default function CartScreen({ navigation, route }: any) {
               {individualCart && (
                 <View style={styles.quickServiceBanner}>
                   <Ionicons name="flash" size={16} color={colors.success} />
-                  <Text style={styles.quickServiceBannerText}>Skip the Line — Retire no balcão express</Text>
+                  <Text style={styles.quickServiceBannerText}>Retire no balcão — pedido express</Text>
                 </View>
               )}
 

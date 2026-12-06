@@ -153,7 +153,8 @@ export default function MenuScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [showAll, setShowAll] = useState(false);
+  // F18: quem gerencia o cardápio começa vendo também o que está indisponível.
+  const [showAll, setShowAll] = useState(canManage);
   const [toggling, setToggling] = useState<string | null>(null);
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [deleting, setDeleting] = useState<DeleteState | null>(null);
