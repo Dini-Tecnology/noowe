@@ -100,7 +100,8 @@ export function useTableQrHandler() {
       } catch (error) {
         const reason = classifyInviteError(error);
         if (reason === 'invalid') return { ok: false, reason: 'invalid' };
-        if (reason === 'awaiting_capacity') return { ok: false, reason: 'awaiting_capacity', detail: 'capacity' };
+        // F15: quem entra sozinho por convite numa mesa cheia não tem "grupo maior que a mesa".
+        if (reason === 'awaiting_capacity') return { ok: false, reason: 'awaiting_capacity', detail: 'table_full' };
         return { ok: false, reason: 'network' };
       }
     }
@@ -140,7 +141,7 @@ export function useTableQrHandler() {
         return {
           ok: false,
           reason: 'awaiting_capacity',
-          ...(detail === 'queue_active' || detail === 'capacity' ? { detail } : {}),
+          ...(detail === 'queue_active' || detail === 'capacity' || detail === 'table_full' ? { detail } : {}),
         };
       }
       if (code === 'P0004') return { ok: false, reason: 'active_account' };

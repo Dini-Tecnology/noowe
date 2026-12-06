@@ -19,7 +19,7 @@ export type QrScanFailureReason =
 
 export type QrScanOutcome =
   | { ok: true; restaurantId: string }
-  | { ok: false; reason: QrScanFailureReason; /** Para `awaiting_capacity`: por que a recepção precisa decidir. */ detail?: 'queue_active' | 'capacity' };
+  | { ok: false; reason: QrScanFailureReason; /** Para `awaiting_capacity`: por que a recepção precisa decidir. */ detail?: 'queue_active' | 'capacity' | 'table_full' };
 
 export function showTableQrOutcome(
   outcome: QrScanOutcome,
@@ -124,7 +124,9 @@ export function showTableQrOutcome(
   if (outcome.reason === 'awaiting_capacity') {
     Alert.alert(
       'Aguardando liberação',
-      outcome.detail === 'queue_active'
+      outcome.detail === 'table_full'
+        ? 'A mesa está cheia. A recepção recebeu seu pedido de lugar. Avisaremos você.'
+        : outcome.detail === 'queue_active'
         ? 'Há grupos aguardando na fila. A recepção recebeu sua solicitação e vai liberar a mesa. Avisaremos você.'
         : 'Seu grupo é maior que a mesa. A recepção recebeu sua solicitação e precisa liberar a entrada. Avisaremos você.',
       [{ text: 'Entendi', onPress: actions.onRetry }],

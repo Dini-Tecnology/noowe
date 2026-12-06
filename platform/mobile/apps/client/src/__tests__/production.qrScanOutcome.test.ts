@@ -38,6 +38,11 @@ describe('showTableQrOutcome — novos motivos', () => {
     expect(alertSpy.mock.calls[0][1]).toMatch(/maior que a mesa/);
   });
 
+  it('F15: mesa cheia para quem chega sozinho', () => {
+    const { alertSpy } = run({ ok: false, reason: 'awaiting_capacity', detail: 'table_full' });
+    expect(alertSpy.mock.calls[0][1]).toMatch(/A mesa está cheia/);
+  });
+
   it('Fine com grupo maior que a mesa manda à recepção, sem cadeira extra', () => {
     const { alertSpy } = run({ ok: false, reason: 'table_too_small' });
     expect(alertSpy.mock.calls[0][0]).toBe('Mesa precisa de ajuste');
