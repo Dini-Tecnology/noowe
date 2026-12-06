@@ -94,8 +94,8 @@ export default function SplitBillScreen({ route, navigation }: any) {
     mutationFn: () => billShares.commit({
       tableSessionId: tableSessionId!, mode: activeMode, params: previewParams, version: preview.data!.version,
     }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['bill-shares', tableSessionId] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['bill-shares', tableSessionId] });
       navigation.navigate('SharePayment', { tableSessionId, restaurantName });
     },
     onError: (error) => {

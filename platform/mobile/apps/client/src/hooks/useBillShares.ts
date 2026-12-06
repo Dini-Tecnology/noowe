@@ -21,6 +21,7 @@ export function useBillShares(tableSessionId: string | undefined, pollMs: number
     const channel = billShares.subscribe(tableSessionId, () => {
       void queryClient.invalidateQueries({ queryKey: ['bill-shares', tableSessionId] });
       void queryClient.invalidateQueries({ queryKey: ['bill-claims', tableSessionId] });
+      void queryClient.invalidateQueries({ queryKey: ['table-bill', tableSessionId] });
       void queryClient.invalidateQueries({ queryKey: ['bill-split-preview', tableSessionId] });
     });
     return () => { void channel.unsubscribe(); };

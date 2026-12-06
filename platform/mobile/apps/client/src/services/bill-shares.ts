@@ -364,6 +364,8 @@ export const billShares = {
     return getSupabaseClient().channel(`bill-shares:${tableSessionId}:${channelCount}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bill_shares', filter }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bill_item_claims', filter }, onChange)
+      // F34: entrada e saída de gente refazem o contador e a prévia da divisão.
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'table_session_participants', filter }, onChange)
       .subscribe();
   },
 };

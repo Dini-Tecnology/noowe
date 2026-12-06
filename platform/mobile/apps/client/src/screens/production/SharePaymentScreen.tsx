@@ -264,10 +264,10 @@ export default function SharePaymentScreen({ route, navigation }: any) {
           </View>
         )}
 
-        {!myPaid && !myOpen && !shares.isLoading && bill.data && (
+        {!myPaid && !myOpen && !shares.isLoading && !shares.isFetching && bill.data && (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Você não tem parcela a pagar</Text>
-            <Text style={styles.hint}>Volte e escolha como dividir a conta.</Text>
+            <Text style={styles.cardTitle}>{mine.some((s) => s.status === 'superseded') ? 'A mesa mudou e a divisão foi refeita' : 'Você não tem parcela a pagar'}</Text>
+            <Text style={styles.hint}>{mine.some((s) => s.status === 'superseded') ? 'Volte para a conta e veja a sua nova parte.' : 'Volte e escolha como dividir a conta.'}</Text>
           </View>
         )}
 

@@ -69,8 +69,9 @@ export default function FecharContaScreen({ route, navigation }: any) {
 
   const payMine = useMutation({
     mutationFn: () => billShares.commit({ tableSessionId: tableSessionId!, mode: 'by_owner', version: plan.data!.version }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['bill-shares', tableSessionId] });
+    onSuccess: async () => {
+      // F33: navega só com a parcela nova já na tela de pagamento, senão ela abre vazia por um instante.
+      await queryClient.invalidateQueries({ queryKey: ['bill-shares', tableSessionId] });
       navigation.navigate('SharePayment', { tableSessionId, restaurantName: restaurant.data?.name });
     },
     onError: (error: Error & { code?: string }) => {
