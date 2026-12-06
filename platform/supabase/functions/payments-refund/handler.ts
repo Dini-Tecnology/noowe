@@ -89,7 +89,7 @@ export async function handleRefund(req: Request, deps: PaymentDeps): Promise<Res
 
   try {
     // Só a primeira tentativa é certamente inédita: um timeout ou uma função interrompida pode ter devolvido o dinheiro.
-    if (job.attempt > 1) {
+    if (job.attempt > 1 || (job.deferrals ?? 0) > 0) {
       const actual = await deps.provider.getCharge(apiKey, job.providerRef);
       if (job.total && ALREADY_REFUNDING.has(actual.status)) return record("sent");
       if (refundedAtProvider(actual, false) >= (job.settledCents ?? 0) + job.amountCents) return record("sent");
@@ -120,6 +120,10 @@ export async function handleRefund(req: Request, deps: PaymentDeps): Promise<Res
     }
     return record("sent");
   } catch (err) {
+    // Guarda a recusa crua do Asaas: sem ela não dá para saber por que um estorno não sai (F02).
+    if (err instanceof AsaasError) {
+      await deps.rpc("service_refund_note_provider_error", { p_refund_id: job.refundId, p_error: { status: err.status, body: err.body ?? null } });
+    }
     // Estorno parcial de cartão no mesmo dia: o Asaas pede para esperar (spike de 04/11).
     if (err instanceof AsaasError && err.status === 400 && /pr[oó]ximo dia/i.test(JSON.stringify(err.body))) {
       return record("deferred", "O Asaas só aceita este estorno parcial no dia seguinte");

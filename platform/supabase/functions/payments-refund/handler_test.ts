@@ -214,3 +214,18 @@ test("RV-18: chave de outro ambiente não estorna e avisa o Dono", async () => {
   assert.equal(refunds.length, 0);
   assert.ok(calls.some((c) => c.fn === "service_payment_environment_mismatch"));
 });
+
+test("F02: a recusa do Asaas é guardada crua no estorno antes de decidir o resultado", async () => {
+  const body = { errors: [{ code: "invalid_action", description: "só pode ser estornada parcialmente no próximo dia" }] };
+  const { deps, calls } = setup({ job: { ...job, total: false }, refund: async () => { throw new AsaasError(400, body, "x"); } });
+  await handleRefund(req(), deps);
+  const note = calls.find((c) => c.fn === "service_refund_note_provider_error")?.args;
+  assert.deepEqual(note, { p_refund_id: REFUND, p_error: { status: 400, body } });
+  assert.ok(calls.findIndex((c) => c.fn === "service_refund_note_provider_error") < calls.findIndex((c) => c.fn === "service_refund_record"));
+});
+
+test("F02: depois de um adiamento a próxima tentativa confere no provedor antes de enviar de novo", async () => {
+  const { deps, refunds } = setup({ job: { ...job, total: false, attempt: 1, deferrals: 1, settledCents: 0 }, refunds: [{ status: "PENDING", value: 15 }] });
+  await handleRefund(req(), deps);
+  assert.equal(refunds.length, 0);
+});
