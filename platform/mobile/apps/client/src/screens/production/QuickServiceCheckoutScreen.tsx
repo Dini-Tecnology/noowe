@@ -112,6 +112,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
     queryKey: ['quick-checkout-quote', cart.restaurantId, total, coupon.data?.amountCents, tipBps, tipCents, !!params.pickupSlotStart],
     queryFn: () => billShares.checkoutQuote(cart.restaurantId!, coupon.data?.amountCents ?? Math.round(total * 100), { scheduled: !!params.pickupSlotStart, tipBps, tipCents }),
     enabled: !!cart.restaurantId,
+    retry: 2, // F12: a primeira cotação que falha não deixa o total em "—"
     placeholderData: (previous) => previous,
   });
 
@@ -355,6 +356,12 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
           ) : pix ? (
             <PaymentPending hint={`${pix.approved ? 'Cartão aprovado. ' : ''}O pedido vai para a cozinha assim que o pagamento for confirmado. Esta tela atualiza sozinha.`} />
           ) : (
+            <>
+            {quote.isError && !quote.data ? (
+              <TouchableOpacity onPress={() => void quote.refetch()} accessibilityRole="button" accessibilityLabel="Calcular o total de novo">
+                <Text style={{ textAlign: 'center', paddingVertical: 8 }}>Não foi possível calcular o total. Toque para tentar de novo.</Text>
+              </TouchableOpacity>
+            ) : null}
             <PaymentSheet
               pixAvailable={quote.data?.pixAvailable}
               cardAvailable={quote.data?.cardAvailable}
@@ -415,6 +422,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
                 </TouchableOpacity>
               </View>
             </PaymentSheet>
+            </>
           )}
         </ScrollView>
       </View>
