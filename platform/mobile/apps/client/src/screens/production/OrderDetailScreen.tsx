@@ -443,7 +443,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
             )}
 
             <View>
-              <Text style={styles.sectionTitle}>SEUS ITENS</Text>
+              <Text style={styles.sectionTitle}>ITENS DO PEDIDO</Text>
               <View style={{ gap: 10 }}>
                 {order.items.map((item) => {
                   const eta = ['pending', 'preparing'].includes(item.status) ? minutesUntil(item.expectedReadyAt) : null;

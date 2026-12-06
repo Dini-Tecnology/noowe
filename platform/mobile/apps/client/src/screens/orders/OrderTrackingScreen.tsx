@@ -386,7 +386,7 @@ export default function OrderTrackingScreen() {
             </View>
 
             <View>
-              <Text style={styles.sectionTitle}>SEUS ITENS</Text>
+              <Text style={styles.sectionTitle}>ITENS DO PEDIDO</Text>
               <View style={styles.tableCard}>
                 <View style={styles.tableIcon}>
                   <Ionicons name="location" size={22} color={colors.primary} />
