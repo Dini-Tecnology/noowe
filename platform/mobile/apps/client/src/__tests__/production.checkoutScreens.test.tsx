@@ -147,7 +147,7 @@ test('com saldo e sem parte marcada, a pessoa escolhe como pagar em vez de encer
 
 afterEach(() => mockSummary.mockResolvedValue({ balanceCents: 0, paidCents: 0, feeOrTipMode: 'service_fee', leftWithoutPaying: [] }));
 
-test('Fechar Conta não mostra R$ 0,00 nem "Encerrar visita" enquanto a parte carrega (QA 29/11)', async () => {
+test('Fechar conta não mostra R$ 0,00 nem "Encerrar visita" enquanto a parte carrega (QA 29/11)', async () => {
   mockBill.mockResolvedValue(soloBill);
   mockPreview.mockReturnValue(new Promise(() => undefined));
   mockShares.mockReturnValue([]);

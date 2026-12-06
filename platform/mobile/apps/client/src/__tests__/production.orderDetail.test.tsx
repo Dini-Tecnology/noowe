@@ -61,7 +61,7 @@ test('renders after loading without changing the hook order', async () => {
   });
   // The active visit supplies the table name the order query couldn't read.
   await waitFor(() => expect(view.getByText('Mesa 3 · Casa')).toBeTruthy());
-  expect(view.getByText('Fechar Conta')).toBeTruthy();
+  expect(view.getByText('Fechar conta')).toBeTruthy();
   client.clear();
 });
 

@@ -533,6 +533,7 @@ export default function StaffScreen() {
                 </Field>
 
                 {searchError ? <Text style={styles.formError}>{searchError}</Text> : null}
+                {sent ? <Text style={styles.infoOk}>Convite enviado para {sent.email ?? 'a pessoa'}. Ela entra na equipe quando aceitar.</Text> : null}
 
                 {foundUser ? (
                   foundUser.already_in_this_restaurant ? (
@@ -541,7 +542,7 @@ export default function StaffScreen() {
                     </Text>
                   ) : (
                     <Text style={styles.infoOk}>
-                      Usuário encontrado: {foundUser.full_name ?? foundUser.email}. Ele já existe na aplicação — ao confirmar, você vai vinculá-lo à sua equipe.
+                      Usuário encontrado: {foundUser.full_name ?? foundUser.email}. Ele já existe na aplicação — ao confirmar, enviamos o convite e ele entra na sua equipe quando aceitar.
                       {foundUser.works_in_other_restaurant
                         ? ' Ele também trabalha em outro restaurante e poderá alternar entre os dois com a mesma conta.'
                         : ''}

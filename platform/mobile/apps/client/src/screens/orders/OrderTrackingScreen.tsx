@@ -402,7 +402,7 @@ export default function OrderTrackingScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Fechar conta"
                 >
-                  <Text style={styles.closeBillText}>Fechar Conta</Text>
+                  <Text style={styles.closeBillText}>Fechar conta</Text>
                 </TouchableOpacity>
               </View>
             </View>

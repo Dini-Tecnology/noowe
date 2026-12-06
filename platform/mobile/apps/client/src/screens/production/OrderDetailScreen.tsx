@@ -497,7 +497,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
                     onPress={() => rootNavigate(navigation, 'FecharConta', { tableSessionId: order.tableSessionId })}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.tableActionText}>Fechar Conta</Text>
+                    <Text style={styles.tableActionText}>Fechar conta</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -528,7 +528,8 @@ export default function OrderDetailScreen({ route, navigation }: any) {
             )}
 
             {/* QA COMPROVANTES: todo pedido pago tem o comprovante a um toque, no Quick e na mesa. */}
-            {(order.paymentStatus === 'confirmed' || order.paymentStatus === 'refunded' || (!!order.tableSessionId && !isActiveVisit)) && (
+            {/* F32: sem pagamento não há comprovante; o link não aparece só porque a sessão acabou. */}
+            {(order.paymentStatus === 'confirmed' || order.paymentStatus === 'refunded') && (
               <TouchableOpacity onPress={() => navigation.navigate('DigitalReceipt', { orderId: order.id })} accessibilityRole="button" testID="order-receipt-link">
                 <Text style={{ color: colors.primary, fontWeight: '700', textAlign: 'center', paddingVertical: 10 }}>Ver comprovante</Text>
               </TouchableOpacity>

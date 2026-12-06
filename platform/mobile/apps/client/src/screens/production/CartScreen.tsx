@@ -478,7 +478,7 @@ export default function CartScreen({ navigation, route }: any) {
 
               {tableWithGuests && hasUsableSession && (
                 <TouchableOpacity style={styles.fecharContaBtn} onPress={openFecharConta} accessibilityRole="button">
-                  <Text style={styles.fecharContaText}>Fechar Conta</Text>
+                  <Text style={styles.fecharContaText}>Fechar conta</Text>
                 </TouchableOpacity>
               )}
             </>

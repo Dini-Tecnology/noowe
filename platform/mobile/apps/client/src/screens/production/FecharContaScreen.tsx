@@ -194,7 +194,7 @@ export default function FecharContaScreen({ route, navigation }: any) {
             )}
           </View>
         </View>
-        <Text style={styles.headerTitle}>Fechar Conta</Text>
+        <Text style={styles.headerTitle}>Fechar conta</Text>
         <Text style={styles.headerSub}>
           {tableLabel(session?.tableNumber)}{restaurant.data?.name ? ` · ${restaurant.data.name}` : ''}
         </Text>

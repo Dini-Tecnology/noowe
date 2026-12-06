@@ -53,7 +53,7 @@ beforeEach(() => {
   mockSubscribe.mockReset();
 });
 
-test('Fechar Conta hides "Convidar" when the restaurant enables neither invite channel', async () => {
+test('Fechar conta hides "Convidar" when the restaurant enables neither invite channel', async () => {
   mockCapabilities = { guestLink: false, userInvite: false };
   const { view, client } = renderScreen();
   await waitFor(() => expect(view.getByText(/Na mesa \(2\)/)).toBeTruthy());
@@ -62,7 +62,7 @@ test('Fechar Conta hides "Convidar" when the restaurant enables neither invite c
   client.clear();
 });
 
-test('Fechar Conta hides "Convidar" while capabilities are unknown', async () => {
+test('Fechar conta hides "Convidar" while capabilities are unknown', async () => {
   mockCapabilities = null;
   const { view, client } = renderScreen();
   await waitFor(() => expect(view.getByText(/Na mesa \(2\)/)).toBeTruthy());
@@ -70,7 +70,7 @@ test('Fechar Conta hides "Convidar" while capabilities are unknown', async () =>
   client.clear();
 });
 
-test('Fechar Conta opens the @username invite when enabled and follows the table in realtime', async () => {
+test('Fechar conta opens the @username invite when enabled and follows the table in realtime', async () => {
   mockCapabilities = { guestLink: false, userInvite: true };
   const { view, client } = renderScreen();
   fireEvent.press(await view.findByTestId('fechar-conta-invite-chip'));
@@ -81,7 +81,7 @@ test('Fechar Conta opens the @username invite when enabled and follows the table
   client.clear();
 });
 
-test('Fechar Conta keeps the share link for restaurants with only the link enabled', async () => {
+test('Fechar conta keeps the share link for restaurants with only the link enabled', async () => {
   mockCapabilities = { guestLink: true, userInvite: false };
   const { view, client } = renderScreen();
   fireEvent.press(await view.findByTestId('fechar-conta-invite-chip'));
