@@ -267,7 +267,7 @@ describe('useTableQrHandler — QR do convite no celular do anfitrião (ADR-019)
 
   it.each([
     [{ code: 'P0001' }, { ok: false, reason: 'invalid' }],
-    [{ code: 'P0008' }, { ok: false, reason: 'awaiting_capacity', detail: 'capacity' }],
+    [{ code: 'P0008' }, { ok: false, reason: 'awaiting_capacity', detail: 'table_full' }],
     [new Error('offline'), { ok: false, reason: 'network' }],
   ])('classifica a falha %j', async (error, expected) => {
     mockJoinFromInvite.mockRejectedValueOnce(error);
