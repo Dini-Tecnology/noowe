@@ -460,3 +460,23 @@ test('Salvar meu CPF (RV-09): desmarcado por padrão; marcado, o consentimento v
   await waitFor(() => expect(mockPay).toHaveBeenCalledWith(expect.objectContaining({
     receiptDocument: '12345678909', saveTaxDocument: true, taxDocumentConsentText: 'Salvar meu CPF para as próximas compras' })));
 });
+
+test('F04: parcela com Pix pendente retoma o mesmo Pix, mantém a gorjeta (tipCents nulo) e não abre a folha de pagamento', async () => {
+  mockList.mockResolvedValue([{ ...myShare, mode: 'fixed_amount', status: 'pending_payment', tipCents: 384, paymentId: 'pay1' }]);
+  mockPay.mockResolvedValue({ paymentId: 'pay1', status: 'pending', amountCents: 4858, expiresAt: null, checkoutUrl: null, pix: { payload: '000201-mesmo-pix', expiresAt: null }, alreadyPaid: false, idempotentReplay: true });
+  const screen = renderWithClient(<SharePaymentScreen route={{ params: { tableSessionId: 's1' } }} navigation={{ goBack: jest.fn(), reset: jest.fn() }} />);
+  expect(await screen.findByText('Pagamento em andamento')).toBeTruthy();
+  expect(screen.queryByTestId('pay-button')).toBeNull();
+  fireEvent.press(screen.getByText('Retomar pagamento com Pix'));
+  await waitFor(() => expect(mockPay).toHaveBeenCalledWith(expect.objectContaining({ shareId: 'sh1', method: 'pix', tipCents: null })));
+  expect(mockPay.mock.calls[0][0]).not.toHaveProperty('receiptDocument');
+  expect(await screen.findByText('000201-mesmo-pix')).toBeTruthy();
+});
+
+test('F04: "Trocar forma de pagamento" abre a folha, e aí a cobrança antiga pode ser substituída', async () => {
+  mockList.mockResolvedValue([{ ...myShare, status: 'pending_payment', tipCents: 384, paymentId: 'pay1' }]);
+  const screen = renderWithClient(<SharePaymentScreen route={{ params: { tableSessionId: 's1' } }} navigation={{ goBack: jest.fn(), reset: jest.fn() }} />);
+  fireEvent.press(await screen.findByText('Trocar forma de pagamento'));
+  expect(await screen.findByTestId('pay-button')).toBeTruthy();
+  expect(mockPay).not.toHaveBeenCalled();
+});

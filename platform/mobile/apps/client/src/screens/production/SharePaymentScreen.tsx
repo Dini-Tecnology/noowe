@@ -34,6 +34,8 @@ export default function SharePaymentScreen({ route, navigation }: any) {
   const [payment, setPayment] = useState<SharePayment | null>(null);
   const [needsDocument, setNeedsDocument] = useState(false);
   const [pixExpired, setPixExpired] = useState(false);
+  // Parcela com cobrança pendente: a pessoa retoma o mesmo Pix ou escolhe trocar a forma (aí a cobrança antiga é substituída).
+  const [changing, setChanging] = useState(false);
   const [declined, setDeclined] = useState<{ reason: string | null } | null>(null);
   // CPF exigido com o campo fora da tela: a folha rola até ele (QA PAG-06).
   const scrollRef = useRef<ScrollView>(null);
@@ -111,7 +113,13 @@ export default function SharePaymentScreen({ route, navigation }: any) {
 
   const pay = useMutation({
     retry: false, // cobrança: o servidor já repete o que é seguro; aqui o cliente veria o dobro da espera
-    mutationFn: async (selection: PaymentSelection | null) => {
+    mutationFn: async (selection: PaymentSelection | 'resume' | null) => {
+      // Retomar não escolhe nada de novo: mesmo Pix, gorjeta que já está na parcela (tipCents null) e CPF intocado (F04).
+      if (selection === 'resume' && myOpen) {
+        const slot = `${myOpen.id}:resume`;
+        if (!keys.current.has(slot)) keys.current.set(slot, Crypto.randomUUID());
+        return billShares.pay({ shareId: myOpen.id, method: 'pix', tipCents: null, idempotencyKey: keys.current.get(slot)! });
+      }
       if (!myOpen || !canPay) throw new Error('Parcela indisponível.');
       const receiptDocument = receiptDocumentForPayment(receiptDoc);
       if (receiptDocument === undefined) throw new Error(INVALID_RECEIPT_DOCUMENT);
@@ -131,6 +139,7 @@ export default function SharePaymentScreen({ route, navigation }: any) {
     onSuccess: (result) => {
       if (result.cardResult === 'declined') { setDeclined({ reason: result.declineReason }); return; }
       setDeclined(null);
+      setChanging(false);
       setPayment(result);
       setPixExpired(false);
       setNeedsDocument(false);
@@ -262,7 +271,20 @@ export default function SharePaymentScreen({ route, navigation }: any) {
           </View>
         )}
 
-        {myOpen && !payment && (
+        {myOpen && !payment && myOpen.status === 'pending_payment' && !changing && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Pagamento em andamento</Text>
+            <Text style={styles.hint}>Sua parte de {moneyCents(myOpen.amountCents + myOpen.tipCents)} já tem uma cobrança aberta. Retome o mesmo Pix, sem gerar outra.</Text>
+            <TouchableOpacity style={styles.cta} onPress={() => pay.mutate('resume')} disabled={pay.isPending} accessibilityRole="button">
+              <Text style={styles.ctaText}>{pay.isPending ? 'Abrindo…' : 'Retomar pagamento com Pix'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.link} onPress={() => setChanging(true)} accessibilityRole="button">
+              <Text style={styles.linkText}>Trocar forma de pagamento</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {myOpen && !payment && (myOpen.status !== 'pending_payment' || changing) && (
           <PaymentSheet
             pixAvailable={quote.data?.pixAvailable}
             cardAvailable={quote.data?.cardAvailable}

@@ -187,6 +187,10 @@ export default function FecharContaScreen({ route, navigation }: any) {
           <View>
             <Text style={styles.headerTotalLabel}>Falta pagar</Text>
             <Text style={styles.headerTotalValue}>{balanceCents != null ? moneyCents(balanceCents) : '—'}</Text>
+            {/* Cobrança aberta (Pix aguardando) já saiu do saldo: sem esta linha a tela diz "R$ 0,00" e parece quitada (F04). */}
+            {(summary.data?.pendingCents ?? 0) > 0 && (
+              <Text style={styles.headerSub}>Pix aguardando pagamento · {moneyCents(summary.data!.pendingCents)}</Text>
+            )}
           </View>
         </View>
         <Text style={styles.headerTitle}>Fechar Conta</Text>
