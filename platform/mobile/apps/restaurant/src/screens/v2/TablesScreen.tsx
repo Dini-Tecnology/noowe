@@ -422,6 +422,16 @@ export default function TablesScreen() {
                       </View>
                     )}
                   </View>
+                  {(selectedTable.status === 'occupied' || selectedTable.status === 'payment') && selectedTable.sessionId ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Lançar pedido na mesa ${selectedTable.label}`}
+                      onPress={() => setComandaTable(selectedTable)}
+                      style={({ pressed }) => [styles.waiterCloseBillButton, pressed && styles.primaryPressed]}
+                    >
+                      <Text style={styles.waiterCloseBillText}>Lançar pedido</Text>
+                    </Pressable>
+                  ) : null}
                   {waiterCanCloseBill(selectedTable) ? (
                     <Pressable
                       accessibilityRole="button"

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Switch, TouchableOpacity, View, StyleSheet } from 'react-native';
+import { ActivityIndicator, Alert, Switch, TouchableOpacity, View, StyleSheet } from 'react-native';
 import { Text } from 'react-native-paper';
 import {
   Calendar,
@@ -36,6 +36,8 @@ import {
   isSupportedServiceType,
 } from '@okinawa/shared/config/service-types';
 import { useRestaurantRole } from '../../../contexts/RestaurantRoleContext';
+import { usePlanLocks } from '../shared/usePlanLocks';
+import { planGate } from './planView';
 import { userErrorMessage } from '@okinawa/shared/utils/user-error-message';
 
 const DEFAULT_PREFS: CustomerExperiencePrefs = {
@@ -76,6 +78,9 @@ interface ToggleItem {
   Icon: IconComponent;
   iconColor: string;
 }
+
+/** Recurso de plano de cada chave (as demais não dependem do plano). */
+const PLAN_FEATURE_BY_TOGGLE: Partial<Record<string, string>> = { onlineReservations: 'reservations', waitlist: 'waitlist' };
 
 const CHANNEL_ITEMS: ToggleItem[] = [
   {
@@ -157,7 +162,8 @@ const JOURNEY_STAGES: JourneyStage[] = [
 
 export default function ConfigExperienceScreen() {
   const colors = useColors();
-  const { reloadRestaurants } = useRestaurantRole();
+  const { reloadRestaurants, role } = useRestaurantRole();
+  const planLocks = usePlanLocks();
   const [restaurantId, setRestaurantId] = useState<string | null>(null);
   const [prefs, setPrefs] = useState<CustomerExperiencePrefs>(DEFAULT_PREFS);
   const [loading, setLoading] = useState(true);
@@ -246,6 +252,12 @@ export default function ConfigExperienceScreen() {
   };
 
   const toggle = (key: ToggleKey) => {
+    // F31: o recurso fora do plano não liga (o servidor também recusa). Desligar sempre pode.
+    const feature = PLAN_FEATURE_BY_TOGGLE[key];
+    if (feature && !prefsRef.current[key] && planGate(planLocks, feature, role ?? '') !== 'open') {
+      Alert.alert('Fora do plano', 'Este recurso não está incluído no plano atual. Faça o upgrade em Módulos e plano.');
+      return;
+    }
     updatePrefs({ [key]: !prefsRef.current[key] });
   };
 
