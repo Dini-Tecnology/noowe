@@ -16,3 +16,9 @@ test('ações gravadas pelo banco viram texto legível', () => {
 test('ação ainda sem nome não aparece com ponto nem sublinhado', () => {
   expect(auditActionLabel('novo.tipo_de_acao')).toBe('novo tipo de acao');
 });
+
+test('F11: ações que apareceram crus no reteste têm nome', () => {
+  expect(auditActionLabel('quick_order.not_picked_up')).toBe('Pedido não retirado');
+  expect(auditActionLabel('bill.left_unpaid')).toBe('Saiu da mesa sem pagar');
+  expect(auditActionLabel('order_item.returned_to_station')).toBe('Item devolvido à estação');
+});

@@ -79,6 +79,12 @@ export const ACTION_LABEL: Record<string, string> = {
   'reservation.completed': 'Reserva concluída',
   'engine.stale_cleanup': 'Limpeza automática',
   'dev_skip_prep': 'Atalho de teste',
+  'quick_order.not_picked_up': 'Pedido não retirado',
+  'order.cancel_requested': 'Pedido de cancelamento do pedido',
+  'bill.left_unpaid': 'Saiu da mesa sem pagar',
+  'payment.refund_awaiting_balance': 'Estorno aguardando saldo',
+  'fiscal.discarded_after_refund': 'Nota descartada após estorno',
+  'order_item.returned_to_station': 'Item devolvido à estação',
 };
 
 /** Ação nova que ainda não tem nome aqui aparece legível, sem pontos nem sublinhados. */
@@ -92,12 +98,13 @@ export default function AuditScreen() {
   const { restaurantId } = useRestaurantRole();
   const [rows, setRows] = useState<AuditRow[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
     if (!restaurantId) return;
     try { setRows(await supabaseApiAdapter.listAuditLogs(restaurantId, 90)); setError(null); } catch (err) {
       setError(userErrorMessage(err, 'Não foi possível carregar a auditoria.'));
-    }
+    } finally { setLoaded(true); }
   }, [restaurantId]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount: o estado muda depois da resposta
   useEffect(() => { void load(); }, [load]);
@@ -106,7 +113,8 @@ export default function AuditScreen() {
     <V2Shell title="Auditoria" subtitle="Últimos 90 dias" showBack>
       <ScrollView refreshControl={<RefreshControl refreshing={false} onRefresh={() => void load()} />}>
         {error ? <Text style={{ color: '#EF4444', textAlign: 'center', marginTop: 16 }}>{error}</Text> : null}
-        {!error && rows.length === 0 ? <Text style={{ color: colors.foregroundSecondary, textAlign: 'center', marginTop: 16 }}>Nada registrado no período.</Text> : null}
+        {!error && !loaded ? <Text style={{ color: colors.foregroundSecondary, textAlign: 'center', marginTop: 16 }}>Carregando…</Text> : null}
+        {!error && loaded && rows.length === 0 ? <Text style={{ color: colors.foregroundSecondary, textAlign: 'center', marginTop: 16 }}>Nada registrado no período.</Text> : null}
         {rows.map((row) => (
           <View key={row.id} style={{ paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: colors.border }}>
             <Text style={{ fontWeight: '700', color: colors.foreground }}>{auditActionLabel(row.action)}</Text>
