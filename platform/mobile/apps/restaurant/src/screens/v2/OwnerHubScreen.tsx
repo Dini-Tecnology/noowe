@@ -2018,7 +2018,7 @@ type CommandEvent = {
   onPress: () => Promise<void>;
 };
 
-function WaiterLiveBody({
+export function WaiterLiveBody({
   readyOrders,
   calls,
   colors,
@@ -2030,6 +2030,8 @@ function WaiterLiveBody({
   onRefresh: () => void;
 }) {
   const [acting, setActing] = useState<string | null>(null);
+  // F06: com a expedição ligada o prato sai pela liberação do chef; o garçom só vê que está aguardando.
+  const awaitingExpedition = useRestaurantRole().capabilities?.capabilities.expedition === true;
 
   const runAction = async (key: string, action: () => Promise<unknown>) => {
     setActing(key);
@@ -2049,9 +2051,9 @@ function WaiterLiveBody({
       tone: 'danger' as V2Tone,
       table: order.table,
       time: order.time || '',
-      title: 'Prato pronto para retirar',
+      title: awaitingExpedition ? 'Aguardando expedição' : 'Prato pronto para retirar',
       detail: order.items.map(([label]) => label).join(', '),
-      action: 'Retirar',
+      action: awaitingExpedition ? '' : 'Retirar',
       onPress: () => runAction(`order-${order.id}`, () => ApiService.updateOrderStatus(order.id, 'delivered')),
     })),
     ...calls
@@ -2106,7 +2108,7 @@ function WaiterLiveBody({
                 </View>
               </View>
             </View>
-            <TouchableOpacity
+            {!!event.action && <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel={`${event.action}: ${[event.table, event.title].filter(Boolean).join(', ')}`}
               disabled={acting === event.key}
@@ -2114,7 +2116,7 @@ function WaiterLiveBody({
               style={[styles.wideAction, { backgroundColor: V2_TONE[event.tone].bg }]}
             >
               <Text style={[styles.wideActionText, { color: V2_TONE[event.tone].text }]}>{event.action} →</Text>
-            </TouchableOpacity>
+            </TouchableOpacity>}
           </View>
         ))
       )}
@@ -2223,6 +2225,7 @@ function WaiterKitchenBody({
   onChanged: () => void;
 }) {
   const [acting, setActing] = useState<string | null>(null);
+  const awaitingExpedition = useRestaurantRole().capabilities?.capabilities.expedition === true;
   const ready = orders.filter((o) => o.status === 'ready');
   const preparing = orders.filter((o) => o.status !== 'ready');
 
@@ -2266,13 +2269,17 @@ function WaiterKitchenBody({
               </Text>
               <Text style={[styles.staffRole, { color: colors.foregroundSecondary }]}>{[order.table.split(' · ')[1], order.meta].filter(Boolean).join(' · ')}</Text>
             </View>
-            <TouchableOpacity
-              disabled={acting === order.id}
-              onPress={() => void pickup(order.id)}
-              style={[styles.waiterPickupBtn, { opacity: acting === order.id ? 0.6 : 1 }]}
-            >
-              <Text style={styles.waiterPickupBtnText}>Retirar ✓</Text>
-            </TouchableOpacity>
+            {awaitingExpedition ? (
+              <Text style={[styles.staffRole, { color: colors.foregroundSecondary }]}>Aguardando expedição</Text>
+            ) : (
+              <TouchableOpacity
+                disabled={acting === order.id}
+                onPress={() => void pickup(order.id)}
+                style={[styles.waiterPickupBtn, { opacity: acting === order.id ? 0.6 : 1 }]}
+              >
+                <Text style={styles.waiterPickupBtnText}>Retirar ✓</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       ))}

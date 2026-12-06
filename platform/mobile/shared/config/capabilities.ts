@@ -47,6 +47,8 @@ export type RestaurantCapabilities = {
   /** ADR-013: o cliente pede, paga e retira pelo app, sem mesa (substitui o totem). */
   orderAhead: boolean;
   pickupCode: boolean;
+  /** F06: com a expedição ligada, quem libera o prato é a expedição, não o garçom. Ausente em servidor antigo. */
+  expedition: boolean;
   pickupSlots: boolean;
   qualityCheck: boolean;
   loyaltyMode: LoyaltyMode;
@@ -190,7 +192,7 @@ export function parseRestaurantCapabilityContract(value: unknown): RestaurantCap
   };
   return {
     ...(value as RestaurantCapabilityContract),
-    capabilities: { ...(capabilities as unknown as RestaurantCapabilities), orderAhead: capabilities.orderAhead === true },
+    capabilities: { ...(capabilities as unknown as RestaurantCapabilities), orderAhead: capabilities.orderAhead === true, expedition: capabilities.expedition === true },
     policies: {
       ...(policies as unknown as RestaurantCapabilityPolicies),
       noPickupPolicy: policies.noPickupPolicy === 'none' || policies.noPickupPolicy === 'store_credit'
