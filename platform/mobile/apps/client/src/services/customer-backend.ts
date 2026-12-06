@@ -501,6 +501,8 @@ export type DigitalReceipt = {
   /** Onde foi pago: pelo app, no salão (garçom) ou no balcão (caixa). */
   channel: 'app' | 'salon' | 'counter' | null;
   refundedCents: number;
+  /** Estorno já pedido e ainda não concluído. */
+  refundPendingCents: number;
   refundStatus: 'none' | 'partial' | 'refunded';
   createdAt: string;
   fiscal: ReceiptFiscal;
@@ -2201,6 +2203,7 @@ export const customerBackend: CustomerBackend = {
       receiptNumber: optionalString(row.receiptNumber),
       channel: row.channel === 'salon' || row.channel === 'counter' || row.channel === 'app' ? row.channel : null,
       refundedCents: numberValue(row.refundedCents),
+      refundPendingCents: numberValue(row.refundPendingCents),
       refundStatus: row.refundStatus === 'refunded' || row.refundStatus === 'partial' ? row.refundStatus : 'none',
       createdAt: String(row.created_at),
       fiscal: parseReceiptFiscal(row.fiscal),

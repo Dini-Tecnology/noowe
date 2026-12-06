@@ -295,6 +295,7 @@ const EVENT_LABELS: Record<string, string> = {
   'payment_status:pending': 'Aguardando pagamento',
   'payment_status:confirmed': 'Pagamento confirmado',
   'payment_status:failed': 'Pagamento não concluído',
+  'payment_status:refund_pending': 'Estorno em andamento',
   'payment_status:refunded': 'Valor estornado',
   'fulfillment_status:received': 'Pedido recebido',
   'fulfillment_status:accepted': 'Pedido aceito',

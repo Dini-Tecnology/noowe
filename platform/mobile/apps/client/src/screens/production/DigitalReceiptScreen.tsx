@@ -263,6 +263,13 @@ export default function DigitalReceiptScreen({ route, navigation }: any) {
               </View>
             )}
 
+            {receipt.refundPendingCents > 0 && (
+              <View style={styles.infoRow} testID="receipt-refund-pending">
+                <Text style={styles.infoLabel}>Estorno em andamento</Text>
+                <Text style={styles.infoValue}>-{moneyCents(receipt.refundPendingCents)}</Text>
+              </View>
+            )}
+
             <View style={styles.infoBox}>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Pagamento</Text>

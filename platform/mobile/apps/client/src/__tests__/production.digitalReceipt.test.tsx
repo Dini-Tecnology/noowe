@@ -39,7 +39,7 @@ const receipt = (fiscal: ReceiptFiscal): DigitalReceipt => ({
   simulated: false, id: 'r1', restaurantName: 'Casa', restaurantCnpj: null, items: [], subtotal: 60, serviceFeePercent: 10,
   serviceFee: 6, discount: 0, discountReason: null, total: 66, tip: 3, paymentMethod: 'pix', cashback: 0, pointsAwarded: 0,
   familyTier: null, familyVisitCount: null, accessKey: 'COMPROVANTE', createdAt: '2026-11-02T15:00:00Z', fiscal,
-  receiptNumber: null, channel: null, refundedCents: 0, refundStatus: 'none',
+  receiptNumber: null, channel: null, refundedCents: 0, refundPendingCents: 0, refundStatus: 'none',
 });
 
 function renderScreen(params: Record<string, string>) {
@@ -124,4 +124,10 @@ test('COMPROVANTES: canal, número sequencial e estorno aparecem no comprovante'
   expect(await screen.findByText('Pago no salão')).toBeTruthy();
   expect(screen.getByText('Comprovante nº 00000042')).toBeTruthy();
   expect(screen.getByText('Estornado')).toBeTruthy();
+});
+
+test('F09: estorno pedido e ainda não concluído aparece como "Estorno em andamento"', async () => {
+  mockGetReceipt.mockResolvedValue({ ...receipt(pending), refundPendingCents: 4000 });
+  const screen = renderScreen({ receiptId: 'r1' });
+  expect(await screen.findByText('Estorno em andamento')).toBeTruthy();
 });
