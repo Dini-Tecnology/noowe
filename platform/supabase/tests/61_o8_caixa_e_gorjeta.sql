@@ -372,6 +372,8 @@ do $$
 declare r uuid := pg_temp.ctx('r'); sid uuid := pg_temp.session(3000); a jsonb; o uuid; menu uuid;
 begin
   perform pg_temp.bury(r);
+  -- F03: o garçom só reabre comanda que ele atendeu.
+  insert into public.orders(restaurant_id, customer_id, table_session_id, waiter_id) select r, customer_id, sid, pg_temp.ctx('garcom') from public.table_sessions where id = sid;
   perform pg_temp.act(pg_temp.ctx('garcom'));
   perform public.restaurant_record_bill_payment(sid, 'pix', gen_random_uuid());
   assert (select status from public.table_sessions where id = sid) = 'ended', 'paga e encerrada';
