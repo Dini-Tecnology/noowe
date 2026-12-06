@@ -15,7 +15,9 @@ export type StaffPushRoute = 'CapacityRequests' | 'Waiter' | 'FiscalDocuments';
 export function staffPushRoute(data: Record<string, unknown> | null | undefined): StaffPushRoute | null {
   switch (data?.kind) {
     case 'capacity_request_pending': return 'CapacityRequests';
-    case 'staff_table_check_in': return 'Waiter';
+    case 'staff_table_check_in':
+    case 'staff_session_idle':
+    case 'staff_task': return 'Waiter';
     case 'fiscal_document_issue': return 'FiscalDocuments';
     default: return null;
   }

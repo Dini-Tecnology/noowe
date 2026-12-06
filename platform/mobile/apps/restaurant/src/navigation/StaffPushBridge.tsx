@@ -50,9 +50,15 @@ export function StaffPushOpener() {
         handled.add(id);
         // A última resposta volta a cada abertura do app, e o toque não pode se repetir sozinho.
         Notifications.clearLastNotificationResponse();
-        runStaffPushAction(action, data?.recipientId).catch((error) => {
-          Alert.alert('Não foi possível concluir', getErrorMessage(error));
-        });
+        runStaffPushAction(action, data?.recipientId)
+          .then(() => {
+            // F29: o botão resolve a tarefa no servidor; a tela volta na unidade de que o aviso falava.
+            const unit = staffPushRestaurantId(data);
+            if (unit && unit !== restaurantId) void switchRestaurant(unit);
+          })
+          .catch((error) => {
+            Alert.alert('Não foi possível concluir', getErrorMessage(error));
+          });
         return;
       }
       const route = staffPushRoute(data);

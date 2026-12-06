@@ -125,3 +125,8 @@ describe('registerStaffPushToken', () => {
     });
   });
 });
+
+test('F29: tarefa e sessão parada abrem a tela do salão', () => {
+  expect(staffPushRoute({ kind: 'staff_task' })).toBe('Waiter');
+  expect(staffPushRoute({ kind: 'staff_session_idle' })).toBe('Waiter');
+});
