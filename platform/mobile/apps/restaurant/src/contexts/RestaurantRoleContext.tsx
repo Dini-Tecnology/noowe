@@ -140,6 +140,12 @@ const RestaurantRoleContext = createContext<RestaurantRoleContextValue | undefin
 const SUPERVISORY_ROLES: RestaurantRole[] = ['owner', 'manager'];
 
 /** Modelo de serviço ativo só se foi escolhido para este restaurante (QA 26/11: troca de restaurante). */
+/** F14: papel real da sessão, lido fora do React (a navegação raiz fica acima do provider). */
+let currentServerRole: RestaurantRole | null = null;
+export const getCurrentServerRole = () => currentServerRole;
+/** Quem está no turno (cozinha, bar, salão) não é interrompido no meio do serviço por novos Termos: o aceite vem no próximo login. */
+export const isOperationalRole = (role: RestaurantRole | null) => role !== null && role !== 'owner' && role !== 'manager';
+
 export function activeModelFor<M>(state: { restaurantId: string | null; model: M } | null, restaurantId: string | null): M | null {
   return state && state.restaurantId === restaurantId ? state.model : null;
 }
@@ -195,6 +201,7 @@ export function RestaurantRoleProvider({ children }: { children: ReactNode }) {
       const mine = parseMyRoles(myRoles) ?? pickRestaurantRoles(roleRows ?? [], data.restaurant_id);
       const loaded = mine.roles[0] ?? (data.role as RestaurantRole);
       setServerRole(loaded);
+      currentServerRole = loaded;
       setServerRoles(mine.roles.length > 0 ? mine.roles : [loaded]);
       setPrimaryRole(mine.primary ?? loaded);
       setPermissions(mine.permissions);

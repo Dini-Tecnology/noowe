@@ -111,7 +111,7 @@ import AuditScreen from '../screens/v2/config/AuditScreen';
 import FiscalSetupScreen from '../screens/fiscal/FiscalSetupScreen';
 import FiscalDocumentsScreen from '../screens/fiscal/FiscalDocumentsScreen';
 import UserAccountScreen from '../screens/v2/UserAccountScreen';
-import { RestaurantRoleProvider, useRestaurantRole, RestaurantRole } from '../contexts/RestaurantRoleContext';
+import { RestaurantRoleProvider, useRestaurantRole, RestaurantRole, getCurrentServerRole, isOperationalRole } from '../contexts/RestaurantRoleContext';
 import type { ServiceTypeFeatureKey } from '@okinawa/shared/config/service-types';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -725,6 +725,8 @@ export default function Navigation() {
     checkAuth();
     const unsubscribe = authService.onAuthStateChange(setIsAuthenticated);
     const unsubscribeConsent = onConsentRequired((data) => {
+      // F14: quem está no turno não é bloqueado no meio do serviço; as chamadas pendentes falham e o aceite vem no próximo login.
+      if (isOperationalRole(getCurrentServerRole())) { ApiService.rejectConsentQueue(); return; }
       setConsentVersions(data);
       setRequiresConsent(true);
     });
