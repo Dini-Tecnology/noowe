@@ -112,7 +112,11 @@ async function start(body: any, userId: string, deps: PaymentDeps): Promise<Resp
   } catch (err) {
     // A mensagem do Asaas pode trazer e-mail ou CNPJ: vai para o dono, não para o log.
     const status = err instanceof AsaasError ? err.status : 0;
-    console.error("payments-account create error:", { accountId, status });
+    // O código (ex.: insufficient_permission) não traz dado pessoal e diz a causa do 403.
+    const codes = err instanceof AsaasError
+      ? ((err.body as { errors?: { code?: string }[] } | null)?.errors ?? []).map((e) => e.code).filter(Boolean)
+      : [];
+    console.error("payments-account create error:", { accountId, status, codes });
     if (status === 400) {
       const errors = (err as AsaasError).body as { errors?: { description?: string }[] } | null;
       const message = errors?.errors?.map((e) => e.description).filter(Boolean).join(" ") || null;
