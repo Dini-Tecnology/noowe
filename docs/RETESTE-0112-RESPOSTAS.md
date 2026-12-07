@@ -17,13 +17,13 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 
   Depois das correções: contador 1 → 2 → 1 sem tocar na tela; divisão igual de R$ 18,00 em 9,00 + 9,00; quem saiu sem pagar deixou a parte e o titular voltou a ver R$ 18,00. A atualização leva alguns segundos.
   Prints: [contador após a saída](reteste-0112/F34-comanda-apos-saida.png) e [aviso](reteste-0112/F35-a-mesa-mudou.png).
-- **Achado fora do PDF, não alterado:** quem saiu da mesa mas ficou registrado (tinha parcela) continua ocupando cadeira. Numa mesa de 2 lugares, o próximo cliente vira pedido de lugar à recepção. Corrigir exige rever também a volta de quem saiu, para não passar da lotação sem aviso. Aguarda decisão.
+- **Achado fora do PDF, corrigido (`20261207110000`, só banco):** quem saiu e ficou registrado na comanda ocupava cadeira, e ao voltar entrava sem conferir a lotação, mesmo com a mesa cheia. Agora não ocupa, e a volta passa pela lotação (QR e link de convite). Conferido na Mesa 1: cliente novo entrou na cadeira livre; quem voltou com a mesa cheia virou pedido à recepção. pgTAP 167.
 
 ## Verificação automática (07/12)
 
 - Os testes pgTAP rodam no próprio banco Noowe (transação desfeita no fim): as regras de servidor do F03 (156) e do F34/F35 (157) estão provadas lá. Na tela, F34/F35 foram conferidos com 2 pessoas; 3 e 4 pessoas só no pgTAP 157.
 
-- pgTAP completo depois das duas migrations: só falha o `36_bill_shares_flow` (antiga, conhecida). Alguns arquivos precisaram de nova rodada por erro de rede da API do Supabase.
+- pgTAP completo depois das três migrations: só falha o `36_bill_shares_flow` (antiga, conhecida). Alguns arquivos precisaram de nova rodada por erro de rede da API do Supabase.
 - Jest: cliente 572 testes (um da fila virtual falhou na rodada completa e passou sozinho) e restaurante 441. Antes disso foram corrigidas 2 falhas (faixa do F36 comparava o modelo de serviço; CNPJ saía do app com máscara).
 - `tsc` dos dois apps sem erros.
 - Testes instáveis: com o disco do Mac cheio, um teste diferente falhou por vez; com espaço livre, `billShares` passou 3 vezes seguidas.
@@ -60,4 +60,4 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 | F38 | Reserva diz o motivo | pgTAP 164 | Feito |
 | F21, F22 | — | — | Não iniciados (fase 5) |
 
-Decisões para o Pedro: R08-b (estornar pedido não retirado?), F10 (fila sem reserva no Fine), F37 (pedido por QR sem garçom), F13 ("1x Consumo da mesa" em valor fixo), G-11 (contador), F35 (a parte de quem saiu deve ir sozinha para a parcela do titular?) e lotação (quem saiu libera a cadeira?).
+Decisões para o Pedro: R08-b (estornar pedido não retirado?), F10 (fila sem reserva no Fine), F37 (pedido por QR sem garçom), F13 ("1x Consumo da mesa" em valor fixo), G-11 (contador), F35 (a parte de quem saiu deve ir sozinha para a parcela do titular?).

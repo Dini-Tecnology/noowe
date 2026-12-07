@@ -66,11 +66,11 @@ end $$;
 -- O lock da linha da mesa precisa vir antes da contagem de lugares ocupados.
 insert into r94 select 'table_check_in locks the table row before counting seats',
   position('from public.tables where id=v_root for update' in s) > 0
-  and position('from public.tables where id=v_root for update' in s) < position('sum(seat_count)' in s)
+  and position('from public.tables where id=v_root for update' in s) < position('table_session_occupied_seats(' in s)
   from (select pg_get_functiondef('private.table_check_in(text,public.noowe_service_model,boolean,integer)'::regprocedure) s) f;
 insert into r94 select 'join_by_invite locks the table row before counting seats',
   position('from public.tables where id = (select table_id' in s) > 0
-  and position('from public.tables where id = (select table_id' in s) < position('sum(seat_count)' in s)
+  and position('from public.tables where id = (select table_id' in s) < position('table_session_occupied_seats(' in s)
   from (select pg_get_functiondef('private.join_by_invite(uuid,uuid)'::regprocedure) s) f;
 
 select ok(ok, label) from r94 order by label;
