@@ -52,7 +52,7 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 | F25 | Teste de comportamento | Jest | Feito |
 | F27 | `provider_forbidden`, máscara de CNPJ | Deno, Jest | Feito; chamado ao Asaas é externo |
 | F28 | Teste APP-02 destravado | Jest | Feito |
-| F29 | Push abre o salão e troca de unidade | Jest | Parcial: sem `restaurant_name` |
+| F29 | Push abre o salão e troca de unidade; aviso de tarefa ("Item atrasado") diz a unidade no texto e leva `restaurant_name` | Jest; pgTAP 170 | Feito, pede reteste no build novo |
 | F30, F32 | Convite enviado; sem comprovante sem pagamento | Sem teste novo | Feito |
 | F31 | Fila e Reservas respeitam o plano | pgTAP 159 | Feito |
 | F33, F34, F35 | Divisão refeita ao sair; tela espera a parcela; contador e aviso em tempo real. F35: quem sai sem pagar deixa a parte numa parcela nova do titular, na mesma transação (taxa, retirada da taxa e cupom recalculados no servidor; `audit_log` `bill.part_moved_to_host`); quem ficou mantém a sua; titular com Pix pendente não tem a parcela trocada e a parte fica no saldo. Tela de pagamento mostra "A mesa mudou e a divisão foi refeita" e "Inclui a parte de Carla · R$ X"; Fechar conta mostra o valor | pgTAP 157, 168; Jest tableComanda e billShares | F34 conferido ao vivo com 2 pessoas. F35 pede reteste no build novo; F33 sem reteste na tela |
