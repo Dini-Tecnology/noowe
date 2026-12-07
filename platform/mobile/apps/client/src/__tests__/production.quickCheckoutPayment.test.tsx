@@ -26,6 +26,7 @@ jest.mock('../hooks/useDistanceToRestaurant', () => ({ useDistanceToRestaurant: 
 const mockClearCart = jest.fn();
 jest.mock('@/shared/contexts/CartContext', () => ({ useCart: () => ({
   restaurantId: 'r1', restaurantName: 'Burger', total: 30, itemCount: 1, clearCart: mockClearCart,
+  checkoutKey: 'k-carrinho-salvo', renewCheckoutKey: jest.fn(),
   items: [{ id: 'c1', menuItemId: 'm1', quantity: 1, price: 30, name: 'Lanche' }],
 }) }));
 const mockMode = jest.fn();
@@ -334,5 +335,13 @@ test('sair da tela com o Pix aberto esvazia o carrinho: o pedido é retomado em 
   expect(mockClearCart).not.toHaveBeenCalled();
   view.unmount();
   expect(mockClearCart).toHaveBeenCalledTimes(1);
+  client.clear();
+});
+
+test('F05/F36: o pedido sai com a chave salva no carrinho', async () => {
+  mockCards.mockResolvedValue([]);
+  const { view, client } = renderScreen();
+  await acceptAndPay(view);
+  await waitFor(() => expect(mockPlace).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: 'k-carrinho-salvo' })));
   client.clear();
 });

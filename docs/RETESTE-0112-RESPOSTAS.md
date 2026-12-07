@@ -33,7 +33,7 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 | F02 | Recusa do Asaas guardada em `provider_error`; adiamento com limite (`refund_deferral_max_days`=3) e conferência no provedor após adiamento | pgTAP 154, Deno payments-refund | **Estorno ainda não conclui.** Os 2 parciais falharam com a resposta do Asaas: HTTP 400 `invalid_action` "só pode ser estornada parcialmente no próximo dia", mesmo 5 dias após a confirmação. Abrir chamado no Asaas |
 | F03 | Garçom só vê, estorna e reabre mesa que atende | pgTAP 156, 61 | Feito. Efeito a decidir: em mesa só de QR (sem garçom designado nem pedido lançado por garçom), nenhum garçom vê, estorna ou reabre; só gerente e dono |
 | F04 | Retomar Pix reaproveita cobrança e gorjeta | Jest billShares e checkoutScreens, pgTAP 155 | Feito e conferido ao vivo |
-| F05/F36 | Faixa "Retomar" na Home | Jest pendingQuickBanner | Parcial: `checkoutKey` não persiste |
+| F05/F36 | Faixa "Retomar" na Home; a chave do pedido Quick é salva com o carrinho e muda quando o carrinho muda: reabrir o app reenvia a mesma chave e o servidor devolve o mesmo pedido | Jest pendingQuickBanner, cartExperience, quickCheckoutPayment | Feito, pede reteste no build novo |
 | F06 | Capacidade `expedition`; garçom vê "Aguardando expedição" | pgTAP 158, Jest | Feito |
 | F07 | Botão "Lançar pedido" do garçom | — | Feito, sem teste |
 | F08 | Alergia do pedido é retrato | pgTAP 161 | Parcial: sem campo no check-in |

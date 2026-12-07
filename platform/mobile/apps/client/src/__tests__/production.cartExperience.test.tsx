@@ -23,3 +23,13 @@ test('a experiência é persistida com o carrinho e não passa para outro restau
   act(() => cart.setRestaurant('r2', 'Dois'));
   expect(cart.serviceModel).toBeNull();
 });
+
+test('F05/F36: a chave do pedido volta com o carrinho salvo e muda quando o carrinho muda', async () => {
+  mockStored = { items: [{ id: 'x', menu_item_id: 'm1', name: 'Lanche', price: 30, quantity: 1 }], restaurantId: 'r1', checkoutKey: 'k-salva' };
+  render(<CartProvider><Probe /></CartProvider>);
+  // Reabrir o app com o mesmo carrinho reenvia a mesma chave: o servidor devolve o mesmo pedido.
+  await waitFor(() => expect(cart.checkoutKey).toBe('k-salva'));
+  act(() => cart.updateQuantity('x', 2));
+  expect(cart.checkoutKey).not.toBe('k-salva');
+  await waitFor(() => expect(mockStored).toMatchObject({ checkoutKey: cart.checkoutKey }));
+});

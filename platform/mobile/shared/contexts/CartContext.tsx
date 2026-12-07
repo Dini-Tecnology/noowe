@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import type { ServiceModel } from '../config/capabilities';
+import * as Crypto from 'expo-crypto';
 import { secureStorage } from '../services/secure-storage';
 
 /** ADR-013 §2.9: ids das opções e ingredientes retirados. O servidor valida e precifica. */
@@ -68,6 +69,10 @@ export interface CartContextData {
   removeItem: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
   clearCart: () => void;
+  /** F05/F36: chave do pedido deste carrinho, salva com ele. Reabrir o app retoma o mesmo pedido, nunca cria outro. */
+  checkoutKey: string;
+  /** Pedido que não vale mais (Pix expirado): o próximo é outro pedido. */
+  renewCheckoutKey: () => void;
   setRestaurant: (restaurantId: string, restaurantName: string) => void;
   loadCart: () => Promise<void>;
 }
@@ -85,6 +90,8 @@ export function CartProvider({ children }: CartProviderProps) {
   const [serviceModel, setServiceModel] = useState<ServiceModel | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [pickupIntent, setPickupIntent] = useState<PickupIntent>('now');
+  const [checkoutKey, setCheckoutKey] = useState(() => Crypto.randomUUID());
+  const renewCheckoutKey = () => setCheckoutKey(Crypto.randomUUID());
 
   useEffect(() => {
     void loadCart();
@@ -95,7 +102,7 @@ export function CartProvider({ children }: CartProviderProps) {
   useEffect(() => {
     if (!hydrated) return;
     void saveCart();
-  }, [items, restaurantId, restaurantName, serviceModel, hydrated]);
+  }, [items, restaurantId, restaurantName, serviceModel, checkoutKey, hydrated]);
 
   const loadCart = async () => {
     try {
@@ -105,6 +112,7 @@ export function CartProvider({ children }: CartProviderProps) {
         setRestaurantId(cartData.restaurantId || null);
         setRestaurantName(cartData.restaurantName || null);
         setServiceModel(cartData.serviceModel || null);
+        if (cartData.checkoutKey) setCheckoutKey(cartData.checkoutKey);
       }
     } catch (error) {
       console.error('Error loading cart:', error);
@@ -120,6 +128,7 @@ export function CartProvider({ children }: CartProviderProps) {
         restaurantId,
         restaurantName,
         serviceModel,
+        checkoutKey,
       });
     } catch (error) {
       console.error('Error saving cart:', error);
@@ -135,6 +144,7 @@ export function CartProvider({ children }: CartProviderProps) {
     // with the same note and the same customization — a family table ordering one lasanha for Maria and
     // another for João must keep them apart so the comanda can bill each
     // person and the kitchen knows who gets what.
+    renewCheckoutKey();
     setItems((current) => {
       const existingItemIndex = current.findIndex(
         (item) =>
@@ -162,6 +172,7 @@ export function CartProvider({ children }: CartProviderProps) {
   };
 
   const removeItem = (itemId: string) => {
+    renewCheckoutKey();
     setItems((current) => current.filter((item) => item.id !== itemId));
   };
 
@@ -171,6 +182,7 @@ export function CartProvider({ children }: CartProviderProps) {
       return;
     }
 
+    renewCheckoutKey();
     setItems((current) =>
       current.map((item) => (item.id === itemId ? { ...item, quantity } : item))
     );
@@ -178,6 +190,7 @@ export function CartProvider({ children }: CartProviderProps) {
 
   const clearCart = () => {
     setPickupIntent('now');
+    renewCheckoutKey();
     setItems([]);
     setRestaurantId(null);
     setRestaurantName(null);
@@ -221,6 +234,8 @@ export function CartProvider({ children }: CartProviderProps) {
         removeItem,
         updateQuantity,
         clearCart,
+        checkoutKey,
+        renewCheckoutKey,
         setRestaurant,
         loadCart,
       }}

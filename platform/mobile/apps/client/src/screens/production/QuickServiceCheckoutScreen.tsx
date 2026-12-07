@@ -67,7 +67,6 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
   const [tipChoiceBps, setTipBps] = useState<number | null>(null);
   const [tipDigits, setTipDigits] = useState('');
   const tipCents = tipDigits ? parseInt(tipDigits, 10) : 0;
-  const checkoutKey = useRef(Crypto.randomUUID());
   // Uma cobrança por forma de pagamento (Pix ou cada cartão): repetir a mesma retoma, trocar não reaproveita a errada.
   const chargeKeys = useRef(new Map<string, string>());
   const { policies } = useServiceTypeFor(cart.restaurantId, 'quick_service');
@@ -127,7 +126,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
       const order = await customerBackend.placeOrder({
         restaurantId: cart.restaurantId!,
         serviceModel: 'quick_service',
-        idempotencyKey: checkoutKey.current,
+        idempotencyKey: cart.checkoutKey,
         pickupSlotStart: params.pickupSlotStart ?? null,
         callName: params.callName ?? null,
         consumptionMode: params.consumptionMode ?? 'takeaway',
@@ -254,10 +253,10 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
   usePaymentSync(pix?.paymentId, () => { void pixOrder.refetch(); });
   const resetPix = useCallback(() => {
     // A chave de idempotência acompanha o pedido: um novo pedido precisa de uma nova chave.
-    checkoutKey.current = Crypto.randomUUID();
+    cart.renewCheckoutKey();
     chargeKeys.current.clear();
     setPix(null);
-  }, []);
+  }, [cart]);
   const pixExpired = !!pix && pixOrder.data?.fulfillmentStatus === 'cancelled';
   React.useEffect(() => {
     if (pix && pixOrder.data?.paymentStatus === 'confirmed') finish(pixOrder.data.id);
