@@ -20,9 +20,14 @@ export function VisitTableSync() {
     void customerBackend.subscribeToUserNotifications((notification) => {
       if (notification.metadata.table_session_id !== tableSessionId) return;
       if (notification.type === 'table_session_closed') {
-        // ADR-021: a equipe encerrou a comanda. O servidor já não devolve visita ativa; o app volta ao normal.
+        // ADR-021: a comanda foi encerrada (pela equipe ou porque a conta foi paga). O servidor já não devolve visita ativa.
+        // F13: o texto vem do servidor, que sabe o motivo ("A conta da Mesa 4 foi paga por completo.").
         void refreshSession().catch(() => undefined);
-        Toast.show({ type: 'info', text1: 'Comanda encerrada', text2: 'O restaurante encerrou a sua comanda.' });
+        Toast.show({
+          type: 'info',
+          text1: notification.title || 'Comanda encerrada',
+          text2: notification.message || 'O restaurante encerrou a sua comanda.',
+        });
         return;
       }
       if (notification.type !== 'table_moved') return;

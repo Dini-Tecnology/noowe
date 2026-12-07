@@ -38,7 +38,7 @@ export type ServiceQrResolution =
   | { kind: 'counter'; restaurantId: string; serviceModel: 'quick_service'; counterLabel: string }
   | { kind: 'table'; restaurantId: string; serviceModel: 'fine_dining' | 'casual_dining'; tableId: string; tableQrId: string; allowedServiceModels: ServiceModel[]; seats?: number; hasActiveSession?: boolean; isParticipant?: boolean; /** false onde o grupo vem da reserva/fila (Fine). */ asksPartySize?: boolean; /** Horário de funcionamento agora; ausente em servidor antigo. */ isOpen?: boolean };
 
-export type UserNotificationInsert = { type: string; metadata: Record<string, unknown> };
+export type UserNotificationInsert = { type: string; title?: string; message?: string; metadata: Record<string, unknown> };
 
 export type TableInvite = { url: string; code: string; expiresAt: string };
 
@@ -2406,7 +2406,12 @@ export const customerBackend: CustomerBackend = {
     return getSupabaseClient().channel(channelName)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, (change) => {
         const row = objectValue((change as { new?: unknown }).new);
-        onInsert({ type: String(row.notification_type ?? ''), metadata: objectValue(row.metadata) });
+        onInsert({
+          type: String(row.notification_type ?? ''),
+          title: typeof row.title === 'string' ? row.title : undefined,
+          message: typeof row.message === 'string' ? row.message : undefined,
+          metadata: objectValue(row.metadata),
+        });
       })
       .subscribe();
   },

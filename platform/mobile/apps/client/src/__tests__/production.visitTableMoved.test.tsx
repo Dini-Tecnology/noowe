@@ -41,6 +41,26 @@ describe('VisitTableSync — troca de mesa pela recepção (ADR-018)', () => {
     expect(Toast.show).not.toHaveBeenCalled();
   });
 
+  it('F13: conta paga mostra o texto do servidor, não "o restaurante encerrou"', async () => {
+    render(<VisitTableSync />);
+    await act(async () => { await Promise.resolve(); });
+    act(() => {
+      mockOnInsert!({
+        type: 'table_session_closed', title: 'Conta paga', message: 'A conta da Mesa 1 foi paga por completo.',
+        metadata: { table_session_id: 's1' },
+      } as any);
+    });
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+    expect(Toast.show).toHaveBeenCalledWith(expect.objectContaining({ text1: 'Conta paga', text2: 'A conta da Mesa 1 foi paga por completo.' }));
+  });
+
+  it('encerramento sem texto do servidor mantém o aviso padrão', async () => {
+    render(<VisitTableSync />);
+    await act(async () => { await Promise.resolve(); });
+    act(() => { mockOnInsert!({ type: 'table_session_closed', metadata: { table_session_id: 's1' } }); });
+    expect(Toast.show).toHaveBeenCalledWith(expect.objectContaining({ text1: 'Comanda encerrada', text2: 'O restaurante encerrou a sua comanda.' }));
+  });
+
   it('sem mesa aberta não assina nada', async () => {
     mockSession = null;
     render(<VisitTableSync />);
