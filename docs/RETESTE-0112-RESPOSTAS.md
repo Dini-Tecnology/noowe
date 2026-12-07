@@ -56,8 +56,8 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 | F30, F32 | Convite enviado; sem comprovante sem pagamento | Sem teste novo | Feito |
 | F31 | Fila e Reservas respeitam o plano | pgTAP 159 | Feito |
 | F33, F34, F35 | Divisão refeita ao sair; tela espera a parcela; contador e aviso em tempo real. F35: quem sai sem pagar deixa a parte numa parcela nova do titular, na mesma transação (taxa, retirada da taxa e cupom recalculados no servidor; `audit_log` `bill.part_moved_to_host`); quem ficou mantém a sua; titular com Pix pendente não tem a parcela trocada e a parte fica no saldo. Tela de pagamento mostra "A mesa mudou e a divisão foi refeita" e "Inclui a parte de Carla · R$ X"; Fechar conta mostra o valor | pgTAP 157, 168; Jest tableComanda e billShares | F34 conferido ao vivo com 2 pessoas. F35 pede reteste no build novo; F33 sem reteste na tela |
-| F37 | Média e total das avaliações | pgTAP 166 | Parcial: sem convite nem nota por garçom |
+| F37 | Média e total das avaliações; convite "★ Avaliar experiência" ao pagar a parcela e "★ Avaliar pedido" no detalhe do pedido pago; a avaliação vai para o garçom do pedido (que herda o garçom da mesa) e aparece na nota por garçom | pgTAP 166, 171; Jest billShares, orderDetail | Feito. No reteste a Mesa 4 não tinha garçom designado, então não havia a quem atribuir: decisão do Pedro |
 | F38 | Reserva diz o motivo | pgTAP 164 | Feito |
 | F21, F22 | — | — | Não iniciados (fase 5) |
 
-Decisões para o Pedro: R08-b (estornar pedido não retirado?), F10 (fila sem reserva no Fine), F37 (pedido por QR sem garçom), F13 ("1x Consumo da mesa" em valor fixo), G-11 (contador), F35 (a parte de quem saiu deve ir sozinha para a parcela do titular?).
+Decisões para o Pedro: R08-b (estornar pedido não retirado?), F10 (fila sem reserva no Fine), F37 (avaliação de mesa sem garçom designado: fica sem garçom ou vai para quem atendeu?), F13 ("1x Consumo da mesa" em valor fixo), G-11 (contador).

@@ -301,6 +301,15 @@ test('pagamento: quem saiu sem pagar entra na parcela nova do titular, com o val
   client.clear();
 });
 
+test('F37: pagou, é convidado a avaliar a experiência', async () => {
+  mockList.mockResolvedValue([{ ...myShare, status: 'paid' }]);
+  const reset = jest.fn();
+  const screen = renderWithClient(<SharePaymentScreen route={{ params: { tableSessionId: 's1', restaurantName: 'Casa' } }} navigation={{ goBack: jest.fn(), reset }} />);
+  fireEvent.press(await screen.findByTestId('share-review'));
+  await waitFor(() => expect(reset).toHaveBeenCalledWith({ index: 1, routes: [{ name: 'Main' }, { name: 'Review', params: { orderId: null, restaurantId: 'r1', restaurantName: 'Casa' } }] }));
+  expect(mockComplete).toHaveBeenCalledWith('s1');
+});
+
 test('pagamento: CPF exigido na primeira cobrança é pedido e reenviado', async () => {
   mockList.mockResolvedValue([myShare]);
   mockTips.mockResolvedValue(tips);

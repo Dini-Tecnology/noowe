@@ -109,6 +109,19 @@ describe('OrderDetail — acompanhamento do Quick Service (ADR-013)', () => {
     client.clear();
   });
 
+  it('F37: pedido pago e sem nota tem "Avaliar pedido"', async () => {
+    const { view, nav, client } = await renderQuick(quickOrder({ fulfillmentStatus: 'picked_up', status: 'delivered' }));
+    fireEvent.press(view.getByTestId('order-review-link'));
+    expect(nav.navigate).toHaveBeenCalledWith('Review', { orderId: 'q1', restaurantId: 'r1', restaurantName: 'Burger' });
+    client.clear();
+  });
+
+  it('F37: pedido já avaliado não pede de novo', async () => {
+    const { view, client } = await renderQuick(quickOrder({ rating: 4 }));
+    expect(view.queryByTestId('order-review-link')).toBeNull();
+    client.clear();
+  });
+
   it('F12: o total do Quick pago é o que foi cobrado, com a gorjeta', async () => {
     mockReceiptId.mockResolvedValueOnce('rc1');
     const { view, client } = await renderQuick(quickOrder({ total: 32 }));

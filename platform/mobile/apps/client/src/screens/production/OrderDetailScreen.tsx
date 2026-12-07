@@ -536,6 +536,14 @@ export default function OrderDetailScreen({ route, navigation }: any) {
               </TouchableOpacity>
             )}
 
+            {/* F37: pedido pago e ainda sem nota pode ser avaliado direto do detalhe. */}
+            {order.paymentStatus === 'confirmed' && order.rating == null && (
+              <TouchableOpacity onPress={() => navigation.navigate('Review', { orderId: order.id, restaurantId: order.restaurantId, restaurantName: order.restaurantName })}
+                accessibilityRole="button" testID="order-review-link">
+                <Text style={{ color: colors.primary, fontWeight: '700', textAlign: 'center', paddingVertical: 10 }}>★ Avaliar pedido</Text>
+              </TouchableOpacity>
+            )}
+
             {/* QA COMPROVANTES: todo pedido pago tem o comprovante a um toque, no Quick e na mesa. */}
             {/* F32: sem pagamento não há comprovante; o link não aparece só porque a sessão acabou. */}
             {(order.paymentStatus === 'confirmed' || order.paymentStatus === 'refunded') && (

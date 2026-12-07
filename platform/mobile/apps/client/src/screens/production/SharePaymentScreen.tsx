@@ -198,6 +198,12 @@ export default function SharePaymentScreen({ route, navigation }: any) {
     if (tableSessionId) await completeCheckout(tableSessionId).catch(() => undefined);
     navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
   }, [completeCheckout, navigation, tableSessionId]);
+  // F37: pagou, é convidado a avaliar; a avaliação fica no pedido mais recente da visita (o servidor escolhe).
+  const finishAndReview = useCallback(async () => {
+    const restaurantId = session?.restaurantId;
+    if (tableSessionId) await completeCheckout(tableSessionId).catch(() => undefined);
+    navigation.reset({ index: 1, routes: [{ name: 'Main' }, { name: 'Review', params: { orderId: null, restaurantId, restaurantName } }] });
+  }, [completeCheckout, navigation, tableSessionId, session?.restaurantId, restaurantName]);
 
   // O recibo nasce no webhook: pode levar um instante depois de a parcela aparecer paga.
   const receipt = useQuery({
@@ -267,6 +273,11 @@ export default function SharePaymentScreen({ route, navigation }: any) {
                 <Text style={styles.ctaText}>Ver recibo</Text>
               </TouchableOpacity>
             )}
+            {session?.restaurantId ? (
+              <TouchableOpacity style={styles.link} onPress={() => void finishAndReview()} accessibilityRole="button" testID="share-review">
+                <Text style={styles.linkText}>★ Avaliar experiência</Text>
+              </TouchableOpacity>
+            ) : null}
             <TouchableOpacity style={receipt.data ? styles.link : styles.cta} onPress={finish} accessibilityRole="button">
               <Text style={receipt.data ? styles.linkText : styles.ctaText}>Concluir</Text>
             </TouchableOpacity>
