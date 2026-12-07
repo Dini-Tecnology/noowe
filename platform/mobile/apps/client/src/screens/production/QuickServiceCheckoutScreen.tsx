@@ -312,7 +312,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
   );
 
   const summary = [
-    { label: 'Sua parte do consumo', value: money(cart.total) },
+    { label: 'Seu pedido', value: money(cart.total) },
     // No balcão a gorjeta não vai no pedido: não aparece nem soma.
     ...(hasTip && quote.data && !payAtCounter ? [{ label: 'Gorjeta', value: moneyCents(quote.data.tipCents) }] : []),
     ...(couponDiscountCents > 0 ? [{ label: 'Cupom', value: `− ${moneyCents(couponDiscountCents)}` }] : []),
@@ -388,6 +388,7 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
               scrollRef={scrollRef}
               summary={summary}
               totalCents={quote.data ? quote.data.totalCents - (payAtCounter ? quote.data.tipCents : 0) : null}
+              onRetryTotal={quote.isError ? () => void quote.refetch() : undefined}
               paying={place.isPending}
               disabled={!cart.items.length || !policyAccepted || couponPending}
               onPay={confirmAndPlace}

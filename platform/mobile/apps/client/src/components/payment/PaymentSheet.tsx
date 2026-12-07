@@ -33,6 +33,8 @@ export type PaymentSheetProps = {
   summary: { label: string; value: string; hint?: string }[];
   /** Total do servidor; `null` enquanto não chegou. */
   totalCents: number | null;
+  /** F12: a cotação falhou; o total vira "Tentar de novo" em vez de "—". */
+  onRetryTotal?: () => void;
   paying: boolean;
   disabled: boolean;
   /** RV-05: abaixo do mínimo online, o botão faz o pedido para pagar no balcão (sem cobrança no app). */
@@ -260,7 +262,11 @@ export function PaymentSheet(props: PaymentSheetProps) {
         ))}
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Total a pagar</Text>
-          <Text style={styles.totalValue}>{totalCents != null ? moneyCents(totalCents) : '—'}</Text>
+          {totalCents == null && props.onRetryTotal ? (
+            <Text style={styles.totalLabel} onPress={props.onRetryTotal} accessibilityRole="button" testID="retry-total">Tentar de novo</Text>
+          ) : (
+            <Text style={styles.totalValue}>{totalCents != null ? moneyCents(totalCents) : 'Calculando…'}</Text>
+          )}
         </View>
       </View>
 

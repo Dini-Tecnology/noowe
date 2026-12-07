@@ -39,7 +39,7 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 | F08 | Campo "Alergias ou restrições" no Editar Perfil e no "Quantas pessoas?" do check-in (vem do perfil e, se mudar, volta a ele antes do primeiro pedido); o pedido guarda o retrato da alergia | pgTAP 161; Jest usernameProfile, partySizePromptHost | Feito. Quem entra por convite não passa pelo "Quantas pessoas?": usa o campo do Perfil |
 | F09 | Estorno em andamento no comprovante; estornado por inteiro ou pedido cancelado, sem NFC-e autorizada, mostra "Estornado · sem nota fiscal" em vez de "Nota fiscal pendente" | Jest digitalReceipt; pgTAP 169 | Feito, pede reteste no build novo |
 | F11 | Nomes na auditoria e carregamento | Jest | Feito |
-| F12 | Cotação tenta de novo | Sem teste novo | Parcial |
+| F12 | Cotação tenta de novo sozinha e, se ainda falhar, o total mostra "Tentar de novo" (antes "—"); resumo do Quick diz "Seu pedido"; o detalhe do pedido pago mostra "Total pago" com a gorjeta, lido do comprovante do servidor | Jest quickCheckoutPayment, orderDetail | Feito. A causa da primeira cotação falhar não foi reproduzida: conferir no reteste do build novo |
 | F13 | Aviso de conta paga ao grupo | pgTAP 162, 131 | Feito |
 | F14 | Termos não bloqueiam equipe no turno | Jest consentGateByRole | Feito |
 | F15 | Mesa cheia para quem chega sozinho | Jest qrScanOutcome | Feito |

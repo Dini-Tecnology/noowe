@@ -38,7 +38,10 @@ jest.mock('../services/customer-backend', () => ({ __esModule: true, default: {
   listOrderStatusEvents: () => Promise.resolve([]),
   startPayment: jest.fn(),
   cancelOrder: jest.fn(),
+  getReceiptIdForOrder: () => mockReceiptId(),
+  getReceipt: () => Promise.resolve({ total: 32, tip: 3.2 }),
 } }));
+const mockReceiptId = jest.fn().mockResolvedValue(null);
 
 jest.mock('../services/saved-cards', () => ({ savedCards: {
   list: () => Promise.resolve([{ id: 'card-9', brand: 'visa', lastFour: '2220', isDefault: true }]),
@@ -103,6 +106,14 @@ describe('OrderDetail — acompanhamento do Quick Service (ADR-013)', () => {
     const { view, nav, client } = await renderQuick(quickOrder({ fulfillmentStatus: 'picked_up', status: 'delivered' }));
     fireEvent.press(view.getByTestId('order-receipt-link'));
     expect(nav.navigate).toHaveBeenCalledWith('DigitalReceipt', { orderId: 'q1' });
+    client.clear();
+  });
+
+  it('F12: o total do Quick pago é o que foi cobrado, com a gorjeta', async () => {
+    mockReceiptId.mockResolvedValueOnce('rc1');
+    const { view, client } = await renderQuick(quickOrder({ total: 32 }));
+    expect(await view.findByText('Total pago')).toBeTruthy();
+    expect(view.getByText(/R\$\s35,20/)).toBeTruthy();
     client.clear();
   });
 

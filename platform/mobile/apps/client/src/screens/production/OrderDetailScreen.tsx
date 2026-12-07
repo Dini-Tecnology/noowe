@@ -94,6 +94,15 @@ export default function OrderDetailScreen({ route, navigation }: any) {
     queryFn: () => customerBackend.listOrderStatusEvents(orderId),
     enabled: pickupSteps && !!query.data,
   });
+  // F12: no Quick o total mostrado é o que foi pago (com a gorjeta), lido do comprovante do servidor.
+  const paidReceipt = useQuery({
+    queryKey: ['orders', orderId, 'paid-receipt'],
+    queryFn: async () => {
+      const receiptId = await customerBackend.getReceiptIdForOrder(orderId);
+      return receiptId ? customerBackend.getReceipt(receiptId) : null;
+    },
+    enabled: pickupSteps && query.data?.paymentStatus === 'confirmed',
+  });
   const resumePix = useMutation({
     mutationFn: () => customerBackend.startPayment({ orderId, restaurantId: query.data!.restaurantId, paymentMethod: 'pix', keepTip: true }),
     onSuccess: (payment) => {
@@ -478,8 +487,8 @@ export default function OrderDetailScreen({ route, navigation }: any) {
             </View>
 
             <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>{money(order.total)}</Text>
+              <Text style={styles.totalLabel}>{paidReceipt.data ? 'Total pago' : 'Total'}</Text>
+              <Text style={styles.totalValue}>{money(paidReceipt.data ? paidReceipt.data.total + paidReceipt.data.tip : order.total)}</Text>
             </View>
 
             {tableName && (

@@ -345,3 +345,15 @@ test('F05/F36: o pedido sai com a chave salva no carrinho', async () => {
   await waitFor(() => expect(mockPlace).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: 'k-carrinho-salvo' })));
   client.clear();
 });
+
+test('F12: cotação que falha vira "Tentar de novo", e o resumo diz "Seu pedido"', async () => {
+  mockCards.mockResolvedValue([]);
+  mockTipQuote.mockRejectedValue(new Error('rede'));
+  const { view, client } = renderScreen();
+  expect(await view.findByText('Seu pedido')).toBeTruthy();
+  const retry = await view.findByTestId('retry-total', {}, { timeout: 8000 });
+  mockTipQuote.mockResolvedValue({ tipCents: 0, totalCents: 3000, convenienceCents: 0 });
+  fireEvent.press(retry);
+  await waitFor(() => expect(view.getAllByText(/R\$\s30,00/).length).toBeGreaterThan(0));
+  client.clear();
+}, 15000);
