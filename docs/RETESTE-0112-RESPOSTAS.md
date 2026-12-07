@@ -2,7 +2,7 @@
 
 Estado em 06/12. Migrations `20261206100000` a `20261206220000` (e as duas de 30/11 e 01/12 que faltavam) e as funções `payments-refund` e `payments-account` estão no projeto Noowe. Em 07/12 começou o reteste ao vivo (simulador iPhone 17 Pro + Asaas sandbox, restaurante "QA · Três Serviços"). Só F04, F19, o valor do F20 e F34/F35 foram refeitos na tela; os demais têm apenas teste automático, quando há um.
 
-Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13) e `20261207100000` (saída da mesa avisa quem ficou).
+Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13), `20261207100000` (saída da mesa avisa quem ficou), `20261207170000` (F22, reserva e fila pela política) e `20261207180000` (F35, valor de quem saiu). Os consertos de app da segunda rodada não estão nos builds 34/25 do TestFlight.
 
 ## Evidência do reteste ao vivo (07/12)
 
@@ -17,6 +17,11 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 
   Depois das correções: contador 1 → 2 → 1 sem tocar na tela; divisão igual de R$ 18,00 em 9,00 + 9,00; quem saiu sem pagar deixou a parte e o titular voltou a ver R$ 18,00. A atualização leva alguns segundos.
   Prints: [contador após a saída](reteste-0112/F34-comanda-apos-saida.png) e [aviso](reteste-0112/F35-a-mesa-mudou.png).
+- **Segunda rodada (07/12, tarde), Mesa 1, cartão no Asaas sandbox:** rodadas por consumo, igual com Bruno (saiu sem pagar), igual com Carla (saiu sem pagar) e de novo por consumo, R$ 18,00. Pagamento no crédito aprovado e confirmado pelo webhook; recibo com Subtotal R$ 18,00, Gorjeta R$ 1,80, Total R$ 19,80, sem "Sem pagamento registrado" (F32/F21). Quatro falhas apareceram e foram corrigidas, cada uma com teste que falha sem o conserto:
+  1. F35: o valor de quem saiu continuava somado depois que a divisão mudou de novo (`20261207180000`, pgTAP 168).
+  2. F35: aviso no singular com duas pessoas ("saiu sem pagar"); agora "saíram sem pagar. As partes ficaram com você" (Jest checkoutScreens).
+  3. F04: com o cartão em andamento, a tela mostrava o painel de retomar Pix por um instante (Jest billShares).
+  4. F37: quando o pagamento fecha a mesa, o botão "★ Avaliar experiência" sumia, porque a visita é limpa junto. A tela agora guarda o restaurante que já viu (Jest billShares). Na tela só dá para conferir num fluxo novo, no build com o conserto.
 - **Achado fora do PDF, corrigido (`20261207110000`, só banco):** quem saiu e ficou registrado na comanda ocupava cadeira, e ao voltar entrava sem conferir a lotação, mesmo com a mesa cheia. Agora não ocupa, e a volta passa pela lotação (QR e link de convite). Conferido na Mesa 1: cliente novo entrou na cadeira livre; quem voltou com a mesa cheia virou pedido à recepção. pgTAP 167.
 
 ## Verificação automática (07/12)
