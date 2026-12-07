@@ -16,6 +16,8 @@ export function fiscalNotice(fiscal: ReceiptFiscal): { title: string; detail: st
       return { title: 'Nota fiscal no fechamento da conta', detail: 'Ela é emitida quando toda a conta for paga.' };
     case 'external':
       return { title: 'Nota fiscal com o restaurante', detail: 'Solicite a nota ao restaurante. Ele emite pelo sistema fiscal próprio.' };
+    case 'cancelled':
+      return { title: 'Estornado · sem nota fiscal', detail: 'Pagamento devolvido não gera nota fiscal.' };
     case 'delayed':
       return { title: 'Nota fiscal pendente', detail: 'A emissão atrasou. Este comprovante ainda não tem valor fiscal.' };
     default:
