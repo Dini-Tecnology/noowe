@@ -471,6 +471,8 @@ test('F04: parcela com Pix pendente retoma o mesmo Pix, mantém a gorjeta (tipCe
   await waitFor(() => expect(mockPay).toHaveBeenCalledWith(expect.objectContaining({ shareId: 'sh1', method: 'pix', tipCents: null })));
   expect(mockPay.mock.calls[0][0]).not.toHaveProperty('receiptDocument');
   expect(await screen.findByText('000201-mesmo-pix')).toBeTruthy();
+  // F20: o valor cobrado, vindo do servidor, aparece junto do QR.
+  expect(screen.getByText(/^R\$\s48,58$/)).toBeTruthy();
 });
 
 test('F04: "Trocar forma de pagamento" abre a folha, e aí a cobrança antiga pode ser substituída', async () => {

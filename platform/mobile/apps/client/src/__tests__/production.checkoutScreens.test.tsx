@@ -147,6 +147,19 @@ test('com saldo e sem parte marcada, a pessoa escolhe como pagar em vez de encer
 
 afterEach(() => mockSummary.mockResolvedValue({ balanceCents: 0, paidCents: 0, feeOrTipMode: 'service_fee', leftWithoutPaying: [] }));
 
+test('F04: com Pix aguardando, o resumo mostra a parcela cobrada, não "Você paga R$ 0,00"', async () => {
+  mockBill.mockResolvedValue(soloBill);
+  mockPreview.mockResolvedValue({ ...myPlan, shares: [] });
+  mockShares.mockReturnValue([{ id: 'sh1', participantId: 'd1', status: 'pending_payment', baseCents: 1800, feeCents: 0, amountCents: 1800, tipCents: 270, mode: 'by_owner' }]);
+  mockSummary.mockResolvedValue({ balanceCents: 0, pendingCents: 1800, paidCents: 0, feeOrTipMode: 'tip', leftWithoutPaying: [] });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  const view = render(<QueryClientProvider client={client}><FecharContaScreen navigation={navigation()} route={{}} /></QueryClientProvider>);
+  await waitFor(() => expect(view.getByText(/^R\$\s20,70$/)).toBeTruthy());
+  expect(view.getByText(/^R\$\s2,70$/)).toBeTruthy();
+  expect(view.getByText('Continuar pagamento')).toBeTruthy();
+  client.clear();
+});
+
 test('Fechar conta não mostra R$ 0,00 nem "Encerrar visita" enquanto a parte carrega (QA 29/11)', async () => {
   mockBill.mockResolvedValue(soloBill);
   mockPreview.mockReturnValue(new Promise(() => undefined));

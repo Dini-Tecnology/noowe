@@ -55,8 +55,6 @@ export default function FecharContaScreen({ route, navigation }: any) {
     placeholderData: (previous) => previous,
   });
   const balanceCents = summary.data?.balanceCents ?? plan.data?.balanceCents;
-  // O saldo do resumo manda: conta quitada (ex.: paga no salão) não deixa "Você paga" de uma prévia antiga.
-  const myShare = balanceCents === 0 ? undefined : plan.data?.shares.find((share) => share.participantId === me?.dinerId);
   // Enquanto a parte de cada um não chega, nada de "R$ 0,00" nem de "Encerrar visita" (QA PADRONIZAÇÃO 08).
   const hasItems = !!bill.data?.items.length;
   // Sem "minha parte" mas com o saldo conhecido, segue o fluxo normal (escolher como pagar); só sem nada é erro.
@@ -66,6 +64,10 @@ export default function FecharContaScreen({ route, navigation }: any) {
   const leftWithoutPaying = me?.isHost ? summary.data?.leftWithoutPaying ?? [] : [];
   // Parcela já criada (ou cobrança em andamento): retoma em vez de refazer a divisão.
   const myActiveShare = shares.data?.find((share) => share.participantId === me?.dinerId && (share.status === 'open' || share.status === 'pending_payment'));
+  // A parcela já criada manda (um Pix aguardando já saiu do saldo e a tela diria "Você paga R$ 0,00", F04).
+  // Sem parcela, o saldo do resumo manda: conta quitada não deixa "Você paga" de uma prévia antiga.
+  const myShare = myActiveShare ?? (balanceCents === 0 ? undefined : plan.data?.shares.find((share) => share.participantId === me?.dinerId));
+  const myTipCents = myActiveShare?.tipCents ?? 0;
 
   const payMine = useMutation({
     mutationFn: () => billShares.commit({ tableSessionId: tableSessionId!, mode: 'by_owner', version: plan.data!.version }),
@@ -272,9 +274,15 @@ export default function FecharContaScreen({ route, navigation }: any) {
                   <Text style={styles.summaryValue}>{moneyCents(myShare?.feeCents ?? 0)}</Text>
                 </View>
               )}
+              {myTipCents > 0 && (
+                <View style={styles.summaryRow}>
+                  <Text style={styles.summaryLabel}>Gorjeta</Text>
+                  <Text style={styles.summaryValue}>{moneyCents(myTipCents)}</Text>
+                </View>
+              )}
               <View style={styles.payRow}>
                 <Text style={styles.payLabel}>Você paga</Text>
-                <Text style={styles.payValue}>{loadingShare || planFailed ? '—' : moneyCents(myShare?.amountCents ?? 0)}</Text>
+                <Text style={styles.payValue}>{loadingShare || planFailed ? '—' : moneyCents((myShare?.amountCents ?? 0) + myTipCents)}</Text>
               </View>
               <Text style={styles.summaryLabel}>
                 {summary.data?.feeOrTipMode === 'tip'
@@ -328,7 +336,7 @@ export default function FecharContaScreen({ route, navigation }: any) {
                   ? 'Chamando...'
                   : billCooldown.active
                     ? `Chamado enviado · aguarde ${billCooldown.remaining}s`
-                    : 'Chamar para Fechar a Conta'}
+                    : 'Chamar para fechar a conta'}
               </Text>
             </TouchableOpacity>
           </>

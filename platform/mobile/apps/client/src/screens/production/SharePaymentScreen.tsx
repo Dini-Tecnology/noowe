@@ -340,6 +340,7 @@ export default function SharePaymentScreen({ route, navigation }: any) {
         {myOpen && payment && (payment.pix ? (
           <PixPendingPanel
             code={payment.pix.payload}
+            amountLabel={payment.amountCents > 0 ? moneyCents(payment.amountCents) : undefined}
             expiresAt={payment.pix.expiresAt ?? payment.expiresAt}
             checking={shares.isFetching}
             onCheck={() => { void shares.refetch(); }}
