@@ -123,3 +123,14 @@ describe('Editar Perfil · @', () => {
     client.clear();
   });
 });
+
+describe('Editar Perfil · alergias (F08)', () => {
+  it('mostra o campo e grava as alergias separadas por vírgula', async () => {
+    const { view, client } = renderScreen();
+    const field = await view.findByLabelText('Alergias ou restrições');
+    fireEvent.changeText(field, 'amendoim,  lactose ,');
+    fireEvent.press(view.getByText('Salvar alterações'));
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith(expect.objectContaining({ dietaryRestrictions: ['amendoim', 'lactose'] })));
+    client.clear();
+  });
+});

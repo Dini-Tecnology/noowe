@@ -22,6 +22,7 @@ import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 import { formatBrazilianPhone, validateBrazilianPhone } from '@okinawa/shared/utils/phone-validation';
 import customerBackend, { type CustomerProfile } from '../../services/customer-backend';
 import { isUsernameFormatValid, normalizeUsernameInput, USERNAME_UNAVAILABLE_MESSAGES } from '../../utils/username';
+import { allergiesFromText, allergiesToText } from '../../utils/allergies';
 import { StateView } from './shared';
 
 /** Typing pause before asking the server whether the @ is free (UX only). */
@@ -65,20 +66,22 @@ function EditProfileForm({ profile, navigation }: { profile: CustomerProfile; na
   const [callName, setCallName] = useState(profile.callName ?? '');
   const [phone, setPhone] = useState(profile.phone ? formatBrazilianPhone(profile.phone) : '');
   const [username, setUsername] = useState(profile.username);
+  const [allergies, setAllergies] = useState(allergiesToText(profile.dietaryRestrictions));
   const usernameChanged = username !== profile.username;
   const usernameStatus = useUsernameStatus(username, profile.username);
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const normalizedInitialPhone = profile.phone ? formatBrazilianPhone(profile.phone) : '';
   const changed = fullName.trim() !== profile.fullName || phone.trim() !== normalizedInitialPhone || usernameChanged
-    || callName.trim() !== (profile.callName ?? '');
+    || callName.trim() !== (profile.callName ?? '') || allergies.trim() !== allergiesToText(profile.dietaryRestrictions);
 
   const save = useMutation({
     mutationFn: async () => {
       // The @ goes through its own RPC (the server guards the column); only
       // then the regular profile fields.
       if (usernameChanged) await customerBackend.setUsername(username);
-      return customerBackend.updateProfile({ fullName: fullName.trim(), callName: callName.trim() || null, phone: phone.trim() || null });
+      return customerBackend.updateProfile({ fullName: fullName.trim(), callName: callName.trim() || null, phone: phone.trim() || null,
+        dietaryRestrictions: allergiesFromText(allergies) });
     },
     onSuccess: (updated) => {
       queryClient.setQueryData(['profile'], updated);
@@ -238,6 +241,16 @@ function EditProfileForm({ profile, navigation }: { profile: CustomerProfile; na
             placeholderTextColor={colors.foregroundMuted}
             style={styles.input}
             accessibilityLabel="Telefone"
+          />
+          <Text style={styles.label}>Alergias ou restrições</Text>
+          <TextInput
+            value={allergies}
+            onChangeText={(value) => { setAllergies(value); setSaved(false); if (formError) setFormError(null); }}
+            maxLength={200}
+            placeholder="Ex.: amendoim, lactose"
+            placeholderTextColor={colors.foregroundMuted}
+            style={styles.input}
+            accessibilityLabel="Alergias ou restrições"
           />
           <Text style={styles.label}>E-mail</Text>
           <TextInput value={profile.email ?? ''} editable={false} style={[styles.input, styles.inputDisabled]} accessibilityLabel="E-mail" />

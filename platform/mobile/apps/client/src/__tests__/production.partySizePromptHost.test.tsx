@@ -25,9 +25,15 @@ jest.mock('../screens/wallet/WalletScreen', () => () => null);
 jest.mock('../components/navigation/ClientTabBar', () => ({ ClientTabBar: () => null }));
 jest.mock('@okinawa/shared/components/LiquidGlassBottomNav', () => ({ liquidGlassTabNavigatorScreenOptions: {} }));
 jest.mock('../services/customer-push', () => ({ Notifications: {} }));
+const mockGetProfile = jest.fn().mockResolvedValue({ dietaryRestrictions: [] });
+const mockUpdateProfile = jest.fn().mockResolvedValue({});
 jest.mock('../services/customer-backend', () => ({
   __esModule: true,
-  default: { restoreAuth: () => Promise.resolve(true) },
+  default: {
+    restoreAuth: () => Promise.resolve(true),
+    getProfile: () => mockGetProfile(),
+    updateProfile: (patch: unknown) => mockUpdateProfile(patch),
+  },
 }));
 jest.mock('@/shared/services/supabase', () => ({
   isSupabaseConfigured: () => true,
@@ -58,6 +64,30 @@ describe('PartySizePromptHost fora da pilha de telas', () => {
 
     await expect(answer).resolves.toBe(3);
     expect(screen.queryByText('Quantas pessoas?')).toBeNull();
+  });
+
+  it('F08: a alergia do perfil aparece e, editada, volta ao perfil antes de abrir a mesa', async () => {
+    mockGetProfile.mockResolvedValueOnce({ dietaryRestrictions: ['amendoim'] });
+    await renderSignedIn();
+    let answer: Promise<number | null> | undefined;
+    act(() => { answer = requestPartySize({ seats: 4 }); });
+    await act(async () => undefined);
+    expect(screen.getByTestId('party-size-allergies').props.value).toBe('amendoim');
+    fireEvent.changeText(screen.getByTestId('party-size-allergies'), 'amendoim, lactose');
+    fireEvent.press(screen.getByTestId('party-size-confirm'));
+    await expect(answer).resolves.toBe(1);
+    expect(mockUpdateProfile).toHaveBeenCalledWith({ dietaryRestrictions: ['amendoim', 'lactose'] });
+  });
+
+  it('F08: sem mudar a alergia, o perfil não é regravado', async () => {
+    mockUpdateProfile.mockClear();
+    await renderSignedIn();
+    let answer: Promise<number | null> | undefined;
+    act(() => { answer = requestPartySize({ seats: 4 }); });
+    await act(async () => undefined);
+    fireEvent.press(screen.getByTestId('party-size-confirm'));
+    await expect(answer).resolves.toBe(1);
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
   });
 
   it('cancelar devolve null para o scanner desistir em vez de travar', async () => {

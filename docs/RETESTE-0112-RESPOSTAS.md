@@ -36,8 +36,8 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 | F05/F36 | Faixa "Retomar" na Home; a chave do pedido Quick é salva com o carrinho e muda quando o carrinho muda: reabrir o app reenvia a mesma chave e o servidor devolve o mesmo pedido | Jest pendingQuickBanner, cartExperience, quickCheckoutPayment | Feito, pede reteste no build novo |
 | F06 | Capacidade `expedition`; garçom vê "Aguardando expedição" | pgTAP 158, Jest | Feito |
 | F07 | Botão "Lançar pedido" do garçom | — | Feito, sem teste |
-| F08 | Alergia do pedido é retrato | pgTAP 161 | Parcial: sem campo no check-in |
-| F09 | Estorno em andamento no comprovante | Jest digitalReceipt | Parcial: sem texto de nota para pedido cancelado |
+| F08 | Campo "Alergias ou restrições" no Editar Perfil e no "Quantas pessoas?" do check-in (vem do perfil e, se mudar, volta a ele antes do primeiro pedido); o pedido guarda o retrato da alergia | pgTAP 161; Jest usernameProfile, partySizePromptHost | Feito. Quem entra por convite não passa pelo "Quantas pessoas?": usa o campo do Perfil |
+| F09 | Estorno em andamento no comprovante; estornado por inteiro ou pedido cancelado, sem NFC-e autorizada, mostra "Estornado · sem nota fiscal" em vez de "Nota fiscal pendente" | Jest digitalReceipt; pgTAP 169 | Feito, pede reteste no build novo |
 | F11 | Nomes na auditoria e carregamento | Jest | Feito |
 | F12 | Cotação tenta de novo | Sem teste novo | Parcial |
 | F13 | Aviso de conta paga ao grupo | pgTAP 162, 131 | Feito |

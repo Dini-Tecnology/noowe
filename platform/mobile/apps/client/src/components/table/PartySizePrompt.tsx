@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
+import customerBackend from '../../services/customer-backend';
+import { allergiesFromText, allergiesToText } from '../../utils/allergies';
 
 /** Teto de pessoas no seletor; é o mesmo teto de lugares que o servidor aceita por mesa. */
 const MAX_PARTY_SIZE = 50;
@@ -23,22 +25,34 @@ export function PartySizePromptHost() {
   const colors = useColors();
   const [request, setRequest] = useState<Request | null>(null);
   const [size, setSize] = useState(1);
+  // F08: a alergia vem do perfil e, se mudar aqui, volta para ele antes do primeiro pedido (que guarda o retrato).
+  const [allergies, setAllergies] = useState('');
+  const savedAllergies = useRef('');
 
   useEffect(() => {
-    listener = (next) => { setSize(1); setRequest(next); };
+    listener = (next) => {
+      setSize(1); setAllergies(''); savedAllergies.current = ''; setRequest(next);
+      Promise.resolve().then(() => customerBackend.getProfile())
+        .then((profile) => { savedAllergies.current = allergiesToText(profile.dietaryRestrictions); setAllergies(savedAllergies.current); })
+        .catch(() => undefined);
+    };
     return () => { listener = null; };
   }, []);
 
-  const finish = useCallback((value: number | null) => {
+  const finish = useCallback(async (value: number | null) => {
+    if (value != null && allergies.trim() !== savedAllergies.current) {
+      // Falhar aqui não pode impedir a mesa de abrir: o campo também está no Perfil.
+      await customerBackend.updateProfile({ dietaryRestrictions: allergiesFromText(allergies) }).catch(() => undefined);
+    }
     request?.resolve(value);
     setRequest(null);
-  }, [request]);
+  }, [request, allergies]);
 
   const overSeats = request?.seats != null && size > request.seats;
 
   return (
-    <Modal visible={!!request} transparent animationType="fade" onRequestClose={() => finish(null)}>
-      <Pressable style={styles.backdrop} onPress={() => finish(null)}>
+    <Modal visible={!!request} transparent animationType="fade" onRequestClose={() => void finish(null)}>
+      <Pressable style={styles.backdrop} onPress={() => void finish(null)}>
         <Pressable style={[styles.sheet, { backgroundColor: colors.card }]} onPress={() => undefined}>
           <Text style={[styles.title, { color: colors.foreground }]}>Quantas pessoas?</Text>
           <Text style={[styles.hint, { color: colors.foregroundMuted }]}>
@@ -70,15 +84,25 @@ export function PartySizePromptHost() {
               Acima da lotação da mesa: a recepção precisa liberar a entrada do seu grupo.
             </Text>
           ) : null}
+          <TextInput
+            value={allergies}
+            onChangeText={setAllergies}
+            maxLength={200}
+            placeholder="Alguma alergia ou restrição? (opcional)"
+            placeholderTextColor={colors.foregroundMuted}
+            style={[styles.allergies, { borderColor: colors.border, color: colors.foreground }]}
+            accessibilityLabel="Alergias ou restrições"
+            testID="party-size-allergies"
+          />
           <TouchableOpacity
             style={[styles.confirm, { backgroundColor: colors.primary }]}
-            onPress={() => finish(size)}
+            onPress={() => void finish(size)}
             accessibilityRole="button"
             testID="party-size-confirm"
           >
             <Text style={styles.confirmText}>Abrir mesa</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => finish(null)} accessibilityRole="button" testID="party-size-cancel">
+          <TouchableOpacity onPress={() => void finish(null)} accessibilityRole="button" testID="party-size-cancel">
             <Text style={[styles.cancel, { color: colors.foregroundMuted }]}>Cancelar</Text>
           </TouchableOpacity>
         </Pressable>
@@ -97,6 +121,7 @@ const styles = StyleSheet.create({
   stepText: { fontSize: 24, fontWeight: '600' },
   count: { minWidth: 72, textAlign: 'center', fontSize: 36, fontWeight: '700' },
   warn: { marginTop: 14, fontSize: 13, textAlign: 'center' },
+  allergies: { marginTop: 18, alignSelf: 'stretch', borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, minHeight: 44, fontSize: 14 },
   confirm: { marginTop: 22, alignSelf: 'stretch', borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
   confirmText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   cancel: { marginTop: 14, fontSize: 14 },
