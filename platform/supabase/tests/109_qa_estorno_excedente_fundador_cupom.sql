@@ -1,7 +1,7 @@
 -- Decisões do QA de 26/11: RV-04 (tarefa do Pix sem saldo), RV-06 (excedente na fatura do mês),
 -- RV-08 (FUNDADOR com validade e limite) e SG-04 (cupom oculto ou de grupo não é legível por outra conta).
 begin;
-select plan(6);
+select plan(7);
 create function pg_temp.act(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$;
 create function pg_temp.msg_of(p_sql text) returns text language plpgsql as $$
@@ -43,6 +43,21 @@ begin
   assert (select status from public.staff_tasks where dedupe_key = k) = 'done', 'o estorno saiu: a tarefa fecha';
 end $$;
 select pass('RV-04: Pix sem saldo vira uma tarefa com valor, cliente e motivo, e fecha quando o estorno sai');
+
+-- F02: cartão sem saldo (falta da conta da NOOWE) espera o saldo, sem tarefa de Pix para o restaurante.
+do $$
+declare r uuid := pg_temp.ctx('r'); t uuid; rid uuid;
+begin
+  insert into public.gateway_transactions(restaurant_id, provider, payment_method, amount_cents, status, idempotency_key, purpose, confirmed_at, created_at, updated_at, customer_id)
+    values (r, 'asaas', 'credit_card', 3565, 'completed', 'r109c-' || gen_random_uuid(), 'order', now(), now(), now(), pg_temp.ctx('dono')) returning id into t;
+  update public.gateway_transactions set refund_requested_at = now() where id = t;
+  insert into public.payment_refunds(restaurant_id, gateway_transaction_id, amount_cents, reason, status)
+    values (r, t, 3565, 'Pedido cancelado', 'processing') returning id into rid;
+  perform public.service_refund_record(rid, 'no_balance', 'Saldo insuficiente para o estorno');
+  assert (select status from public.payment_refunds where id = rid) = 'awaiting_balance', 'cartão espera o saldo';
+  assert not exists (select 1 from public.staff_tasks where dedupe_key = 'refund_no_balance:' || rid), 'sem tarefa de Pix';
+end $$;
+select pass('F02: cartão sem saldo espera o saldo e não vira tarefa de Pix para o restaurante');
 
 -- RV-06
 do $$

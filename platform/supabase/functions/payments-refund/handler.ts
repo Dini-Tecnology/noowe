@@ -7,7 +7,7 @@ import { bearer, isServiceRole, json, type PaymentDeps } from "../_shared/paymen
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ALREADY_REFUNDING = new Set(["REFUNDED", "REFUND_IN_PROGRESS", "REFUND_REQUESTED"]);
 // Só a falta de saldo da conta, e não outros textos com "saldo" (como valor acima do saldo da cobrança).
-const NO_BALANCE = /saldo\s+(dispon[ií]vel\s+)?insuficiente|n[aã]o\s+(possui|h[aá]|tem)\s+saldo|insufficient\s+balance/i;
+const NO_BALANCE = /saldo\s+(dispon[ií]vel\s+)?insuficiente|saldo\s+n[aã]o\s+[eé]\s+suficiente|n[aã]o\s+(possui|h[aá]|tem)\s+saldo|insufficient\s+balance/i;
 
 // Envia à Asaas um estorno aprovado. Só o banco chama (pg_net), com a service role. A resposta da Asaas diz que o pedido foi
 // aceito; quem confirma a devolução é o webhook. Se o webhook não vier, a mesma fila confere a cobrança depois.
@@ -128,8 +128,9 @@ export async function handleRefund(req: Request, deps: PaymentDeps): Promise<Res
     if (err instanceof AsaasError && err.status === 400 && /pr[oó]ximo dia/i.test(JSON.stringify(err.body))) {
       return record("deferred", "O Asaas só aceita este estorno parcial no dia seguinte");
     }
-    // Pix sem saldo na conta do restaurante: espera o saldo e tenta de novo, até o prazo do parâmetro.
-    if (err instanceof AsaasError && err.status === 400 && job.paymentMethod === "pix" && NO_BALANCE.test(JSON.stringify(err.body))) {
+    // Sem saldo na conta (Pix do restaurante, ou cartão na conta da NOOWE depois que o split saiu, F02):
+    // espera o saldo e tenta de novo, até o prazo do parâmetro.
+    if (err instanceof AsaasError && err.status === 400 && NO_BALANCE.test(JSON.stringify(err.body))) {
       return record("no_balance", "Saldo insuficiente para o estorno");
     }
     if (err instanceof AsaasError && err.status >= 400 && err.status < 500 && err.status !== 429) {

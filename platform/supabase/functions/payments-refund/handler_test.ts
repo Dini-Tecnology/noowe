@@ -156,13 +156,17 @@ test("Pix sem saldo fica aguardando saldo, e não como recusa definitiva", async
   assert.equal(outcome(calls).p_outcome, "no_balance");
 });
 
-test("outro 400 com a palavra saldo, ou cartão sem saldo, é recusa definitiva", async () => {
+test("outro 400 com a palavra saldo é recusa definitiva", async () => {
   const other = setup({ job: { ...job, paymentMethod: "pix" }, refund: async () => { throw new AsaasError(400, { errors: [{ description: "Valor maior que o saldo da cobrança" }] }, "x"); } });
   await handleRefund(req(), other.deps);
   assert.equal(outcome(other.calls).p_outcome, "failed");
-  const card = setup({ job: { ...job, paymentMethod: "credit_card" }, refund: async () => { throw new AsaasError(400, { errors: [{ description: "Saldo insuficiente" }] }, "x"); } });
+});
+
+test("cartão sem saldo na conta da NOOWE também espera saldo (F02, texto real do Asaas)", async () => {
+  const description = "Para cancelar esta venda, é necessário ter saldo disponível em conta para realizar o estorno. No momento, seu saldo não é suficiente.";
+  const card = setup({ job: { ...job, paymentMethod: "credit_card" }, refund: async () => { throw new AsaasError(400, { errors: [{ code: "invalid_object", description }] }, "x"); } });
   await handleRefund(req(), card.deps);
-  assert.equal(outcome(card.calls).p_outcome, "failed");
+  assert.equal(outcome(card.calls).p_outcome, "no_balance");
 });
 
 test("estorno total depois do dia também registra quanto do split saiu da NOOWE", async () => {
