@@ -165,6 +165,15 @@ describe('Meu plano (M4 e M5)', () => {
     await waitFor(() => expect(api.cancelSubscription).toHaveBeenCalledWith('r1', 'Fechando'));
   });
 
+  it('F17: depois de cancelar, o campo do motivo volta vazio', async () => {
+    const view = render(<PlanScreen />);
+    fireEvent.changeText(await view.findByLabelText('Motivo do cancelamento'), 'Fechando');
+    fireEvent.press(view.getAllByText('Cancelar assinatura')[1]);
+    alert.mock.calls.find((c) => c[0] === 'Cancelar assinatura')![2]!.find((b) => b.style === 'destructive')!.onPress!();
+    await waitFor(() => expect(api.cancelSubscription).toHaveBeenCalledWith('r1', 'Fechando'));
+    await waitFor(() => expect(view.getByLabelText('Motivo do cancelamento').props.value).toBe(''));
+  });
+
   it('barra de uso', () => {
     expect(usagePercent(500, 1000)).toBe(50);
     expect(usagePercent(5000, 1000)).toBe(100);
