@@ -117,6 +117,7 @@ export default function PaymentAccountScreen() {
       const { income: _income, ...fields } = form;
       setAccount(await supabaseApiAdapter.startPaymentAccount(restaurantId, {
         ...fields,
+        cnpj: fields.cnpj.replace(/\D/g, ''), // a máscara é só da tela
         companyType,
         // Reais inteiros digitados viram centavos aqui, na borda da UI.
         incomeCents: Number(income) * 100,

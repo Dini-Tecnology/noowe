@@ -4,6 +4,7 @@ import { Text } from 'react-native-paper';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigation } from '@react-navigation/native';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
+import { isCounterJourney } from '@okinawa/shared/config/service-types';
 import customerBackend from '../services/customer-backend';
 
 /** F36: pedido do balcão criado e ainda sem pagamento fica à vista, com atalho para retomar na tela do pedido. */
@@ -11,7 +12,7 @@ export function PendingQuickOrderBanner() {
   const colors = useColors();
   const navigation = useNavigation<any>();
   const orders = useQuery({ queryKey: ['orders', 'pending-quick'], queryFn: () => customerBackend.listOrders(10), refetchInterval: 30_000 });
-  const pending = (orders.data?.data ?? []).find((o) => o.serviceModel === 'quick_service' && o.paymentStatus === 'pending'
+  const pending = (orders.data?.data ?? []).find((o) => isCounterJourney(o.serviceModel) && o.paymentStatus === 'pending'
     && o.fulfillmentStatus !== 'cancelled' && (!o.paymentExpiresAt || new Date(o.paymentExpiresAt).getTime() > Date.now()));
   if (!pending) return null;
   return (
