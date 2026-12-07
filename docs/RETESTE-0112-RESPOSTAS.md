@@ -67,7 +67,7 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 | F23 | Atalho `restaurant_dev_end_subscription` (flag desligada) | pgTAP 160 | Feito |
 | F24 | Botão "Devolver à estação" em cada item pronto da Expedição (chef, gerente e dono; confirma antes); o item volta a "em preparo" sem reiniciar o pedido, com `audit_log` | pgTAP 163; Jest expedition | Feito, pede reteste no build novo |
 | F25 | Teste de comportamento | Jest | Feito |
-| F27 | `provider_forbidden`, máscara de CNPJ; log com o código do Asaas | Deno, Jest | Feito no app. Nova tentativa em 07/12: o Asaas recusou `/accounts` com 403 sem corpo, mas a mesma chave cobra cartão normalmente. Isso descarta lista de IPs. A tela da chave não tem permissão por recurso, então a criação de subcontas está bloqueada na conta: é com o suporte do Asaas |
+| F27 | `provider_forbidden`, máscara de CNPJ; log com o código do Asaas | Deno, Jest | Feito no app. Nova tentativa em 07/12: o Asaas recusou `/accounts` com 403 sem corpo, mas a mesma chave cobra cartão normalmente. Isso descarta lista de IPs. Causa: a conta sandbox estava sem "Habilitar BaaS para subcontas" (Minha conta → Configurações → Sandbox). Ligado em 07/12, a subconta do QA · Casual Turnos foi criada e está `active`. Resolvido |
 | F28 | Teste APP-02 destravado | Jest | Feito |
 | F29 | Push abre o salão e troca de unidade; aviso de tarefa ("Item atrasado") diz a unidade no texto e leva `restaurant_name` | Jest; pgTAP 170 | Feito, pede reteste no build novo |
 | F30, F32 | Convite enviado e não reenviável (33c93019); pedido sem pagamento mostra "Sem pagamento registrado" em vez de erro (e1d4f260) | Jest staffLinkExisting, digitalReceipt, orderDetail | Feito |
