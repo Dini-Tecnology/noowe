@@ -1926,6 +1926,7 @@ function WaiterCommandCenter({
   colors: ReturnType<typeof useColors>;
 }) {
   const navigation = useNavigation<any>();
+  const expedition = useRestaurantRole().capabilities?.capabilities.expedition === true;
   const { data: kdsOrders, loading: kdsLoading, refresh: refreshKds } = useKdsOrders();
   const { data: calls, refresh: refreshCalls } = useServiceCalls();
   const { data: bills, loading: billsLoading, refresh: refreshBills } = useTableBills();
@@ -1960,7 +1961,7 @@ function WaiterCommandCenter({
     <View style={styles.section}>
       <WaiterStats
         mesas={activeTables.length}
-        retirar={readyOrders.length}
+        retirar={expedition ? 0 : readyOrders.length}
         chamados={openCalls.length}
         cobrar={tablesToCharge(unpaidBills)}
       />
@@ -2072,7 +2073,7 @@ export function WaiterLiveBody({
 
   return (
     <>
-      {readyOrders.length > 0 && (
+      {readyOrders.length > 0 && !awaitingExpedition && (
         <View style={[styles.tipBanner, { backgroundColor: V2_TONE.danger.bg, borderColor: '#FECACA' }]}>
           <ChefHat size={16} color="#FF5A3D" />
           <Text style={styles.tipBannerText}>

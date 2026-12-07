@@ -33,3 +33,15 @@ it('sem expedição: Retirar continua', () => {
   const r = render(<WaiterLiveBody readyOrders={[order]} calls={[]} colors={colors} onRefresh={jest.fn()} />);
   expect(r.getByText('Retirar →')).toBeTruthy();
 });
+
+it('com expedição: sem a faixa "esperando retirada"', () => {
+  mockExpedition = true;
+  const r = render(<WaiterLiveBody readyOrders={[order]} calls={[]} colors={colors} onRefresh={jest.fn()} />);
+  expect(r.queryByText(/esperando retirada/)).toBeNull();
+});
+
+it('sem expedição: a faixa continua', () => {
+  mockExpedition = false;
+  const r = render(<WaiterLiveBody readyOrders={[order]} calls={[]} colors={colors} onRefresh={jest.fn()} />);
+  expect(r.getByText(/esperando retirada/)).toBeTruthy();
+});
