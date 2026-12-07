@@ -30,8 +30,8 @@ const handled = new Set<string>();
 const switched = new Set<string>();
 
 /**
- * Leva o toque na notificação à tela certa (Lotação, Garçom, notas fiscais). Fica depois do
- * navigator, dentro da pilha: com o app fechado, o toque só pode navegar quando ela já montou.
+ * Leva o toque na notificação à tela certa (Lotação, Garçom, notas fiscais). Fica dentro da
+ * tela de abas, dentro da pilha: com o app fechado, o toque só pode navegar quando ela já montou.
  * Push de outra unidade troca o restaurante antes; a pilha remonta e o último toque volta aqui.
  */
 export function StaffPushOpener() {

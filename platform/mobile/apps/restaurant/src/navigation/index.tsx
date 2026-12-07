@@ -485,24 +485,28 @@ function AuthStack() {
 function MainTabs() {
   const { serviceFeatures } = useRestaurantRole();
   return (
-    <Tab.Navigator
-      id="restaurant-main-tabs"
-      initialRouteName="Hub"
-      backBehavior="initialRoute"
-      tabBar={(props) => <RestaurantTabBar {...props} />}
-      screenOptions={{
-        ...liquidGlassTabNavigatorScreenOptions,
-        sceneStyle: { backgroundColor: '#FFFFFF' },
-      }}
-    >
-      <Tab.Screen name="Hub" component={OwnerHubScreen} options={{ title: 'Início' }} />
-      <Tab.Screen name="Orders" component={OrdersScreen} options={{ title: 'Pedidos' }} />
-      <Tab.Screen name="Kitchen" component={GuardedKitchen} options={{ title: 'Cozinha' }} />
-      {serviceFeatures.tableManagement ? (
-        <Tab.Screen name="Tables" component={JourneyTables} options={{ title: 'Mesas' }} />
-      ) : null}
-      <Tab.Screen name="Settings" component={SettingsScreen} options={{ title: 'Config' }} />
-    </Tab.Navigator>
+    <>
+      {/* F29: dentro da pilha. Fora dela, depois de trocar de unidade, o toque no push navegava antes de a pilha montar. */}
+      <StaffPushOpener />
+      <Tab.Navigator
+        id="restaurant-main-tabs"
+        initialRouteName="Hub"
+        backBehavior="initialRoute"
+        tabBar={(props) => <RestaurantTabBar {...props} />}
+        screenOptions={{
+          ...liquidGlassTabNavigatorScreenOptions,
+          sceneStyle: { backgroundColor: '#FFFFFF' },
+        }}
+      >
+        <Tab.Screen name="Hub" component={OwnerHubScreen} options={{ title: 'Início' }} />
+        <Tab.Screen name="Orders" component={OrdersScreen} options={{ title: 'Pedidos' }} />
+        <Tab.Screen name="Kitchen" component={GuardedKitchen} options={{ title: 'Cozinha' }} />
+        {serviceFeatures.tableManagement ? (
+          <Tab.Screen name="Tables" component={JourneyTables} options={{ title: 'Mesas' }} />
+        ) : null}
+        <Tab.Screen name="Settings" component={SettingsScreen} options={{ title: 'Config' }} />
+      </Tab.Navigator>
+    </>
   );
 }
 
@@ -646,10 +650,7 @@ function AuthenticatedGate() {
   // Already linked to a restaurant — full app access
   if (serverRole) {
     return (
-      <>
-        <MainStack key="restaurant-main" />
-        <StaffPushOpener />
-      </>
+<MainStack key="restaurant-main" />
     );
   }
 
