@@ -370,6 +370,26 @@ test('cartão salvo: lista com o restaurante, cobra pelo id escolhido e nunca ab
   expect(openBrowser).not.toHaveBeenCalled();
 });
 
+test('cartão em andamento: a parcela vira pending_payment e o painel de retomar Pix não aparece (reteste 07/12)', async () => {
+  mockList.mockResolvedValue([myShare]);
+  mockTips.mockResolvedValue(tips);
+  mockSavedCards.mockResolvedValue(twoCards);
+  let finish: (v: unknown) => void = () => {};
+  mockPay.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });
+  const screen = render(<QueryClientProvider client={client}><SharePaymentScreen route={{ params: { tableSessionId: 's1' } }} navigation={{ goBack: jest.fn(), reset: jest.fn() }} /></QueryClientProvider>);
+  fireEvent.press(await screen.findByTestId('saved-card-c2'));
+  fireEvent.press(screen.getByTestId('pay-button'));
+  await waitFor(() => expect(mockPay).toHaveBeenCalled());
+  mockList.mockResolvedValue([{ ...myShare, status: 'pending_payment' }]);
+  await act(async () => { await client.invalidateQueries(); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+  expect(screen.getByText('Pagando…')).toBeTruthy();
+  expect(screen.queryByText('Pagamento em andamento')).toBeNull();
+  await act(async () => { finish(cardPaid); });
+  expect(await screen.findByText('Aguardando confirmação')).toBeTruthy();
+});
+
 test('cartão recusado: mostra o motivo, "Tentar outro cartão" troca o cartão e usa outra chave', async () => {
   mockList.mockResolvedValue([myShare]);
   mockTips.mockResolvedValue(tips);

@@ -298,7 +298,8 @@ export default function SharePaymentScreen({ route, navigation }: any) {
           </View>
         )}
 
-        {myOpen && !payment && myOpen.status === 'pending_payment' && !changing && (
+        {/* Durante uma cobrança nova (cartão) a parcela já vira pending_payment: não é retomada de Pix. */}
+        {myOpen && !payment && myOpen.status === 'pending_payment' && !changing && (!pay.isPending || pay.variables === 'resume') && (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Pagamento em andamento</Text>
             <Text style={styles.hint}>Sua parte de {moneyCents(myOpen.amountCents + myOpen.tipCents)} já tem uma cobrança aberta. Retome o mesmo Pix, sem gerar outra.</Text>
@@ -311,7 +312,7 @@ export default function SharePaymentScreen({ route, navigation }: any) {
           </View>
         )}
 
-        {myOpen && !payment && (myOpen.status !== 'pending_payment' || changing) && (
+        {myOpen && !payment && (myOpen.status !== 'pending_payment' || changing || (pay.isPending && pay.variables !== 'resume')) && (
           <PaymentSheet
             pixAvailable={quote.data?.pixAvailable}
             cardAvailable={quote.data?.cardAvailable}
