@@ -69,6 +69,27 @@ test('renders after loading without changing the hook order', async () => {
 });
 
 test.each([
+  ['pending', false],
+  ['refunded', true],
+])('F32: pedido de mesa com sessão encerrada e pagamento %s → "Ver comprovante": %p', async (paymentStatus, shown) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <OrderDetailScreen navigation={navigation()} route={{ params: { orderId: 'o1' } }} />
+    </QueryClientProvider>,
+  );
+  // tableSessionId de outra visita: a sessão já acabou, e só o pagamento decide o comprovante.
+  resolveOrder({
+    id: 'o1', orderNumber: '#0001', restaurantId: 'r1', restaurantName: 'Casa', tableId: 't1', tableNumber: '3',
+    tableSessionId: 'old', partySize: 1, status: 'delivered', paymentStatus, subtotal: 35, total: 35,
+    estimatedTime: null, createdAt: '', updatedAt: '', rating: null, items: [],
+  });
+  await waitFor(() => expect(view.getByText(/Casa/)).toBeTruthy());
+  expect(!!view.queryByTestId('order-receipt-link')).toBe(shown);
+  client.clear();
+});
+
+test.each([
   ['12', 'Mesa 12'],
   ['S04', 'Mesa S04'],
   ['Mesa 3', 'Mesa 3'],

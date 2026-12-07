@@ -15,7 +15,7 @@ jest.mock('expo-web-browser', () => ({ openBrowserAsync: (...a: unknown[]) => mo
 jest.mock('@okinawa/shared/contexts/ThemeContext', () => ({ useColors: () => new Proxy({}, { get: () => '#333333' }) }));
 jest.mock('@okinawa/shared/components/ScreenContainer', () => ({ ScreenContainer: ({ children }: React.PropsWithChildren) => <>{children}</> }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-jest.mock('../screens/production/shared', () => ({ rootNavigate: jest.fn(), StateView: () => null, moneyCents: (c: number) => `R$ ${(c / 100).toFixed(2)}` }));
+jest.mock('../screens/production/shared', () => ({ rootNavigate: jest.fn(), StateView: ({ empty }: { empty?: string }) => (empty ? require('react').createElement(require('react-native').Text, null, empty) : null), moneyCents: (c: number) => `R$ ${(c / 100).toFixed(2)}` }));
 const mockGetReceipt = jest.fn();
 const mockGetOrder = jest.fn();
 const mockReceiptId = jest.fn();
@@ -89,8 +89,10 @@ test('pelo pedido, o comprovante é o do servidor', async () => {
 test('COMPROVANTES: sem recibo no servidor, o app não monta um', async () => {
   mockReceiptId.mockResolvedValue(null);
   mockGetReceipt.mockClear();
-  renderScreen({ orderId: 'o1' });
+  const screen = renderScreen({ orderId: 'o1' });
   await waitFor(() => expect(mockReceiptId).toHaveBeenCalledWith('o1'));
+  // F32: recibo nulo diz que não há pagamento registrado.
+  expect(await screen.findByText(/Sem pagamento registrado/)).toBeTruthy();
   expect(mockGetReceipt).not.toHaveBeenCalled();
   expect(mockGetOrder).not.toHaveBeenCalled();
 });

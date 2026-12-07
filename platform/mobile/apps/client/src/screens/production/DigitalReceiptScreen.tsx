@@ -94,7 +94,8 @@ export default function DigitalReceiptScreen({ route, navigation }: any) {
       if (receiptId) return customerBackend.getReceipt(receiptId);
       // QA COMPROVANTES: o comprovante é sempre o do servidor; o app não monta um.
       const serverReceiptId = await customerBackend.getReceiptIdForOrder(orderId!);
-      if (!serverReceiptId) throw new Error('O comprovante aparece assim que o pagamento for confirmado.');
+      // F32: sem pagamento ainda não há comprovante; isso não é erro de carregamento.
+      if (!serverReceiptId) return null;
       return customerBackend.getReceipt(serverReceiptId);
     },
     enabled: !!receiptId || !!orderId,
@@ -203,7 +204,13 @@ export default function DigitalReceiptScreen({ route, navigation }: any) {
       </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
-        <StateView loading={query.isLoading} error={query.error} onRetry={() => query.refetch()} />
+        <StateView
+          loading={query.isLoading}
+          error={query.error}
+          empty={query.isSuccess && !receipt ? 'Sem pagamento registrado. O comprovante aparece assim que o pagamento for confirmado.' : undefined}
+          emptyIcon="receipt-outline"
+          onRetry={() => query.refetch()}
+        />
 
         {receipt && (
           <View style={styles.card}>
