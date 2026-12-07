@@ -592,6 +592,7 @@ export default function GuestInvitationScreen() {
                 mode="outlined"
                 label={t('formLabels.email')}
                 keyboardType="email-address"
+                autoCorrect={false}
                 autoCapitalize="none"
                 style={styles.input}
                 textColor={colors.foreground}

@@ -582,6 +582,7 @@ export default function GroupBookingScreen() {
         onChangeText={(val) => updateForm('coordinatorEmail', val)}
         mode="outlined"
         keyboardType="email-address"
+        autoCorrect={false}
         autoCapitalize="none"
         style={styles.input}
         outlineColor={colors.cardBorder}
