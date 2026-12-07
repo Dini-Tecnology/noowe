@@ -48,7 +48,7 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 | F19 | CPF mascarado e em Privacidade | Jest | Feito |
 | F20 | Rótulos e valor no QR do Pix da mesa | Jest billShares (valor); rótulos sem teste | Feito |
 | F23 | Atalho `restaurant_dev_end_subscription` (flag desligada) | pgTAP 160 | Feito |
-| F24 | Devolver item à estação (servidor) | pgTAP 163 | Parcial: sem botão |
+| F24 | Botão "Devolver à estação" em cada item pronto da Expedição (chef, gerente e dono; confirma antes); o item volta a "em preparo" sem reiniciar o pedido, com `audit_log` | pgTAP 163; Jest expedition | Feito, pede reteste no build novo |
 | F25 | Teste de comportamento | Jest | Feito |
 | F27 | `provider_forbidden`, máscara de CNPJ | Deno, Jest | Feito; chamado ao Asaas é externo |
 | F28 | Teste APP-02 destravado | Jest | Feito |

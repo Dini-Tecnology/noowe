@@ -330,7 +330,7 @@ export interface ExpeditionOrder {
   allergy: string | null;
   ready: boolean;
   heldCourses: string[];
-  items: { name: string; quantity: number; status: string; course: string | null }[];
+  items: { id: string; name: string; quantity: number; status: string; course: string | null }[];
 }
 
 export interface StaffTask {

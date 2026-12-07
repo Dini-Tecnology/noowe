@@ -52,6 +52,14 @@ export default function ExpeditionScreen() {
     ]);
   };
 
+  // F24: item que saiu errado na conferência volta para a estação sem reiniciar o pedido. O servidor grava no audit_log.
+  const returnToStation = (orderId: string, item: ExpeditionOrder['items'][number]) => {
+    Alert.alert('Devolver à estação?', `${item.quantity}x ${item.name} volta a ser preparado.`, [
+      { text: 'Voltar', style: 'cancel' },
+      { text: 'Devolver', style: 'destructive', onPress: () => void act(orderId, () => supabaseApiAdapter.updateOrderItemStatus(item.id, 'preparing', 'Devolvido na conferência da expedição')) },
+    ]);
+  };
+
   return (
     <V2Shell title="Expedição" subtitle="Libere pedidos completos e dispare os cursos" showBack>
       <ScrollView refreshControl={<RefreshControl refreshing={false} onRefresh={() => void load()} />}>
@@ -64,9 +72,17 @@ export default function ExpeditionScreen() {
             <Text style={{ fontWeight: '800', color: colors.foreground }}>{order.label}</Text>
             {order.allergy ? <Text style={{ color: '#DC2626', fontWeight: '800' }}>ALERGIA: {order.allergy.toUpperCase()}</Text> : null}
             {order.items.map((item, index) => (
-              <Text key={`${item.name}-${index}`} style={{ color: colors.foregroundSecondary, fontSize: 13 }}>
-                {item.quantity}x {item.name} · {item.status === 'on_hold' ? 'aguardando disparo' : itemStatusLabel(item.status)}
-              </Text>
+              <View key={`${item.name}-${index}`} style={styles.itemRow}>
+                <Text style={{ flex: 1, color: colors.foregroundSecondary, fontSize: 13 }}>
+                  {item.quantity}x {item.name} · {item.status === 'on_hold' ? 'aguardando disparo' : itemStatusLabel(item.status)}
+                </Text>
+                {canRelease && item.status === 'ready' && item.id ? (
+                  <TouchableOpacity disabled={busy === order.orderId} accessibilityRole="button" testID={`expedition-return-${item.id}`}
+                    onPress={() => returnToStation(order.orderId, item)}>
+                    <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '700' }}>Devolver à estação</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
             ))}
             <View style={styles.actions}>
               {order.heldCourses.map((course) => (
@@ -92,6 +108,7 @@ export default function ExpeditionScreen() {
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1.5, borderRadius: 14, padding: 14, marginBottom: 10, gap: 4 },
+  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   btn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
 });
