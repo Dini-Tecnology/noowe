@@ -2,7 +2,7 @@
 
 Estado em 06/12. Migrations `20261206100000` a `20261206220000` (e as duas de 30/11 e 01/12 que faltavam) e as funções `payments-refund` e `payments-account` estão no projeto Noowe. Em 07/12 começou o reteste ao vivo (simulador iPhone 17 Pro + Asaas sandbox, restaurante "QA · Três Serviços"). Só F04, F19, o valor do F20 e F34/F35 foram refeitos na tela; os demais têm apenas teste automático, quando há um.
 
-Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13), `20261207100000` (saída da mesa avisa quem ficou), `20261207170000` (F22, reserva e fila pela política), `20261207180000` (F35, valor de quem saiu) e `20261207190000` (F35, duas saídas seguidas). Os consertos de app da segunda rodada não estão nos builds 34/25 do TestFlight.
+Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13), `20261207100000` (saída da mesa avisa quem ficou), `20261207170000` (F22, reserva e fila pela política), `20261207180000` (F35, valor de quem saiu) e `20261207190000` (F35, duas saídas seguidas). Os consertos de app de 07/12 à noite (F06, F24, F05/F36, F13, F29, F30) só chegam ao TestFlight nos próximos builds (cliente 36, restaurante 26).
 
 ## Evidência do reteste ao vivo (07/12)
 
