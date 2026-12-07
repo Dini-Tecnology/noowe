@@ -71,6 +71,7 @@ import { TeamCashPanel } from './shared/TeamCashPanel';
 import { ManagerSummaryCard } from './shared/ManagerSummaryCard';
 import { TableSettlementLines } from './shared/TableSettlementLines';
 import { CouponsEntry } from './shared/CouponsEntry';
+import { ExpeditionEntry } from './shared/ExpeditionEntry';
 import { WaiterAppShareCard } from './shared/WaiterAppShareCard';
 import { CreditIndexCard } from './shared/CreditIndexCard';
 import { usePlanLocks } from './shared/usePlanLocks';
@@ -329,6 +330,7 @@ export default function OwnerHubScreen() {
         <ShiftsTodayCard />
         <WaiterAppShareCard />
         <CreditIndexCard />
+        <ExpeditionEntry onOpen={openScreen} />
         <CouponsEntry onOpen={openScreen} />
         <PlanGateBanner />
 
