@@ -47,7 +47,11 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
   const params: QuickCheckoutParams = route?.params ?? {};
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const cart = useCart();
+  const liveCart = useCart();
+  // F05: com a cobrança criada o pedido já existe; o carrinho salvo esvazia na hora (mesmo que o app seja fechado)
+  // e a tela segue com a cópia, que volta ao carrinho se o Pix vencer.
+  const [heldCart, setHeldCart] = useState<typeof liveCart | null>(null);
+  const cart = heldCart ?? liveCart;
   const queryClient = useQueryClient();
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const [pix, setPix] = useState<PendingCharge | null>(null);
@@ -115,6 +119,11 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
     placeholderData: (previous) => previous,
   });
 
+  const holdCharge = (charge: PendingCharge) => {
+    if (!heldCart) { setHeldCart({ ...liveCart }); liveCart.clearCart(); }
+    setPix(charge);
+  };
+
   const place = useMutation({
     retry: false, // cobrança: o servidor já repete o que é seguro; aqui o cliente veria o dobro da espera
     mutationFn: async (selection: PaymentSelection | null) => {
@@ -180,11 +189,11 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
       setDeclined(null);
       if (payment.paymentStatus === 'confirmed') return finish(order.id);
       if (payment.counter) {
-        setPix({ orderId: order.id, code: null, expiresAt: null, simulated: false, counterNumber: payment.orderNumber ?? null });
+        holdCharge({ orderId: order.id, code: null, expiresAt: null, simulated: false, counterNumber: payment.orderNumber ?? null });
         return undefined;
       }
       if (payment.paymentStatus === 'pending' && (payment.pixCode || payment.cardResult)) {
-        setPix({ orderId: order.id, paymentId: payment.transactionId || null, code: payment.pixCode, expiresAt: payment.paymentExpiresAt, amountCents: payment.amountCents, simulated: payment.simulated, approved: payment.cardResult === 'approved' });
+        holdCharge({ orderId: order.id, paymentId: payment.transactionId || null, code: payment.pixCode, expiresAt: payment.paymentExpiresAt, amountCents: payment.amountCents, simulated: payment.simulated, approved: payment.cardResult === 'approved' });
         return undefined;
       }
       Alert.alert('Pagamento não confirmado', 'O pagamento ainda não foi confirmado. Tente novamente.');
@@ -252,20 +261,23 @@ export default function QuickServiceCheckoutScreen({ navigation, route }: any) {
   // Webhook atrasado: o servidor reconsulta o provedor enquanto a cobrança espera.
   usePaymentSync(pix?.paymentId, () => { void pixOrder.refetch(); });
   const resetPix = useCallback(() => {
-    // A chave de idempotência acompanha o pedido: um novo pedido precisa de uma nova chave.
-    cart.renewCheckoutKey();
+    // O Pix venceu e o pedido foi cancelado: os itens voltam ao carrinho, com chave nova (addItem renova).
+    if (heldCart?.restaurantId) {
+      liveCart.setRestaurant(heldCart.restaurantId, heldCart.restaurantName ?? '');
+      if (heldCart.serviceModel) liveCart.setServiceModel(heldCart.serviceModel);
+      heldCart.items.forEach(({ id: _id, ...item }) => liveCart.addItem(item));
+      setHeldCart(null);
+    } else {
+      liveCart.renewCheckoutKey();
+    }
     chargeKeys.current.clear();
     setPix(null);
-  }, [cart]);
+  }, [heldCart, liveCart]);
   const pixExpired = !!pix && pixOrder.data?.fulfillmentStatus === 'cancelled';
   React.useEffect(() => {
     if (pix && pixOrder.data?.paymentStatus === 'confirmed') finish(pixOrder.data.id);
   }, [pixOrder.data, pix, finish]);
 
-  // Saiu com a cobrança aberta: o pedido já existe e é retomado em "Pedidos"; o carrinho não fica cheio.
-  const leftPending = useRef<(() => void) | null>(null);
-  React.useEffect(() => { leftPending.current = pix && !pixExpired ? cart.clearCart : null; });
-  React.useEffect(() => () => leftPending.current?.(), []);
 
   const simulatePixPaid = useMutation({
     mutationFn: () => customerBackend.confirmSimulatedPix(pix!.orderId),

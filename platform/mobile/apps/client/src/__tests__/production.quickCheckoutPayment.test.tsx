@@ -24,8 +24,11 @@ jest.mock('../services/saved-cards', () => ({ savedCards: { list: (...a: unknown
 jest.mock('react-native-svg', () => ({ SvgXml: 'SvgXml' }));
 jest.mock('../hooks/useDistanceToRestaurant', () => ({ useDistanceToRestaurant: () => null }));
 const mockClearCart = jest.fn();
+const mockSetRestaurant = jest.fn();
+const mockAddItem = jest.fn();
 jest.mock('@/shared/contexts/CartContext', () => ({ useCart: () => ({
-  restaurantId: 'r1', restaurantName: 'Burger', total: 30, itemCount: 1, clearCart: mockClearCart,
+  restaurantId: 'r1', restaurantName: 'Burger', serviceModel: null, total: 30, itemCount: 1, clearCart: mockClearCart,
+  setRestaurant: mockSetRestaurant, addItem: mockAddItem, setServiceModel: jest.fn(),
   checkoutKey: 'k-carrinho-salvo', renewCheckoutKey: jest.fn(),
   items: [{ id: 'c1', menuItemId: 'm1', quantity: 1, price: 30, name: 'Lanche' }],
 }) }));
@@ -85,7 +88,6 @@ test('PIX real: mostra o código do provedor e só conclui quando o servidor con
   await waitFor(() => expect(view.getByText('00020126-pix-real')).toBeTruthy());
   expect(mockStart).toHaveBeenCalledWith(expect.objectContaining({ orderId: 'o1', restaurantId: 'r1', paymentMethod: 'pix' }));
   expect(view.queryByLabelText('Simular pagamento')).toBeNull();
-  expect(mockClearCart).not.toHaveBeenCalled();
   expect(nav.replace).not.toHaveBeenCalled();
   mockGetOrder.mockResolvedValue({ id: 'o1', paymentStatus: 'confirmed', fulfillmentStatus: 'pending' });
   fireEvent.press(view.getByLabelText('Já paguei'));
@@ -327,14 +329,25 @@ test('pague no balcão: a gorjeta marcada não aparece nem soma, porque não vai
   client.clear();
 });
 
-test('sair da tela com o Pix aberto esvazia o carrinho: o pedido é retomado em Pedidos', async () => {
+test('F05: o Pix criado esvazia o carrinho na hora (mesmo que o app seja fechado) e a tela segue com o pedido', async () => {
   mockStart.mockResolvedValue({ ...charge, pixCode: 'pix-aberto' });
   const { view, client } = renderScreen();
   await acceptAndPay(view);
   await waitFor(() => expect(view.getByText('pix-aberto')).toBeTruthy());
-  expect(mockClearCart).not.toHaveBeenCalled();
-  view.unmount();
   expect(mockClearCart).toHaveBeenCalledTimes(1);
+  expect(view.getByText('Burger')).toBeTruthy();
+  client.clear();
+});
+
+test('F05: Pix vencido devolve os itens ao carrinho para gerar outro pedido', async () => {
+  mockStart.mockResolvedValue({ ...charge, pixCode: 'pix-vence' });
+  mockGetOrder.mockResolvedValue({ id: 'o1', paymentStatus: 'pending', fulfillmentStatus: 'cancelled' });
+  const { view, client } = renderScreen();
+  await acceptAndPay(view);
+  await waitFor(() => expect(view.getByLabelText('Gerar novo Pix')).toBeTruthy());
+  fireEvent.press(view.getByLabelText('Gerar novo Pix'));
+  expect(mockSetRestaurant).toHaveBeenCalledWith('r1', 'Burger');
+  expect(mockAddItem).toHaveBeenCalledWith({ menuItemId: 'm1', quantity: 1, price: 30, name: 'Lanche' });
   client.clear();
 });
 

@@ -32,7 +32,7 @@ export function PendingQuickOrderBanner() {
 }
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 14, marginHorizontal: 20, marginBottom: 12 },
+  box: { flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 14, marginBottom: 12 },
   title: { color: '#fff', fontWeight: '700' },
   sub: { color: '#fff', opacity: 0.85, fontSize: 12 },
   cta: { color: '#fff', fontWeight: '700' },

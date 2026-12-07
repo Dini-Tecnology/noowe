@@ -28,6 +28,7 @@ import { LIQUID_GLASS_BOTTOM_NAV_OFFSET } from '@okinawa/shared/components/Liqui
 import { FloatingCartBar } from '../../components/cart/FloatingCartBar';
 import { DevTableScanButton } from '../../components/dev/DevTableScanButton';
 import IncomingTableInviteBanner from '../../components/table/IncomingTableInviteBanner';
+import { PendingQuickOrderBanner } from '../../components/PendingQuickOrderBanner';
 import { useVisitSession } from '../../contexts/VisitSessionContext';
 import { showTableQrOutcome } from '../../hooks/qr-scan-outcome';
 import { useTableQrHandler } from '../../hooks/useTableQrHandler';
@@ -519,6 +520,8 @@ export default function HomeScreen({ navigation }: any) {
         <IncomingTableInviteBanner
           onJoined={() => enterComanda(navigation)}
         />
+
+        <PendingQuickOrderBanner />
 
         {session?.tableSessionId && (
           <View style={styles.tableBanner}>
