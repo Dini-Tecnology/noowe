@@ -23,6 +23,7 @@ jest.mock('../hooks/useServiceTypeFeatures', () => ({
   },
 }));
 jest.mock('../hooks/useTableUserInvites', () => ({ useTableInvitesRealtime: () => undefined }));
+jest.mock('../hooks/useBillShares', () => ({ useBillShares: () => undefined }));
 jest.mock('../services/customer-backend', () => ({ __esModule: true, default: new Proxy({}, { get: () => async () => null }) }));
 
 test('carrinho vazio leva ao cardápio do restaurante', () => {

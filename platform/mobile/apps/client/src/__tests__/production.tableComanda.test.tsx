@@ -23,6 +23,8 @@ jest.mock('../hooks/useServiceTypeFeatures', () => ({
   }),
 }));
 jest.mock('../hooks/useTableUserInvites', () => ({ useTableInvitesRealtime: () => undefined }));
+const mockUseBillShares = jest.fn();
+jest.mock('../hooks/useBillShares', () => ({ useBillShares: (id: string) => mockUseBillShares(id) }));
 jest.mock('../components/table/SessionOrdersSection', () => () => null);
 jest.mock('../services/customer-backend', () => ({
   __esModule: true,
@@ -41,6 +43,8 @@ test.each(['table_with_guests', 'per_person'])('comanda com consumo e botão Fec
   const view = render(<QueryClientProvider client={client}><CartScreen navigation={navigation} route={{ params: {} }} /></QueryClientProvider>);
   await waitFor(() => expect(view.getByTestId('comanda-pay-button')).toBeTruthy());
   expect(view.queryByText('O carrinho está vazio.')).toBeNull();
+  // F34: sem esta assinatura o contador de pessoas da mesa fica parado.
+  expect(mockUseBillShares).toHaveBeenCalledWith('s1');
   fireEvent.press(view.getByTestId('comanda-pay-button'));
   expect(navigation.navigate).toHaveBeenCalledWith('FecharConta', { tableSessionId: 's1' });
   client.clear();

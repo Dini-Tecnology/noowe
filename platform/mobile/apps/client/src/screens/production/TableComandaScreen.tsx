@@ -18,6 +18,7 @@ import SessionOrdersSection from '../../components/table/SessionOrdersSection';
 import { openInComanda } from '../../navigation/comanda';
 import InviteToTableSheet from '../../components/table/InviteToTableSheet';
 import { useTableInvitesRealtime } from '../../hooks/useTableUserInvites';
+import { useBillShares } from '../../hooks/useBillShares';
 import { money, StateView, useQueryRefreshControl, tableLabel, translateOrderError } from './shared';
 
 const etaText = (call: unknown) => {
@@ -52,6 +53,8 @@ export default function TableComandaScreen({ navigation }: any) {
   const [inviteOpen, setInviteOpen] = useState(false);
   useTableInvitesRealtime(session?.tableSessionId, canInvite && !!session?.tableSessionId);
   const queryClient = useQueryClient();
+  // F34: quem entra ou sai muda o contador da mesa; a assinatura invalida a comanda.
+  useBillShares(session?.tableSessionId);
 
   const restaurant = useQuery({
     queryKey: ['restaurant', session?.restaurantId],
