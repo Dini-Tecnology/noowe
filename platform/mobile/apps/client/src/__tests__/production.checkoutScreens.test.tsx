@@ -131,6 +131,18 @@ test('o titular é avisado de quem saiu sem pagar ao abrir a comanda (G5, 9)', a
   client.clear();
 });
 
+test('duas pessoas que saíram sem pagar aparecem no plural, cada uma com o valor', async () => {
+  mockBill.mockResolvedValue(soloBill);
+  mockPreview.mockResolvedValue(myPlan);
+  mockShares.mockReturnValue([]);
+  mockSummary.mockResolvedValue({ balanceCents: 1800, paidCents: 0, feeOrTipMode: 'service_fee', leftWithoutPaying: [
+    { participantId: 'd2', name: 'Bia', leftCents: 900 }, { participantId: 'd3', name: 'Caio', leftCents: 900 }] });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  const view = render(<QueryClientProvider client={client}><FecharContaScreen navigation={navigation()} route={{}} /></QueryClientProvider>);
+  await waitFor(() => expect(view.getByText(/Bia \(R\$\s9,00\), Caio \(R\$\s9,00\) saíram sem pagar\. As partes ficaram com você\./)).toBeTruthy());
+  client.clear();
+});
+
 test('com saldo e sem parte marcada, a pessoa escolhe como pagar em vez de encerrar a visita', async () => {
   mockBill.mockResolvedValue(soloBill);
   mockPreview.mockRejectedValue(new Error('sem parte'));
