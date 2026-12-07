@@ -27,6 +27,10 @@ export default function SharePaymentScreen({ route, navigation }: any) {
   const { session, completeCheckout } = useVisitSession();
   const tableSessionId: string | undefined = route?.params?.tableSessionId ?? session?.tableSessionId;
   const restaurantName: string | undefined = route?.params?.restaurantName;
+  // F37: pagar a conta inteira fecha a mesa e limpa a visita; o convite para avaliar usa o restaurante que já se sabia.
+  const knownRestaurantId = useRef<string | undefined>(undefined);
+  if (session?.restaurantId) knownRestaurantId.current = session.restaurantId;
+  const reviewRestaurantId = session?.restaurantId ?? knownRestaurantId.current;
   // null até a pessoa escolher: vale a sugestão do restaurante. 0 é "Sem".
   const [tipPercent, setTipPercent] = useState<number | null>(null);
   const [freeTipDigits, setFreeTipDigits] = useState('');
@@ -200,10 +204,10 @@ export default function SharePaymentScreen({ route, navigation }: any) {
   }, [completeCheckout, navigation, tableSessionId]);
   // F37: pagou, é convidado a avaliar; a avaliação fica no pedido mais recente da visita (o servidor escolhe).
   const finishAndReview = useCallback(async () => {
-    const restaurantId = session?.restaurantId;
+    const restaurantId = reviewRestaurantId;
     if (tableSessionId) await completeCheckout(tableSessionId).catch(() => undefined);
     navigation.reset({ index: 1, routes: [{ name: 'Main' }, { name: 'Review', params: { orderId: null, restaurantId, restaurantName } }] });
-  }, [completeCheckout, navigation, tableSessionId, session?.restaurantId, restaurantName]);
+  }, [completeCheckout, navigation, tableSessionId, reviewRestaurantId, restaurantName]);
 
   // O recibo nasce no webhook: pode levar um instante depois de a parcela aparecer paga.
   const receipt = useQuery({
@@ -273,7 +277,7 @@ export default function SharePaymentScreen({ route, navigation }: any) {
                 <Text style={styles.ctaText}>Ver recibo</Text>
               </TouchableOpacity>
             )}
-            {session?.restaurantId ? (
+            {reviewRestaurantId ? (
               <TouchableOpacity style={styles.link} onPress={() => void finishAndReview()} accessibilityRole="button" testID="share-review">
                 <Text style={styles.linkText}>★ Avaliar experiência</Text>
               </TouchableOpacity>

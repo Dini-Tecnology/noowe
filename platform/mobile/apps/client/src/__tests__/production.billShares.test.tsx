@@ -16,8 +16,9 @@ jest.mock('../hooks/useServiceTypeFeatures', () => ({
   useServiceTypeFor: () => ({ capabilities: { splitModes: ['by_owner', 'equal', 'by_item', 'fixed_amount'] } }),
 }));
 const mockComplete = jest.fn().mockResolvedValue(undefined);
+let mockVisit: { restaurantId: string; tableSessionId: string } | null = { restaurantId: 'r1', tableSessionId: 's1' };
 jest.mock('../contexts/VisitSessionContext', () => ({
-  useVisitSession: () => ({ session: { restaurantId: 'r1', tableSessionId: 's1' }, completeCheckout: mockComplete }),
+  useVisitSession: () => ({ session: mockVisit, completeCheckout: mockComplete }),
 }));
 jest.mock('../services/customer-backend', () => ({ __esModule: true, default: {
   getTableBill: async () => ({
@@ -301,11 +302,17 @@ test('pagamento: quem saiu sem pagar entra na parcela nova do titular, com o val
   client.clear();
 });
 
-test('F37: pagou, é convidado a avaliar a experiência', async () => {
+test('F37: pagou, é convidado a avaliar a experiência, mesmo depois que a mesa fecha e a visita se limpa', async () => {
   mockList.mockResolvedValue([{ ...myShare, status: 'paid' }]);
   const reset = jest.fn();
-  const screen = renderWithClient(<SharePaymentScreen route={{ params: { tableSessionId: 's1', restaurantName: 'Casa' } }} navigation={{ goBack: jest.fn(), reset }} />);
-  fireEvent.press(await screen.findByTestId('share-review'));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  const ui = (n: number) => <QueryClientProvider client={client}><SharePaymentScreen route={{ params: { tableSessionId: 's1', restaurantName: 'Casa', n } }} navigation={{ goBack: jest.fn(), reset }} /></QueryClientProvider>;
+  const screen = render(ui(1));
+  await screen.findByTestId('share-review');
+  mockVisit = null;
+  screen.rerender(ui(2));
+  fireEvent.press(screen.getByTestId('share-review'));
+  mockVisit = { restaurantId: 'r1', tableSessionId: 's1' };
   await waitFor(() => expect(reset).toHaveBeenCalledWith({ index: 1, routes: [{ name: 'Main' }, { name: 'Review', params: { orderId: null, restaurantId: 'r1', restaurantName: 'Casa' } }] }));
   expect(mockComplete).toHaveBeenCalledWith('s1');
 });
