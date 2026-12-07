@@ -83,6 +83,14 @@ export default function OrderDetailScreen({ route, navigation }: any) {
   const orderId = route.params.orderId as string;
   const query = useQuery({ queryKey: ['orders', orderId], queryFn: () => customerBackend.getOrder(orderId) });
   const refreshControl = useQueryRefreshControl([query]);
+  // O pedido guarda o grupo de quem pediu; com a mesa aberta, conta quem está nela, como a Comanda.
+  const liveTableSessionId = session?.tableSessionId && query.data?.tableSessionId === session.tableSessionId
+    ? session.tableSessionId : undefined;
+  const tableBill = useQuery({
+    queryKey: ['table-bill', liveTableSessionId],
+    queryFn: () => customerBackend.getTableBill(liveTableSessionId!),
+    enabled: !!liveTableSessionId,
+  });
   const { capabilities, policies } = useServiceTypeFor(query.data?.restaurantId, query.data?.serviceModel);
   // Pickup journeys follow the four counter steps and close on a pickup screen;
   // table journeys follow the kitchen status of the order.
@@ -300,6 +308,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
     : ['pending', 'confirmed'].includes(order.status)
       && !order.items.some((item) => ['preparing', 'ready', 'delivered'].includes(item.status));
   const isActiveVisit = !!session && session.tableSessionId === order.tableSessionId;
+  const peopleAtTable = isActiveVisit && tableBill.data ? Math.max(tableBill.data.participants.length, 1) : order.partySize;
   // "Chamar equipe" é a capability staffCalls: o Quick não tem garçom.
   const staffCallsEnabled = capabilities?.staffCalls !== false;
   const showHelpBar = staffCallsEnabled && (isActiveVisit || pickupSteps)
@@ -497,7 +506,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
                   <Ionicons name="location-outline" size={18} color={colors.primary} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.tableTitle}>{tableName} · {order.partySize} {order.partySize === 1 ? 'pessoa' : 'pessoas'}</Text>
+                  <Text style={styles.tableTitle}>{tableName} · {peopleAtTable} {peopleAtTable === 1 ? 'pessoa' : 'pessoas'}</Text>
                   <Text style={styles.tableSubtitle}>Você</Text>
                 </View>
                 {isActiveVisit && (

@@ -40,6 +40,7 @@ jest.mock('../services/customer-backend', () => ({ __esModule: true, default: {
   cancelOrder: jest.fn(),
   getReceiptIdForOrder: () => mockReceiptId(),
   getReceipt: () => Promise.resolve({ total: 32, tip: 3.2, chargedCents: 3619 }),
+  getTableBill: () => Promise.resolve({ participants: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }] }),
 } }));
 const mockReceiptId = jest.fn().mockResolvedValue(null);
 
@@ -65,6 +66,8 @@ test('renders after loading without changing the hook order', async () => {
   // The active visit supplies the table name the order query couldn't read.
   await waitFor(() => expect(view.getByText('Mesa 3 · Casa')).toBeTruthy());
   expect(view.getByText('Fechar conta')).toBeTruthy();
+  // Reteste 07/12: a mesa aberta conta quem está nela, não o grupo gravado no pedido.
+  await waitFor(() => expect(view.getByText('Mesa 3 · 4 pessoas')).toBeTruthy());
   client.clear();
 });
 
