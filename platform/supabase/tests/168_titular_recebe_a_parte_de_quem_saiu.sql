@@ -2,7 +2,7 @@
 -- na mesma transação (a dele + a abandonada), quem ficou não perde a sua, e a soma fecha exata com o consumo.
 -- Titular com Pix pendente não tem a parcela trocada: a parte abandonada fica no saldo.
 begin;
-select plan(17);
+select plan(18);
 
 create function pg_temp.act(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$;
@@ -73,6 +73,23 @@ select is((select (x->>'leftCents')::bigint from jsonb_array_elements(public.cus
 rollback to savepoint refaz;
 update public.bill_shares set status = 'paid', paid_at = now() where table_session_id = pg_temp.v('eq.sid') and status = 'open';
 select is(private.session_consumption_balance(pg_temp.v('eq.sid')), 0::bigint, 'iguais: pagas as parcelas de quem ficou, a conta fecha sem centavo sobrando');
+
+-- 1b) Duas saídas seguidas: a segunda troca de novo a parcela do titular, e a parte da primeira continua dentro dela.
+select pg_temp.mesa('dd', 1000, 1000, 1000);
+select pg_temp.act(pg_temp.v('dd.a'));
+select public.customer_bill_split_commit(pg_temp.v('dd.sid'), 'equal', '{}', null, gen_random_uuid());
+select pg_temp.act(pg_temp.v('dd.c'));
+select public.customer_leave_table_session(pg_temp.v('dd.sid'), true);
+-- now() é fixo na transação: a primeira saída passa para um minuto antes da segunda.
+update public.bill_shares set created_at = created_at - interval '1 minute'
+  where table_session_id = pg_temp.v('dd.sid') and status = 'open';
+update public.bill_shares set updated_at = updated_at - interval '1 minute'
+  where table_session_id = pg_temp.v('dd.sid') and status in ('abandoned', 'superseded');
+select pg_temp.act(pg_temp.v('dd.b'));
+select public.customer_leave_table_session(pg_temp.v('dd.sid'), true);
+select pg_temp.act(pg_temp.v('dd.a'));
+select is((select sum((x->>'leftCents')::bigint) from jsonb_array_elements(public.customer_bill_summary(pg_temp.v('dd.sid'))->'leftWithoutPaying') x)::bigint,
+  2000::bigint, 'duas saídas: o resumo mostra a parte das duas pessoas, não só a da última');
 
 -- 2) Por item, com taxa de serviço: a taxa é recalculada sobre a soma e as linhas de item vão juntas.
 update public.restaurant_model_policies set fee_or_tip_mode = 'service_fee'
