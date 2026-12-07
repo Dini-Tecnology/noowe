@@ -489,6 +489,8 @@ export type DigitalReceipt = {
   discountReason: string | null;
   total: number;
   tip: number;
+  /** F12: o que saiu do cartão ou do Pix (consumo, gorjeta e conveniência), em centavos, do servidor. */
+  chargedCents: number | null;
   /** Nulo quando o comprovante vem de um pedido Quick, que não guarda o meio de pagamento. */
   paymentMethod: PaymentMethodType | null;
   cashback: number;
@@ -2194,6 +2196,7 @@ export const customerBackend: CustomerBackend = {
       discountReason: optionalString(row.discount_reason),
       total: numberValue(row.total),
       tip: numberValue(row.tip),
+      chargedCents: row.chargedCents == null ? null : numberValue(row.chargedCents),
       paymentMethod: String(row.payment_method ?? 'pix') as PaymentMethodType,
       cashback: numberValue(row.cashback),
       pointsAwarded: numberValue(row.points_awarded),

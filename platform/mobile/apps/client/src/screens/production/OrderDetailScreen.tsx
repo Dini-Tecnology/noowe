@@ -487,8 +487,8 @@ export default function OrderDetailScreen({ route, navigation }: any) {
             </View>
 
             <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>{paidReceipt.data ? 'Total pago' : 'Total'}</Text>
-              <Text style={styles.totalValue}>{money(paidReceipt.data ? paidReceipt.data.total + paidReceipt.data.tip : order.total)}</Text>
+              <Text style={styles.totalLabel}>{paidReceipt.data?.chargedCents != null ? 'Total pago' : 'Total'}</Text>
+              <Text style={styles.totalValue}>{paidReceipt.data?.chargedCents != null ? moneyCents(paidReceipt.data.chargedCents) : money(order.total)}</Text>
             </View>
 
             {tableName && (

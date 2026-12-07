@@ -39,7 +39,7 @@ jest.mock('../services/customer-backend', () => ({ __esModule: true, default: {
   startPayment: jest.fn(),
   cancelOrder: jest.fn(),
   getReceiptIdForOrder: () => mockReceiptId(),
-  getReceipt: () => Promise.resolve({ total: 32, tip: 3.2 }),
+  getReceipt: () => Promise.resolve({ total: 32, tip: 3.2, chargedCents: 3619 }),
 } }));
 const mockReceiptId = jest.fn().mockResolvedValue(null);
 
@@ -126,7 +126,8 @@ describe('OrderDetail — acompanhamento do Quick Service (ADR-013)', () => {
     mockReceiptId.mockResolvedValueOnce('rc1');
     const { view, client } = await renderQuick(quickOrder({ total: 32 }));
     expect(await view.findByText('Total pago')).toBeTruthy();
-    expect(view.getByText(/R\$\s35,20/)).toBeTruthy();
+    // Conveniência incluída: o valor é o da cobrança, não a soma feita no app.
+    expect(view.getByText(/R\$\s36,19/)).toBeTruthy();
     client.clear();
   });
 
