@@ -520,6 +520,7 @@ export default function StaffScreen() {
                       onChangeText={setEmail}
                       autoCapitalize="none"
                       keyboardType="email-address"
+                      autoCorrect={false}
                       placeholder="usuario@exemplo.com"
                       placeholderTextColor={colors.foregroundMuted}
                       style={[styles.input, { flex: 1, color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
@@ -537,7 +538,7 @@ export default function StaffScreen() {
                 {searchError ? <Text style={styles.formError}>{searchError}</Text> : null}
                 {sent ? <Text style={styles.infoOk}>Convite enviado para {sent.email ?? 'a pessoa'}. Ela entra na equipe quando aceitar.</Text> : null}
 
-                {foundUser ? (
+                {foundUser && !sent ? (
                   foundUser.already_in_this_restaurant ? (
                     <Text style={styles.infoWarn}>
                       Esta pessoa já faz parte da sua equipe. Ajuste as funções abaixo.
@@ -560,6 +561,7 @@ export default function StaffScreen() {
                     onChangeText={setEmail}
                     autoCapitalize="none"
                     keyboardType="email-address"
+                    autoCorrect={false}
                     placeholder="usuario@exemplo.com"
                     placeholderTextColor={colors.foregroundMuted}
                     style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}

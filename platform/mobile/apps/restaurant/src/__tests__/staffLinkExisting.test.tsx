@@ -29,6 +29,8 @@ const sendOnce = async () => {
   fireEvent.press(view.getByText('Enviar convite'));
   expect(await view.findByText(/Convite enviado para bia@x\.com\. Ela entra na equipe quando aceitar\./)).toBeTruthy();
   expect(mockApi.sendStaffInvite).toHaveBeenCalledTimes(1);
+  // O aviso "ao confirmar, enviamos o convite" some: o convite já foi.
+  expect(view.queryByText(/Usuário encontrado: Bia/)).toBeNull();
   return view;
 };
 
@@ -38,8 +40,6 @@ it('F30: depois de enviar, mostra "Convite enviado"', async () => {
   await sendOnce();
 });
 
-// Lacuna: em "Vincular existente" o botão segue ativo (canSubmitInvite = Boolean(foundUser)) e reenvia.
-// test.failing documenta o bug; quando corrigido, troque por `it`.
 it('F30: não deixa enviar o convite duas vezes', async () => {
   const view = await sendOnce();
   fireEvent.press(view.getByText('Enviar convite'));
