@@ -169,6 +169,7 @@ export default function StaffScreen() {
     setSearching(true);
     setSearchError(null);
     setFoundUser(null);
+    setSent(null);
     try {
       const result = await supabaseApiAdapter.findUserByEmail(restaurantId, email.trim());
       if (!result) {
@@ -191,7 +192,8 @@ export default function StaffScreen() {
     ? true
     : inviteMode === 'link'
       // Quem já trabalha em outro restaurante pode ser vinculado a este também: a conta é uma só.
-      ? Boolean(foundUser)
+      // F30: depois de enviado, o mesmo convite não sai de novo.
+      ? Boolean(foundUser) && !sent
       : !sent;
 
   const submit = async () => {
