@@ -2,7 +2,7 @@
 -- na mesma transação (a dele + a abandonada), quem ficou não perde a sua, e a soma fecha exata com o consumo.
 -- Titular com Pix pendente não tem a parcela trocada: a parte abandonada fica no saldo.
 begin;
-select plan(16);
+select plan(17);
 
 create function pg_temp.act(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$;
@@ -60,6 +60,17 @@ select is((select count(*)::int from public.audit_logs where action = 'bill.part
 select pg_temp.act(pg_temp.v('eq.a'));
 select is((select (x->>'leftCents')::bigint from jsonb_array_elements(public.customer_bill_summary(pg_temp.v('eq.sid'))->'leftWithoutPaying') x),
   1000::bigint, 'iguais: o resumo diz quanto quem saiu deixou');
+-- Uma divisão nova refaz a conta: a parte de quem saiu já não é um valor separado dentro da parcela do titular.
+savepoint refaz;
+-- No teste tudo é uma transação (now() fixo): a saída passa para um minuto antes da divisão nova.
+update public.bill_shares set created_at = created_at - interval '1 minute'
+  where table_session_id = pg_temp.v('eq.sid') and status = 'open' and participant_id = pg_temp.pid('eq', 'a');
+update public.bill_shares set updated_at = updated_at - interval '1 minute'
+  where table_session_id = pg_temp.v('eq.sid') and status = 'abandoned';
+select public.customer_bill_split_commit(pg_temp.v('eq.sid'), 'equal', '{}', null, gen_random_uuid());
+select is((select (x->>'leftCents')::bigint from jsonb_array_elements(public.customer_bill_summary(pg_temp.v('eq.sid'))->'leftWithoutPaying') x),
+  0::bigint, 'iguais: depois de uma divisão nova, o resumo não soma de novo a parte de quem saiu');
+rollback to savepoint refaz;
 update public.bill_shares set status = 'paid', paid_at = now() where table_session_id = pg_temp.v('eq.sid') and status = 'open';
 select is(private.session_consumption_balance(pg_temp.v('eq.sid')), 0::bigint, 'iguais: pagas as parcelas de quem ficou, a conta fecha sem centavo sobrando');
 
