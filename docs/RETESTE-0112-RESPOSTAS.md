@@ -55,7 +55,7 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 | F29 | Push abre o salão e troca de unidade | Jest | Parcial: sem `restaurant_name` |
 | F30, F32 | Convite enviado; sem comprovante sem pagamento | Sem teste novo | Feito |
 | F31 | Fila e Reservas respeitam o plano | pgTAP 159 | Feito |
-| F33, F34, F35 | Divisão refeita ao sair; tela espera a parcela; contador e aviso em tempo real | pgTAP 157, Jest tableComanda e billShares | **Parcial** no F35: a parte do titular não é recalculada sozinha (ele refaz a divisão) e não há a linha "inclui R$ X de quem saiu"; o caso do titular com Pix pendente não foi testado na tela. F34 conferido ao vivo com 2 pessoas; F33 sem reteste na tela |
+| F33, F34, F35 | Divisão refeita ao sair; tela espera a parcela; contador e aviso em tempo real. F35: quem sai sem pagar deixa a parte numa parcela nova do titular, na mesma transação (taxa, retirada da taxa e cupom recalculados no servidor; `audit_log` `bill.part_moved_to_host`); quem ficou mantém a sua; titular com Pix pendente não tem a parcela trocada e a parte fica no saldo. Tela de pagamento mostra "A mesa mudou e a divisão foi refeita" e "Inclui a parte de Carla · R$ X"; Fechar conta mostra o valor | pgTAP 157, 168; Jest tableComanda e billShares | F34 conferido ao vivo com 2 pessoas. F35 pede reteste no build novo; F33 sem reteste na tela |
 | F37 | Média e total das avaliações | pgTAP 166 | Parcial: sem convite nem nota por garçom |
 | F38 | Reserva diz o motivo | pgTAP 164 | Feito |
 | F21, F22 | — | — | Não iniciados (fase 5) |

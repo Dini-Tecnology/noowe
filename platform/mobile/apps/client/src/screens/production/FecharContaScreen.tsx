@@ -211,7 +211,7 @@ export default function FecharContaScreen({ route, navigation }: any) {
               <View style={styles.leftCard} accessibilityRole="alert">
                 <Ionicons name="alert-circle-outline" size={18} color={colors.warning ?? colors.primary} />
                 <Text style={styles.leftText}>
-                  {leftWithoutPaying.map((person) => person.name).join(', ')} saiu sem pagar. A parte ficou com você.
+                  {leftWithoutPaying.map((person) => (person.leftCents > 0 ? `${person.name} (${moneyCents(person.leftCents)})` : person.name)).join(', ')} saiu sem pagar. A parte ficou com você.
                 </Text>
               </View>
             )}

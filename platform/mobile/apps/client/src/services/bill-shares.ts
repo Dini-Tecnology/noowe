@@ -44,7 +44,7 @@ export type BillSummary = {
   tipPresetsBps: number[];
   tipDefaultBps: number | null;
   /** Quem saiu sem pagar: a parte ficou com o titular. */
-  leftWithoutPaying: { participantId: string; name: string }[];
+  leftWithoutPaying: { participantId: string; name: string; leftCents: number }[];
   itemsRemaining: { orderItemId: string; remainingCents: number }[];
 };
 
@@ -156,6 +156,7 @@ function mapSummary(data: unknown): BillSummary {
     tipDefaultBps: raw.tipDefaultBps == null ? null : num(raw.tipDefaultBps),
     leftWithoutPaying: list(raw.leftWithoutPaying).map((value) => ({
       participantId: String(obj(value).participantId), name: String(obj(value).name ?? 'Convidado'),
+      leftCents: num(obj(value).leftCents),
     })),
     itemsRemaining: list(raw.itemsRemaining).map((value) => ({
       orderItemId: String(obj(value).orderItemId), remainingCents: num(obj(value).remainingCents),

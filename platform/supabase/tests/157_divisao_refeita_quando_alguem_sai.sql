@@ -34,9 +34,9 @@ select is((select count(*)::int from public.bill_shares where table_session_id =
 select pg_temp.act((select v from _ctx where k = 'c'));
 select public.customer_leave_table_session((select v from _ctx where k = 'sid'), true);
 
-select is((select count(*)::int from public.bill_shares where table_session_id = (select v from _ctx where k = 'sid') and status = 'open'), 0, 'a saída refaz a divisão: nada fica com valor velho');
+select is((select count(*)::int from public.bill_shares where table_session_id = (select v from _ctx where k = 'sid') and status = 'open'), 2, 'saída sem pagar: o titular tem a parcela refeita e quem ficou mantém a sua (F35)');
 select is((select count(*)::int from public.bill_shares where table_session_id = (select v from _ctx where k = 'sid') and status = 'abandoned'), 1, 'a parte de quem saiu fica abandonada, com o titular');
-select is((select count(*)::int from public.bill_shares where table_session_id = (select v from _ctx where k = 'sid') and status = 'superseded'), 2, 'as partes dos presentes saem para serem refeitas');
+select is((select count(*)::int from public.bill_shares where table_session_id = (select v from _ctx where k = 'sid') and status = 'superseded'), 1, 'só a parcela antiga do titular sai de cena');
 
 -- Quem sai sem parcela é apagado, e o Realtime filtrado não entrega DELETE: quem ficou precisa receber um UPDATE.
 do $$

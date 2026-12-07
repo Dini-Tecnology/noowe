@@ -82,6 +82,7 @@ export const ACTION_LABEL: Record<string, string> = {
   'quick_order.not_picked_up': 'Pedido não retirado',
   'order.cancel_requested': 'Pedido de cancelamento do pedido',
   'bill.left_unpaid': 'Saiu da mesa sem pagar',
+  'bill.part_moved_to_host': 'Parte de quem saiu passou ao titular',
   'payment.refund_awaiting_balance': 'Estorno aguardando saldo',
   'fiscal.discarded_after_refund': 'Nota descartada após estorno',
   'order_item.returned_to_station': 'Item devolvido à estação',

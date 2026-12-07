@@ -22,7 +22,7 @@ jest.mock('../contexts/VisitSessionContext', () => ({
 jest.mock('../services/customer-backend', () => ({ __esModule: true, default: {
   getTableBill: async () => ({
     tableSessionId: 's1', items: [{ orderItemId: 'i1', name: 'Pizza', quantity: 1, totalPrice: 40, dinerName: 'Ana' }],
-    participants: [{ dinerId: 'p-me', displayName: 'Ana', isMe: true }, { dinerId: 'p-bia', displayName: 'Bia', isMe: false }],
+    participants: [{ dinerId: 'p-me', displayName: 'Ana', isMe: true, isHost: true }, { dinerId: 'p-bia', displayName: 'Bia', isMe: false }],
   }),
 } }));
 const mockPreview = jest.fn();
@@ -281,6 +281,23 @@ test('pagamento: a parcela que some com a tela aberta vira "A mesa mudou" (F34/F
   mockList.mockResolvedValue([]);
   await act(() => client.invalidateQueries({ queryKey: ['bill-shares', 's1'] }));
   expect(await screen.findByText('A mesa mudou')).toBeTruthy();
+  client.clear();
+});
+
+test('pagamento: quem saiu sem pagar entra na parcela nova do titular, com o valor do servidor (F35)', async () => {
+  mockList.mockResolvedValue([myShare]);
+  mockTips.mockResolvedValue(tips);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  const screen = render(<QueryClientProvider client={client}><SharePaymentScreen route={{ params: { tableSessionId: 's1' } }} navigation={{ goBack: jest.fn(), reset: jest.fn() }} /></QueryClientProvider>);
+  expect(await screen.findByText('Forma de pagamento')).toBeTruthy();
+  expect(screen.queryByText('A mesa mudou e a divisão foi refeita')).toBeNull();
+  // Bia saiu: o servidor troca a parcela do titular por outra, com a parte dela, e o resumo diz quanto ela deixou.
+  mockSummary.mockResolvedValue({ ...baseSummary, leftWithoutPaying: [{ participantId: 'p-bia', name: 'Bia', leftCents: 4416 }] });
+  mockList.mockResolvedValue([{ ...myShare, id: 'sh9', baseCents: 8832, amountCents: 9715, feeCents: 883 }]);
+  await act(() => client.invalidateQueries({ queryKey: ['bill-shares', 's1'] }));
+  expect(await screen.findByText('A mesa mudou e a divisão foi refeita')).toBeTruthy();
+  expect(await screen.findByText('Inclui a parte de Bia')).toBeTruthy();
+  expect(screen.getAllByText(/R\$\s44,16/).length).toBeGreaterThan(0);
   client.clear();
 });
 

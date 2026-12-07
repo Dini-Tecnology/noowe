@@ -65,6 +65,11 @@ export default function SharePaymentScreen({ route, navigation }: any) {
   // F34/F35: a lista não traz parcela substituída; se a minha sumiu com a tela aberta, a mesa mudou.
   const hadShare = useRef(false);
   if (myOpen) hadShare.current = true;
+  // F35: a parte de quem saiu sem pagar entra numa parcela nova do titular, com outro id.
+  const firstShareId = useRef<string | null>(null);
+  if (myOpen && !firstShareId.current) firstShareId.current = myOpen.id;
+  const shareRedone = !!myOpen && firstShareId.current !== myOpen.id;
+  const absorbed = me?.isHost && myOpen?.status === 'open' ? (summary.data?.leftWithoutPaying ?? []).filter((p) => p.leftCents > 0) : [];
   // Webhook atrasado: o servidor reconsulta o provedor enquanto a cobrança espera (PAG-02b, validação de 29/11).
   usePaymentSync(myOpen?.status === 'pending_payment' ? payment?.paymentId ?? myOpen.paymentId : null, () => { void shares.refetch(); });
   const nameOf = (participantId: string | null) => {
@@ -275,6 +280,13 @@ export default function SharePaymentScreen({ route, navigation }: any) {
           </View>
         )}
 
+        {shareRedone && !payment && (
+          <View style={styles.card} accessibilityRole="alert">
+            <Text style={styles.cardTitle}>A mesa mudou e a divisão foi refeita</Text>
+            <Text style={styles.hint}>Veja a sua nova parte abaixo.</Text>
+          </View>
+        )}
+
         {myOpen && !payment && myOpen.status === 'pending_payment' && !changing && (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Pagamento em andamento</Text>
@@ -321,6 +333,7 @@ export default function SharePaymentScreen({ route, navigation }: any) {
             scrollRef={scrollRef}
             summary={[
               { label: 'Sua parte do consumo', value: moneyCents(myOpen.baseCents) },
+              ...absorbed.map((p) => ({ label: `Inclui a parte de ${p.name}`, value: moneyCents(p.leftCents) })),
               ...(myOpen.couponDiscountCents > 0 ? [{ label: 'Cupom', value: `− ${moneyCents(myOpen.couponDiscountCents)}` }] : []),
               ...(!tipMode && (summary.data?.feeBps ?? 0) > 0 ? [{ label: 'Taxa de serviço', value: myOpen.feeWaived ? 'Retirada' : moneyCents(myOpen.feeCents) }] : []),
               ...(tipMode ? [{ label: 'Gorjeta', value: moneyCents(chosenTipCents) }] : []),
