@@ -2,7 +2,7 @@
 
 Estado em 06/12. Migrations `20261206100000` a `20261206220000` (e as duas de 30/11 e 01/12 que faltavam) e as funções `payments-refund` e `payments-account` estão no projeto Noowe. Em 07/12 começou o reteste ao vivo (simulador iPhone 17 Pro + Asaas sandbox, restaurante "QA · Três Serviços"). Só F04, F19, o valor do F20 e F34/F35 foram refeitos na tela; os demais têm apenas teste automático, quando há um.
 
-Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13), `20261207100000` (saída da mesa avisa quem ficou), `20261207170000` (F22, reserva e fila pela política) e `20261207180000` (F35, valor de quem saiu). Os consertos de app da segunda rodada não estão nos builds 34/25 do TestFlight.
+Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13), `20261207100000` (saída da mesa avisa quem ficou), `20261207170000` (F22, reserva e fila pela política), `20261207180000` (F35, valor de quem saiu) e `20261207190000` (F35, duas saídas seguidas). Os consertos de app da segunda rodada não estão nos builds 34/25 do TestFlight.
 
 ## Evidência do reteste ao vivo (07/12)
 
@@ -22,6 +22,18 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
   2. F35: aviso no singular com duas pessoas ("saiu sem pagar"); agora "saíram sem pagar. As partes ficaram com você" (Jest checkoutScreens).
   3. F04: com o cartão em andamento, a tela mostrava o painel de retomar Pix por um instante (Jest billShares).
   4. F37: quando o pagamento fecha a mesa, o botão "★ Avaliar experiência" sumia, porque a visita é limpa junto. A tela agora guarda o restaurante que já viu (Jest billShares). Na tela só dá para conferir num fluxo novo, no build com o conserto.
+- **Terceira rodada (07/12, fim da tarde), Mesa 3 com 4 pessoas (Ana titular, Bruno, Carla, Davi), cartão no Asaas sandbox:**
+  - Comanda com "4 pessoas" (F34).
+  - Divisão igual em 4 × R$ 8,00, sem piscar "Você não tem parcela" (F33).
+  - Bruno e Carla saíram sem pagar e a tela avisou "A mesa mudou e a divisão foi refeita". O aviso listou "QA Bruno (R$ 8,00), QA Carla (R$ 8,00) saíram sem pagar".
+  - Davi saiu depois. Ana pagou R$ 32,00 + R$ 3,20 de gorjeta no cartão; "Gerando cobrança…" apareceu sem o painel de Pix (F04).
+  - O webhook confirmou e a mesa fechou. "★ Avaliar experiência" apareceu depois do fechamento (F37); avaliação de 5 estrelas gravada e a tela voltou ao Início.
+
+  Duas falhas apareceram e foram corrigidas:
+  1. F34: o status do pedido mostrava "1 pessoa" (o grupo de quem pediu), não quem está na mesa. Agora conta como a Comanda (Jest orderDetail).
+  2. F35: com duas saídas seguidas, o resumo só mostrava a parte de quem saiu por último. A parte de quem saiu agora vale até alguém fazer uma divisão nova (`20261207190000`, pgTAP 168).
+
+  Prints: [duas saídas](reteste-0112/F35-duas-saidas.png) e [avaliar depois de fechar](reteste-0112/F37-avaliar-apos-fechar.png).
 - **Achado fora do PDF, corrigido (`20261207110000`, só banco):** quem saiu e ficou registrado na comanda ocupava cadeira, e ao voltar entrava sem conferir a lotação, mesmo com a mesa cheia. Agora não ocupa, e a volta passa pela lotação (QR e link de convite). Conferido na Mesa 1: cliente novo entrou na cadeira livre; quem voltou com a mesa cheia virou pedido à recepção. pgTAP 167.
 
 ## Verificação automática (07/12)
