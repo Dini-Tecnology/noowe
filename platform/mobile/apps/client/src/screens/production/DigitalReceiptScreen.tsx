@@ -100,7 +100,8 @@ export default function DigitalReceiptScreen({ route, navigation }: any) {
     },
     enabled: !!receiptId || !!orderId,
     // A nota é emitida depois do pagamento: a tela acompanha até sair o resultado.
-    refetchInterval: (current) => (current.state.data && fiscalIsSettling(current.state.data.fiscal) ? 5000 : false),
+    // Sem recibo ainda (null), a tela também espera o pagamento confirmar.
+    refetchInterval: (current) => (current.state.data === null || (current.state.data && fiscalIsSettling(current.state.data.fiscal)) ? 5000 : false),
   });
   const receipt = query.data;
   const fiscal = receipt?.fiscal;
