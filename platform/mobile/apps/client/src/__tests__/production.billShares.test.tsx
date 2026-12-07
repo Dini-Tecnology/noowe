@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor, act } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import SplitBillScreen from '../screens/production/SplitBillScreen';
 import SharePaymentScreen from '../screens/production/SharePaymentScreen';
@@ -269,6 +269,19 @@ test('pagamento: pagamento só vale quando o servidor marca a parcela como paga'
   fireEvent.press(screen.getByText('Concluir'));
   await waitFor(() => expect(mockComplete).toHaveBeenCalledWith('s1'));
   expect(reset).toHaveBeenCalled();
+});
+
+test('pagamento: a parcela que some com a tela aberta vira "A mesa mudou" (F34/F35)', async () => {
+  mockList.mockResolvedValue([myShare]);
+  mockTips.mockResolvedValue(tips);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  const screen = render(<QueryClientProvider client={client}><SharePaymentScreen route={{ params: { tableSessionId: 's1' } }} navigation={{ goBack: jest.fn(), reset: jest.fn() }} /></QueryClientProvider>);
+  expect(await screen.findByText('Forma de pagamento')).toBeTruthy();
+  // O servidor não devolve parcela substituída: a lista simplesmente vem sem a minha.
+  mockList.mockResolvedValue([]);
+  await act(() => client.invalidateQueries({ queryKey: ['bill-shares', 's1'] }));
+  expect(await screen.findByText('A mesa mudou e a divisão foi refeita')).toBeTruthy();
+  client.clear();
 });
 
 test('pagamento: CPF exigido na primeira cobrança é pedido e reenviado', async () => {

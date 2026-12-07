@@ -1,8 +1,8 @@
 # Reteste de 01/12 — resposta item a item
 
-Estado em 06/12. Migrations `20261206100000` a `20261206220000` (e as duas de 30/11 e 01/12 que faltavam) e as funções `payments-refund` e `payments-account` estão no projeto Noowe. Em 07/12 começou o reteste ao vivo (simulador iPhone 17 Pro + Asaas sandbox, restaurante "QA · Três Serviços"). Só F04, F19 e o valor do F20 foram refeitos na tela; os demais têm apenas teste automático, quando há um.
+Estado em 06/12. Migrations `20261206100000` a `20261206220000` (e as duas de 30/11 e 01/12 que faltavam) e as funções `payments-refund` e `payments-account` estão no projeto Noowe. Em 07/12 começou o reteste ao vivo (simulador iPhone 17 Pro + Asaas sandbox, restaurante "QA · Três Serviços"). Só F04, F19, o valor do F20 e F34/F35 foram refeitos na tela; os demais têm apenas teste automático, quando há um.
 
-Pendente de aplicar no banco: `20261207090000` (texto do aviso do F13).
+Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13) e `20261207100000` (saída da mesa avisa quem ficou).
 
 ## Evidência do reteste ao vivo (07/12)
 
@@ -10,14 +10,23 @@ Pendente de aplicar no banco: `20261207090000` (texto do aviso do F13).
   Prints: [gerado](reteste-0112/F04-pix-gerado.png) e [retomado](reteste-0112/F04-pix-retomado.png).
 - **F19:** CPF salvo aparece mascarado na tela de pagamento.
 - **F20:** a tela do Pix agora mostra o valor cobrado.
+- **F34/F35:** Mesa 1, titular no simulador; os outros clientes entram e saem pelas funções que o app chama. Três falhas apareceram na tela, foram corrigidas e retestadas:
+  1. A Comanda não atualizava o contador (não assinava o tempo real). Corrigido no app.
+  2. Quem saía sem dever nada não sumia da tela dos outros (o Realtime não entrega exclusão). Corrigido no banco (`20261207100000`), vale para o build atual.
+  3. O aviso "A mesa mudou e a divisão foi refeita" nunca aparecia: a lista não traz a parcela substituída. Corrigido no app.
+
+  Depois das correções: contador 1 → 2 → 1 sem tocar na tela; divisão igual de R$ 18,00 em 9,00 + 9,00; quem saiu sem pagar deixou a parte e o titular voltou a ver R$ 18,00. A atualização leva alguns segundos.
+  Prints: [contador após a saída](reteste-0112/F34-comanda-apos-saida.png) e [aviso](reteste-0112/F35-a-mesa-mudou.png).
+- **Achado fora do PDF, não alterado:** quem saiu da mesa mas ficou registrado (tinha parcela) continua ocupando cadeira. Numa mesa de 2 lugares, o próximo cliente vira pedido de lugar à recepção. Aguarda decisão.
 
 ## Verificação automática (07/12)
 
-- Os testes pgTAP rodam no próprio banco Noowe (transação desfeita no fim): as regras de servidor do F03 (156) e do F34/F35 (157) estão provadas lá. Falta conferir na tela, com um segundo cliente: contador de pessoas, aviso de divisão refeita e atualização em tempo real.
+- Os testes pgTAP rodam no próprio banco Noowe (transação desfeita no fim): as regras de servidor do F03 (156) e do F34/F35 (157) estão provadas lá. Na tela, F34/F35 foram conferidos com 2 pessoas; 3 e 4 pessoas só no pgTAP 157.
 
-- pgTAP completo: 164 arquivos ok. Falhas: `36_bill_shares_flow` (antiga, conhecida) e `131` (defeito do F13, corrigido por `20261207090000`, que passa no 131 e no 162).
-- Jest: cliente 571 e restaurante 441 testes, todos passando depois de corrigir 2 falhas (faixa do F36 comparava o modelo de serviço; CNPJ saía do app com máscara).
+- pgTAP completo depois das duas migrations: só falha o `36_bill_shares_flow` (antiga, conhecida). Alguns arquivos precisaram de nova rodada por erro de rede da API do Supabase.
+- Jest: cliente 572 testes (um da fila virtual falhou na rodada completa e passou sozinho) e restaurante 441. Antes disso foram corrigidas 2 falhas (faixa do F36 comparava o modelo de serviço; CNPJ saía do app com máscara).
 - `tsc` dos dois apps sem erros.
+- Testes instáveis: sob carga, um teste diferente do cliente falha por vez e passa em seguida.
 
 | Item | Correção | Teste | Situação |
 |---|---|---|---|
@@ -31,7 +40,7 @@ Pendente de aplicar no banco: `20261207090000` (texto do aviso do F13).
 | F09 | Estorno em andamento no comprovante | Jest digitalReceipt | Parcial: sem texto de nota para pedido cancelado |
 | F11 | Nomes na auditoria e carregamento | Jest | Feito |
 | F12 | Cotação tenta de novo | Sem teste novo | Parcial |
-| F13 | Aviso de conta paga ao grupo | pgTAP 162, 131 | Feito; ajuste de texto por aplicar |
+| F13 | Aviso de conta paga ao grupo | pgTAP 162, 131 | Feito |
 | F14 | Termos não bloqueiam equipe no turno | Jest consentGateByRole | Feito |
 | F15 | Mesa cheia para quem chega sozinho | Jest qrScanOutcome | Feito |
 | F16 | Aprovação órfã expira | pgTAP 165 | Parcial: card sem o item |
@@ -46,7 +55,7 @@ Pendente de aplicar no banco: `20261207090000` (texto do aviso do F13).
 | F29 | Push abre o salão e troca de unidade | Jest | Parcial: sem `restaurant_name` |
 | F30, F32 | Convite enviado; sem comprovante sem pagamento | Sem teste novo | Feito |
 | F31 | Fila e Reservas respeitam o plano | pgTAP 159 | Feito |
-| F33, F34, F35 | Divisão refeita ao sair; tela espera a parcela | pgTAP 157 | Feito (titular refaz a divisão) |
+| F33, F34, F35 | Divisão refeita ao sair; tela espera a parcela; contador e aviso em tempo real | pgTAP 157, Jest tableComanda e billShares | Feito (titular refaz a divisão). F34/F35 conferidos ao vivo com 2 pessoas; F33 sem reteste na tela |
 | F37 | Média e total das avaliações | pgTAP 166 | Parcial: sem convite nem nota por garçom |
 | F38 | Reserva diz o motivo | pgTAP 164 | Feito |
 | F21, F22 | — | — | Não iniciados (fase 5) |

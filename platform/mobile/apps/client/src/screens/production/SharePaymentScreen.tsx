@@ -62,6 +62,9 @@ export default function SharePaymentScreen({ route, navigation }: any) {
   const mine = list.filter((s) => s.participantId === me?.dinerId);
   const myOpen = mine.find((s) => s.status === 'open' || s.status === 'pending_payment');
   const myPaid = !myOpen && mine.some((s) => s.status === 'paid');
+  // F34/F35: a lista não traz parcela substituída; se a minha sumiu com a tela aberta, a mesa mudou.
+  const hadShare = useRef(false);
+  if (myOpen) hadShare.current = true;
   // Webhook atrasado: o servidor reconsulta o provedor enquanto a cobrança espera (PAG-02b, validação de 29/11).
   usePaymentSync(myOpen?.status === 'pending_payment' ? payment?.paymentId ?? myOpen.paymentId : null, () => { void shares.refetch(); });
   const nameOf = (participantId: string | null) => {
@@ -267,8 +270,8 @@ export default function SharePaymentScreen({ route, navigation }: any) {
 
         {!myPaid && !myOpen && !shares.isLoading && !shares.isFetching && bill.data && (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>{mine.some((s) => s.status === 'superseded') ? 'A mesa mudou e a divisão foi refeita' : 'Você não tem parcela a pagar'}</Text>
-            <Text style={styles.hint}>{mine.some((s) => s.status === 'superseded') ? 'Volte para a conta e veja a sua nova parte.' : 'Volte e escolha como dividir a conta.'}</Text>
+            <Text style={styles.cardTitle}>{hadShare.current ? 'A mesa mudou e a divisão foi refeita' : 'Você não tem parcela a pagar'}</Text>
+            <Text style={styles.hint}>{hadShare.current ? 'Volte para a conta e veja a sua nova parte.' : 'Volte e escolha como dividir a conta.'}</Text>
           </View>
         )}
 
