@@ -192,7 +192,7 @@ export default function FecharContaScreen({ route, navigation }: any) {
             <Text style={styles.headerTotalValue}>{balanceCents != null ? moneyCents(balanceCents) : '—'}</Text>
             {/* Cobrança aberta (Pix aguardando) já saiu do saldo: sem esta linha a tela diz "R$ 0,00" e parece quitada (F04). */}
             {(summary.data?.pendingCents ?? 0) > 0 && (
-              <Text style={styles.headerSub}>Pix aguardando pagamento · {moneyCents(summary.data!.pendingCents)}</Text>
+              <Text style={styles.headerSub}>Pix aguardando pagamento · {moneyCents(summary.data!.pendingCents)} do consumo</Text>
             )}
           </View>
         </View>
@@ -284,11 +284,13 @@ export default function FecharContaScreen({ route, navigation }: any) {
                 <Text style={styles.payLabel}>Você paga</Text>
                 <Text style={styles.payValue}>{loadingShare || planFailed ? '—' : moneyCents((myShare?.amountCents ?? 0) + myTipCents)}</Text>
               </View>
-              <Text style={styles.summaryLabel}>
-                {summary.data?.feeOrTipMode === 'tip'
-                  ? 'A gorjeta é opcional e escolhida na próxima etapa.'
-                  : 'Dá para retirar a taxa de serviço na próxima etapa.'}
-              </Text>
+              {myActiveShare?.status !== 'pending_payment' && (
+                <Text style={styles.summaryLabel}>
+                  {summary.data?.feeOrTipMode === 'tip'
+                    ? 'A gorjeta é opcional e escolhida na próxima etapa.'
+                    : 'Dá para retirar a taxa de serviço na próxima etapa.'}
+                </Text>
+              )}
             </View>
 
             <TouchableOpacity

@@ -7,13 +7,16 @@ Pendente de aplicar no banco: `20261207090000` (texto do aviso do F13).
 ## Evidência do reteste ao vivo (07/12)
 
 - **F04:** Mesa 1, Pix de R$ 20,70 (R$ 18,00 + 15% de gorjeta). Saí e retomei: mesmo QR, mesma cobrança `36dd4963-1c68-444d-984a-c522c44412a6` (uma única linha em `gateway_transactions`), gorjeta 270 mantida. Achado e corrigido: o resumo mostrava "Você paga R$ 0,00" com o Pix aguardando.
+  Prints: [gerado](reteste-0112/F04-pix-gerado.png) e [retomado](reteste-0112/F04-pix-retomado.png).
 - **F19:** CPF salvo aparece mascarado na tela de pagamento.
 - **F20:** a tela do Pix agora mostra o valor cobrado.
 
 ## Verificação automática (07/12)
 
+- Os testes pgTAP rodam no próprio banco Noowe (transação desfeita no fim): as regras de servidor do F03 (156) e do F34/F35 (157) estão provadas lá. Falta conferir na tela, com um segundo cliente: contador de pessoas, aviso de divisão refeita e atualização em tempo real.
+
 - pgTAP completo: 164 arquivos ok. Falhas: `36_bill_shares_flow` (antiga, conhecida) e `131` (defeito do F13, corrigido por `20261207090000`, que passa no 131 e no 162).
-- Jest: cliente 571 e restaurante 441 testes; 2 falhas achadas e corrigidas (faixa do F36 comparava o modelo de serviço; CNPJ saía do app com máscara).
+- Jest: cliente 571 e restaurante 441 testes, todos passando depois de corrigir 2 falhas (faixa do F36 comparava o modelo de serviço; CNPJ saía do app com máscara).
 - `tsc` dos dois apps sem erros.
 
 | Item | Correção | Teste | Situação |
