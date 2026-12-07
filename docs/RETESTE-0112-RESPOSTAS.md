@@ -12,12 +12,12 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 - **F20:** a tela do Pix agora mostra o valor cobrado.
 - **F34/F35:** Mesa 1, titular no simulador; os outros clientes entram e saem pelas funções que o app chama. Três falhas apareceram na tela, foram corrigidas e retestadas:
   1. A Comanda não atualizava o contador (não assinava o tempo real). Corrigido no app.
-  2. Quem saía sem dever nada não sumia da tela dos outros (o Realtime não entrega exclusão). Corrigido no banco (`20261207100000`), vale para o build atual.
-  3. O aviso "A mesa mudou e a divisão foi refeita" nunca aparecia: a lista não traz a parcela substituída. Corrigido no app.
+  2. Quem saía sem dever nada não sumia da tela dos outros (o Realtime não entrega exclusão). Corrigido no banco (`20261207100000`). A assinatura em tempo real do app é de 06/12, então o cliente só vê os três consertos no build novo.
+  3. O aviso de divisão desfeita nunca aparecia: a lista não traz a parcela substituída. Corrigido no app. O texto passou a ser "A mesa mudou · refaça a divisão", porque o servidor não cria parcela nova (o print é do texto anterior).
 
   Depois das correções: contador 1 → 2 → 1 sem tocar na tela; divisão igual de R$ 18,00 em 9,00 + 9,00; quem saiu sem pagar deixou a parte e o titular voltou a ver R$ 18,00. A atualização leva alguns segundos.
   Prints: [contador após a saída](reteste-0112/F34-comanda-apos-saida.png) e [aviso](reteste-0112/F35-a-mesa-mudou.png).
-- **Achado fora do PDF, não alterado:** quem saiu da mesa mas ficou registrado (tinha parcela) continua ocupando cadeira. Numa mesa de 2 lugares, o próximo cliente vira pedido de lugar à recepção. Aguarda decisão.
+- **Achado fora do PDF, não alterado:** quem saiu da mesa mas ficou registrado (tinha parcela) continua ocupando cadeira. Numa mesa de 2 lugares, o próximo cliente vira pedido de lugar à recepção. Corrigir exige rever também a volta de quem saiu, para não passar da lotação sem aviso. Aguarda decisão.
 
 ## Verificação automática (07/12)
 
@@ -26,7 +26,7 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 - pgTAP completo depois das duas migrations: só falha o `36_bill_shares_flow` (antiga, conhecida). Alguns arquivos precisaram de nova rodada por erro de rede da API do Supabase.
 - Jest: cliente 572 testes (um da fila virtual falhou na rodada completa e passou sozinho) e restaurante 441. Antes disso foram corrigidas 2 falhas (faixa do F36 comparava o modelo de serviço; CNPJ saía do app com máscara).
 - `tsc` dos dois apps sem erros.
-- Testes instáveis: sob carga, um teste diferente do cliente falha por vez e passa em seguida.
+- Testes instáveis: com o disco do Mac cheio, um teste diferente falhou por vez; com espaço livre, `billShares` passou 3 vezes seguidas.
 
 | Item | Correção | Teste | Situação |
 |---|---|---|---|
@@ -55,9 +55,9 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 | F29 | Push abre o salão e troca de unidade | Jest | Parcial: sem `restaurant_name` |
 | F30, F32 | Convite enviado; sem comprovante sem pagamento | Sem teste novo | Feito |
 | F31 | Fila e Reservas respeitam o plano | pgTAP 159 | Feito |
-| F33, F34, F35 | Divisão refeita ao sair; tela espera a parcela; contador e aviso em tempo real | pgTAP 157, Jest tableComanda e billShares | Feito (titular refaz a divisão). F34/F35 conferidos ao vivo com 2 pessoas; F33 sem reteste na tela |
+| F33, F34, F35 | Divisão refeita ao sair; tela espera a parcela; contador e aviso em tempo real | pgTAP 157, Jest tableComanda e billShares | **Parcial** no F35: a parte do titular não é recalculada sozinha (ele refaz a divisão) e não há a linha "inclui R$ X de quem saiu"; o caso do titular com Pix pendente não foi testado na tela. F34 conferido ao vivo com 2 pessoas; F33 sem reteste na tela |
 | F37 | Média e total das avaliações | pgTAP 166 | Parcial: sem convite nem nota por garçom |
 | F38 | Reserva diz o motivo | pgTAP 164 | Feito |
 | F21, F22 | — | — | Não iniciados (fase 5) |
 
-Decisões para o Pedro: R08-b (estornar pedido não retirado?), F10 (fila sem reserva no Fine), F37 (pedido por QR sem garçom), F13 ("1x Consumo da mesa" em valor fixo), G-11 (contador).
+Decisões para o Pedro: R08-b (estornar pedido não retirado?), F10 (fila sem reserva no Fine), F37 (pedido por QR sem garçom), F13 ("1x Consumo da mesa" em valor fixo), G-11 (contador), F35 (a parte de quem saiu deve ir sozinha para a parcela do titular?) e lotação (quem saiu libera a cadeira?).

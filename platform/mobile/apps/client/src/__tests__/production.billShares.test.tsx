@@ -280,7 +280,7 @@ test('pagamento: a parcela que some com a tela aberta vira "A mesa mudou" (F34/F
   // O servidor não devolve parcela substituída: a lista simplesmente vem sem a minha.
   mockList.mockResolvedValue([]);
   await act(() => client.invalidateQueries({ queryKey: ['bill-shares', 's1'] }));
-  expect(await screen.findByText('A mesa mudou e a divisão foi refeita')).toBeTruthy();
+  expect(await screen.findByText('A mesa mudou')).toBeTruthy();
   client.clear();
 });
 

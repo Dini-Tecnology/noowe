@@ -270,8 +270,8 @@ export default function SharePaymentScreen({ route, navigation }: any) {
 
         {!myPaid && !myOpen && !shares.isLoading && !shares.isFetching && bill.data && (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>{hadShare.current ? 'A mesa mudou e a divisão foi refeita' : 'Você não tem parcela a pagar'}</Text>
-            <Text style={styles.hint}>{hadShare.current ? 'Volte para a conta e veja a sua nova parte.' : 'Volte e escolha como dividir a conta.'}</Text>
+            <Text style={styles.cardTitle}>{hadShare.current ? 'A mesa mudou' : 'Você não tem parcela a pagar'}</Text>
+            <Text style={styles.hint}>{hadShare.current ? 'Sua parcela anterior não vale mais. Volte para a conta e refaça a divisão.' : 'Volte e escolha como dividir a conta.'}</Text>
           </View>
         )}
 
