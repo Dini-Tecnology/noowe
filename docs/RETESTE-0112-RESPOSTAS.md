@@ -43,7 +43,7 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 | F13 | Aviso de conta paga ao grupo | pgTAP 162, 131 | Feito |
 | F14 | Termos não bloqueiam equipe no turno | Jest consentGateByRole | Feito |
 | F15 | Mesa cheia para quem chega sozinho | Jest qrScanOutcome | Feito |
-| F16 | Aprovação órfã expira | pgTAP 165 | Parcial: card sem o item |
+| F16 | Aprovação órfã expira (as 14 antigas do banco estão `expired`); o card de cancelamento traz a mesa e os itens ("Mesa 2 · 2x Risoto, 1x Suco") | pgTAP 165; Jest cancellationItemName | Feito, pede reteste no build novo |
 | F17, F18, F26 | Motivo limpo, cardápio do gestor, faixa offline | — | Feito |
 | F19 | CPF mascarado e em Privacidade | Jest | Feito |
 | F20 | Rótulos e valor no QR do Pix da mesa | Jest billShares (valor); rótulos sem teste | Feito |

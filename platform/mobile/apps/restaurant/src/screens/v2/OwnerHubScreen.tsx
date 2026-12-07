@@ -57,7 +57,7 @@ import { authService } from '@/shared/services/auth';
 import { V2_TONE, V2Tone } from './shared/v2Theme';
 import { V2StatusBadge } from './shared/V2StatusBadge';
 import { CurrencyInput } from './shared/CurrencyInput';
-import { orderStatusLabel, orderStatusTone } from './shared/v2Types';
+import { cancellationItemName, orderStatusLabel, orderStatusTone } from './shared/v2Types';
 import { ConfigHubContent } from './config/ConfigHubContent';
 import { PersonalSettingsContent } from './config/PersonalSettingsContent';
 import { refreshMountedRemoteData } from './shared/remoteRefreshRegistry';
@@ -3074,7 +3074,7 @@ function WaiterOrdersView({ colors }: { colors: ReturnType<typeof useColors> }) 
       const approval = await supabaseApiAdapter.requestApproval({
         restaurantId,
         type: 'order_cancellation',
-        itemName: `Conta ${order.table}`,
+        itemName: cancellationItemName(order),
         reason: cancelReason.trim(),
         amount: order.total,
         orderId: order.id,

@@ -23,6 +23,11 @@ export interface TabOrder {
   createdAt?: string;
 }
 
+/** F16: o card da Central de Aprovações mostra a mesa e os itens do pedido a cancelar, não só "Conta Mesa 2". */
+export function cancellationItemName(order: Pick<TabOrder, 'table' | 'items'>): string {
+  return order.items.length ? `${order.table} · ${order.items.join(', ')}` : `Conta ${order.table}`;
+}
+
 export interface HubOrder {
   table: string;
   name: string;
