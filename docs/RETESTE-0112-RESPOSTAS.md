@@ -36,11 +36,34 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
   Prints: [duas saídas](reteste-0112/F35-duas-saidas.png) e [avaliar depois de fechar](reteste-0112/F37-avaliar-apos-fechar.png).
 - **Achado fora do PDF, corrigido (`20261207110000`, só banco):** quem saiu e ficou registrado na comanda ocupava cadeira, e ao voltar entrava sem conferir a lotação, mesmo com a mesa cheia. Agora não ocupa, e a volta passa pela lotação (QR e link de convite). Conferido na Mesa 1: cliente novo entrou na cadeira livre; quem voltou com a mesa cheia virou pedido à recepção. pgTAP 167.
 
+- **Quarta rodada (07/12, noite), simulador + Asaas sandbox, com garçom e chef de teste:**
+  - F06: com a expedição ligada, o garçom não recebe "Retirar" no passe nem a faixa de retirada (consertado no app, 7a22c457).
+  - F24: chef e gerente chegam à Expedição pelo painel quando a expedição está ligada (consertado no app, 3e2c16a8).
+  - F03: garçom não estorna nem reabre pagamento de mesa que não é dele.
+  - F05/F36: a cobrança do Quick nasce e o carrinho esvazia na hora, também depois de fechar o app. A Home mostra "Pedido aguardando pagamento · Retomar", que leva ao pedido (consertado no app, e33f870b: a faixa estava na Home antiga, que o app não usa).
+  - F04 no Quick: retomar devolve o mesmo Pix de R$ 19,80, com uma única cobrança.
+  - Webhook Pix de ponta a ponta: a confirmação de sandbox fez o `PAYMENT_RECEIVED` chegar, `outcome` ficou `confirmed`, o pedido foi para preparo e a faixa sumiu em até 30 s. Os webhooks de cartão também chegam normalmente; não há `SYNC_` desde 06/12.
+  - F12: o detalhe do pedido pago mostra "Total pago R$ 19,80".
+  - F09: o comprovante traz o estado do estorno, lido do servidor.
+  - F08: "Alergias ou restrições" no Editar Perfil grava em `profiles.dietary_restrictions`.
+  - F38: no banco, como cliente, as três recusas dizem o motivo:
+    - "Este restaurante reserva para até 20 pessoas.";
+    - "Reserve com mais antecedência: o mínimo é de 30 minutos.";
+    - "Só dá para reservar com até 60 dias de antecedência.".
+  - F31: no banco, como dono no plano Essencial, ligar Fila ou Reservas dá P0014 e desligar funciona.
+  - F13 e F29: as funções no ar têm o aviso `table_session_closed` e o `restaurant_name` no evento.
+
+  Fica para o Pedro:
+  - Na lista de Pedidos, o cartão de um pedido Quick pago mostra o subtotal (R$ 18,00), não o valor pago com gorjeta; o detalhe mostra o certo.
+  - Sem reteste na tela, só teste automático: F14, F15, F29 (push real), F30 e F13 com grupo.
+  - O pedido `dbf4a894` (R$ 40,15) segue com os dois estornos `failed`. É o caso travado do F02; o reenvio está marcado para 08/12, quando o saldo do sandbox libera.
+
 ## Verificação automática (07/12)
 
 - Os testes pgTAP rodam no próprio banco Noowe (transação desfeita no fim): as regras de servidor do F03 (156) e do F34/F35 (157) estão provadas lá. Na tela, F34/F35 foram conferidos com 2 pessoas; 3 e 4 pessoas só no pgTAP 157.
 
 - pgTAP completo depois das três migrations: só falha o `36_bill_shares_flow` (antiga, conhecida). Alguns arquivos precisaram de nova rodada por erro de rede da API do Supabase.
+- Rodada final (07/12, noite): Jest cliente 591 testes em 68 suítes e restaurante 457 em 60, todos passando; `tsc` dos dois apps sem erro.
 - Jest: cliente 572 testes (um da fila virtual falhou na rodada completa e passou sozinho) e restaurante 441. Antes disso foram corrigidas 2 falhas (faixa do F36 comparava o modelo de serviço; CNPJ saía do app com máscara).
 - `tsc` dos dois apps sem erros.
 - Testes instáveis: com o disco do Mac cheio, um teste diferente falhou por vez; com espaço livre, `billShares` passou 3 vezes seguidas.
