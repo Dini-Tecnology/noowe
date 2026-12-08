@@ -11,6 +11,8 @@
  * @module shared/utils/opening-hours
  */
 
+import { stripAccents } from './strip-accents';
+
 export const WEEKDAY_KEYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
 export type WeekdayKey = (typeof WEEKDAY_KEYS)[number];
 
@@ -86,7 +88,7 @@ const DAY_ALIASES: Record<string, WeekdayKey> = {
 
 function dayKeyOf(name: unknown): WeekdayKey | null {
   if (typeof name !== 'string') return null;
-  const normalized = name.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const normalized = stripAccents(name.trim().toLowerCase());
   return DAY_ALIASES[normalized] ?? null;
 }
 

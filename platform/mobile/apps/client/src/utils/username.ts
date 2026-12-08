@@ -1,3 +1,5 @@
+import { stripAccents } from '@okinawa/shared/utils/strip-accents';
+
 /**
  * Client-side mirror of private.normalize_username_input (ADR-011), used only to
  * give instant feedback while typing. The server normalizes and validates again;
@@ -6,11 +8,7 @@
 export function normalizeUsernameInput(value: string): string {
   // No trailing trim: while typing, "bruno " must become "bruno-" so the next
   // letter lands after the hyphen.
-  return value
-    .replace(/^\s+/, '')
-    .replace(/^@+/, '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+  return stripAccents(value.replace(/^\s+/, '').replace(/^@+/, ''))
     .toLowerCase()
     .replace(/[\s_.]+/g, '-')
     .replace(/[^a-z0-9-]/g, '')

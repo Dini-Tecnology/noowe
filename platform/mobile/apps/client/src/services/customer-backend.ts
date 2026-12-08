@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { getSupabaseClient } from '@/shared/services/supabase';
+import { stripAccents } from '@okinawa/shared/utils/strip-accents';
 import type { Database } from '@/shared/types/database.generated';
 import { isCounterJourney, type CustomerExperienceConfig } from '@okinawa/shared/config/service-types';
 import { cardResultOf, invokePaymentsCreate, PAYMENT_ERRORS, type CardResult } from './bill-shares';
@@ -1254,7 +1255,7 @@ export const customerBackend: CustomerBackend = {
       .overlaps('service_models', ['fine_dining', 'casual_dining', 'quick_service'])
       .order('id', { ascending: true }).limit(limit + 1);
     // Busca sem acento dos dois lados: `search_name` é o campo calculado no banco.
-    if (input.search?.trim()) query = query.ilike('search_name', `%${input.search.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')}%`);
+    if (input.search?.trim()) query = query.ilike('search_name', `%${stripAccents(input.search.trim())}%`);
     if (input.cuisine?.trim()) query = query.contains('cuisine_types', [input.cuisine.trim()]);
     if (input.serviceType?.trim()) query = query.contains('service_models', [input.serviceType.trim()]);
     if (input.amenities?.length) {

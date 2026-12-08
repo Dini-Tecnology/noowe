@@ -2,12 +2,13 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { CARD_BRAND_SVG, type CardBrandKey } from './cardBrandSvgs';
+import { stripAccents } from '@okinawa/shared/utils/strip-accents';
 
 const ASPECT = 500 / 780;
 
 /** "Visa •••• 4242" -> "visa". Falls back to the generic card artwork. */
 export function cardBrandFromLabel(label: string | null | undefined): CardBrandKey {
-  const first = (label ?? '').trim().split(/\s+/)[0]?.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') ?? '';
+  const first = stripAccents((label ?? '').trim().split(/\s+/)[0]?.toLowerCase() ?? '');
   const aliases: Record<string, CardBrandKey> = {
     visa: 'visa',
     mastercard: 'mastercard',
