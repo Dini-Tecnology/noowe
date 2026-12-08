@@ -160,8 +160,10 @@ export function TableComandaDialog({
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.title, { color: colors.foreground }]}>Comanda · {tableLabel}</Text>
-              <Text style={[styles.subtitle, { color: colors.foregroundSecondary }]}>
-                {diners.length} pessoa{diners.length === 1 ? '' : 's'} · {formatCurrency(subtotal)}{paidCents === null ? '' : ` · pago ${formatCurrency(paidCents / 100)}`}
+              <Text style={[styles.subtitle, { color: colors.foregroundSecondary }]} numberOfLines={1}>
+                {/* Pedido lançado pela equipe sem pessoa não vira "0 pessoas". */}
+                {[diners.length > 0 ? `${diners.length} pessoa${diners.length === 1 ? '' : 's'}` : null, formatCurrency(subtotal),
+                  paidCents === null ? null : `pago ${formatCurrency(paidCents / 100)}`].filter(Boolean).join(' · ')}
               </Text>
             </View>
             <TouchableOpacity onPress={() => setOrdering(true)} accessibilityRole="button" accessibilityLabel="Lançar pedido" hitSlop={8}
