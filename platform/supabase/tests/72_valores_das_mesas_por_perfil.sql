@@ -14,7 +14,7 @@ begin
   insert into public.user_roles(user_id, restaurant_id, role, is_active) values (w, r, 'waiter', true), (m, r, 'maitre', true), (g, r, 'manager', true);
   insert into public.tables(restaurant_id, table_number, seats, status, assigned_waiter_id) values (r, 'VT-1', 2, 'occupied', w) returning id into t1;
   insert into public.tables(restaurant_id, table_number, seats, status, assigned_waiter_id) values (r, 'VT-2', 2, 'occupied', 'c1000000-0000-4000-8000-000000000001') returning id into t2;
-  insert into public.table_sessions(restaurant_id, table_id, status, total_spent) values (r, t1, 'active', 50), (r, t2, 'active', 70);
+  insert into public.table_sessions(restaurant_id, table_id, status, total_spent_cents) values (r, t1, 'active', 5000), (r, t2, 'active', 7000);
   insert into _ctx values ('t1', t1), ('t2', t2);
 end $$;
 create function pg_temp.seen(p_who text, p_tbl text) returns jsonb language plpgsql as $$
@@ -44,9 +44,9 @@ begin
   select id into s from public.table_sessions where table_id = t1 and status = 'active';
   select id into item from public.menu_items where restaurant_id = r limit 1;
   if item is null then raise exception 'cardápio vazio no restaurante de demonstração'; end if;
-  insert into public.orders(restaurant_id, customer_id, table_session_id, table_id, total_amount, total_cents) values (r, (select v from _ctx where k='dono'), s, t1, 42.5, 4250) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents)
-    values (o, item, 1, 30, 30, 3000, 3000), (o, item, 1, 12.5, 12.5, 1250, 1250);
+  insert into public.orders(restaurant_id, customer_id, table_session_id, table_id, total_cents) values (r, (select v from _ctx where k='dono'), s, t1, 4250) returning id into o;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, item, 1, 3000, 3000), (o, item, 1, 1250, 1250);
 end $$;
 set local role authenticated;
 create function pg_temp.bill(p_who text, p_tbl text) returns jsonb language plpgsql as $$

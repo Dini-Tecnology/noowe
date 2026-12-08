@@ -19,8 +19,8 @@ begin
   select id into part from public.table_session_participants where table_session_id = sid and user_id = a;
   select id into dish from public.menu_items where restaurant_id = r and is_available limit 1;
   insert into public.orders(restaurant_id, customer_id, table_session_id, table_id, status) values (r, a, sid, (tbl->>'id')::uuid, 'confirmed') returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents, diner_id, status)
-    values (o, dish, 1, 40, 40, 4000, 4000, part, 'preparing');
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, diner_id, status)
+    values (o, dish, 1, 4000, 4000, part, 'preparing');
   insert into public.bill_shares(restaurant_id, table_session_id, participant_id, round_no, mode, base_cents, service_fee_cents, amount_cents, tip_cents, status)
     values (r, sid, part, 1, 'equal', 4000, 0, 4000, 0, 'open') returning id into share;
   insert into _ctx values ('r', r), ('owner', owner_id), ('a', a), ('sid', sid), ('o', o), ('share', share), ('table', (tbl->>'id')::uuid);
@@ -43,8 +43,8 @@ select pg_temp.act(pg_temp.ctx('owner'));
 select ok(exists (select 1 from jsonb_array_elements(public.restaurant_get_kds_queue(pg_temp.ctx('r'))) e
   where (e->>'order_id')::uuid = pg_temp.ctx('o') and e->>'dinerAllergies' like '%amendoim%'), 'alergia no ticket do KDS');
 -- 4b. N1-3: o bar também mostra a alergia e os alérgenos (validação de 29/11).
-insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents, diner_id, status, course)
-  select pg_temp.ctx('o'), oi.menu_item_id, 1, 10, 10, 1000, 1000, oi.diner_id, 'preparing', 'drink' from public.order_items oi where oi.order_id = pg_temp.ctx('o') limit 1;
+insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, diner_id, status, course)
+  select pg_temp.ctx('o'), oi.menu_item_id, 1, 1000, 1000, oi.diner_id, 'preparing', 'drink' from public.order_items oi where oi.order_id = pg_temp.ctx('o') limit 1;
 select ok(exists (select 1 from jsonb_array_elements(public.restaurant_get_bar_queue(pg_temp.ctx('r'))) e
   where (e->>'order_id')::uuid = pg_temp.ctx('o') and e->>'dinerAllergies' like '%amendoim%' and e ? 'allergens'), 'alergia e alérgenos no ticket do bar');
 -- 5. O0-6: quem esteve na mesa entra na lista de clientes.

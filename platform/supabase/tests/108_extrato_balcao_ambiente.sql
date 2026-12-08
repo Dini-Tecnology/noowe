@@ -34,8 +34,8 @@ end $$;
 do $$
 declare g uuid; s jsonb; p jsonb; po uuid;
 begin
-  insert into public.orders(restaurant_id, customer_id, status, payment_status, total_cents, total_amount, order_type)
-    values (pg_temp.ctx('r'), pg_temp.ctx('c'), 'pending', 'pending', 3520, 35.20, 'pickup') returning id into po;
+  insert into public.orders(restaurant_id, customer_id, status, payment_status, total_cents, order_type)
+    values (pg_temp.ctx('r'), pg_temp.ctx('c'), 'pending', 'pending', 3520, 'pickup') returning id into po;
   insert into public.gateway_transactions(restaurant_id, order_id, provider, payment_method, amount_cents, status, idempotency_key, purpose, payment_account_id, confirmed_at, refunded_amount_cents, created_at, updated_at)
     values (pg_temp.ctx('r'), po, 'asaas', 'pix', 3520, 'completed', 'q108:' || gen_random_uuid(), 'order', pg_temp.ctx('acc'), now() + interval '1 second', 0, now(), now())
     returning id into g;
@@ -58,7 +58,7 @@ begin
     jsonb_build_array(jsonb_build_object('menu_item_id', pg_temp.ctx('m1'), 'quantity', 1)),
     gen_random_uuid(), null, null, null, 'Ana', 'takeaway', true)->>'id')::uuid;
   -- O teste não depende do preço do cardápio: o total fica abaixo do mínimo atual.
-  update public.orders set total_cents = greatest(v_min - 1, 1), total_amount = greatest(v_min - 1, 1) / 100.0 where id = o;
+  update public.orders set total_cents = greatest(v_min - 1, 1) where id = o;
   j := public.customer_quick_pay_at_counter(o);
   assert (j->>'payAtCounter')::boolean and j->>'orderNumber' is not null, j::text;
   assert not exists (select 1 from public.order_items where order_id = o and status::text <> 'awaiting_payment'), 'nada em produção';

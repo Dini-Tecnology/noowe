@@ -21,7 +21,7 @@ begin
   perform pg_temp.act(a); sid := (public.customer_open_table_session(t->>'qr_code')->>'tableSessionId')::uuid;
   perform pg_temp.act(b); perform public.customer_open_table_session(t->>'qr_code');
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, b, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 1, 20, 20);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 2000, 2000);
   -- B sai sem pagar (marca walkout_at/left_unpaid_at; a parte fica com o titular).
   update public.table_session_participants set walkout_at = now(), left_unpaid_at = now()
     where table_session_id = sid and user_id = b;

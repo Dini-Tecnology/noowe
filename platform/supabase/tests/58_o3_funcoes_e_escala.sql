@@ -119,7 +119,7 @@ begin
   perform public.restaurant_set_staff_roles(r, ambos, array['waiter', 'manager'], 'waiter');
   perform pg_temp.act(ambos);
   insert into _ctx values ('pedido_ambos', (public.restaurant_request_approval(r, 'other', 'Item', 'Teste', 0)->>'id')::uuid);
-  insert into public.orders(restaurant_id, customer_id, order_type, total_amount, total_cents) values (r, c, 'dine_in', 30, 3000) returning id into o;
+  insert into public.orders(restaurant_id, customer_id, order_type, total_cents) values (r, c, 'dine_in', 3000) returning id into o;
   insert into _ctx values ('pedido_caixa', o);
   perform pg_temp.act(pg_temp.ctx('manager'));
   insert into _ctx values ('caixa1', (public.restaurant_open_cash_register(r, 100)->>'id')::uuid);

@@ -20,8 +20,8 @@ begin
   insert into public.orders(restaurant_id, customer_id, status)
   values (r, customer_id, 'pending')
   returning id into order_id;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, status)
-  values (order_id, menu, 1, 20, 20, 'pending')
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, status)
+  values (order_id, menu, 1, 2000, 2000, 'pending')
   returning id into item_id;
 
   begin

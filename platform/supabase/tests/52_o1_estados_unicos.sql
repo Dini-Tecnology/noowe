@@ -25,10 +25,10 @@ begin
   insert into public.profiles(id) values (c) on conflict do nothing;
   select id into menu from public.menu_items where restaurant_id = r limit 1;
   insert into public.orders(restaurant_id, customer_id, order_type) values (r, c, 'dine_in') returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price)
-    values (o, menu, 1, 10, 10) returning id into kitchen;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price)
-    values (o, menu, 1, 10, 10) returning id into bar;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, menu, 1, 1000, 1000) returning id into kitchen;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, menu, 1, 1000, 1000) returning id into bar;
   perform pg_temp.act(owner_id);
   tbl := public.restaurant_create_table(r, 'o1-' || c, 4);
   insert into _ctx values ('r', r), ('owner', owner_id), ('c', c), ('menu', menu), ('o', o), ('kitchen', kitchen), ('bar', bar),
@@ -55,8 +55,8 @@ select is(pg_temp.order_status(pg_temp.ctx('o')), 'ready', 'critério 1: última
 select isnt((select actual_ready_at from public.orders where id = pg_temp.ctx('o')), null, 'o horário de pronto é gravado');
 select is((select fulfillment_status::text from public.orders where id = pg_temp.ctx('o')), 'ready', 'a etapa de atendimento acompanha');
 
-insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price)
-  values (pg_temp.ctx('o'), pg_temp.ctx('menu'), 1, 10, 10);
+insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+  values (pg_temp.ctx('o'), pg_temp.ctx('menu'), 1, 1000, 1000);
 select is(pg_temp.order_status(pg_temp.ctx('o')), 'preparing', 'item novo volta o pedido para preparo');
 update public.order_items set status = 'cancelled'
   where order_id = pg_temp.ctx('o') and id not in (pg_temp.ctx('kitchen'), pg_temp.ctx('bar'));
@@ -83,8 +83,8 @@ declare o uuid; i uuid;
 begin
   insert into public.orders(restaurant_id, customer_id, order_type)
     values (pg_temp.ctx('r'), pg_temp.ctx('c'), 'dine_in') returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price)
-    values (o, pg_temp.ctx('menu'), 1, 10, 10) returning id into i;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, pg_temp.ctx('menu'), 1, 1000, 1000) returning id into i;
   perform public.restaurant_record_payment(o, 'cash', 10, 0, null, gen_random_uuid()::text);
   insert into _ctx values ('paid_order', o), ('paid_item', i);
 end $$;
@@ -98,8 +98,8 @@ declare o uuid;
 begin
   insert into public.orders(restaurant_id, customer_id, order_type)
     values (pg_temp.ctx('r'), pg_temp.ctx('c'), 'dine_in') returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price)
-    values (o, pg_temp.ctx('menu'), 1, 10, 10);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, pg_temp.ctx('menu'), 1, 1000, 1000);
   perform public.restaurant_update_order_status(o, 'cancelled', null, 'Cliente desistiu');
   insert into _ctx values ('cancelled', o);
 end $$;
@@ -113,8 +113,8 @@ declare o uuid;
 begin
   insert into public.orders(restaurant_id, customer_id, order_type)
     values (pg_temp.ctx('r'), pg_temp.ctx('c'), 'dine_in') returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price)
-    values (o, pg_temp.ctx('menu'), 1, 10, 10);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, pg_temp.ctx('menu'), 1, 1000, 1000);
   insert into _ctx values ('at_station', o);
 end $$;
 select pg_temp.act(pg_temp.ctx('c'));
@@ -133,8 +133,8 @@ declare o uuid; i uuid;
 begin
   insert into public.orders(restaurant_id, customer_id, order_type)
     values (pg_temp.ctx('r'), pg_temp.ctx('c'), 'pickup') returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price)
-    values (o, pg_temp.ctx('menu'), 1, 10, 10) returning id into i;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, pg_temp.ctx('menu'), 1, 1000, 1000) returning id into i;
   insert into _ctx values ('unpaid', o), ('unpaid_item', i);
 end $$;
 select is(pg_temp.item_status(pg_temp.ctx('unpaid_item')), 'awaiting_payment', 'sem pagamento, o item aguarda e não aparece na estação');
@@ -146,8 +146,8 @@ declare o uuid; i uuid;
 begin
   insert into public.orders(restaurant_id, customer_id, order_type)
     values (pg_temp.ctx('r'), pg_temp.ctx('c'), 'dine_in') returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, status, course)
-    values (o, pg_temp.ctx('menu'), 1, 10, 10, 'on_hold', 'main') returning id into i;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, status, course)
+    values (o, pg_temp.ctx('menu'), 1, 1000, 1000, 'on_hold', 'main') returning id into i;
   insert into _ctx values ('held', o), ('held_item', i);
 end $$;
 select is(pg_temp.item_status(pg_temp.ctx('held_item')), 'on_hold', 'item em espera não entra em preparo sozinho');
@@ -190,8 +190,8 @@ begin
   insert into public.table_sessions(id, restaurant_id, table_id, status) values (sid, pg_temp.ctx('r'), t, 'ended');
   insert into public.orders(restaurant_id, customer_id, order_type, table_id, table_session_id)
     values (pg_temp.ctx('r'), pg_temp.ctx('c'), 'dine_in', t, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price)
-    values (o, pg_temp.ctx('menu'), 1, 10, 10) returning id into i;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, pg_temp.ctx('menu'), 1, 1000, 1000) returning id into i;
   perform public.restaurant_update_order_item_status(i, 'ready');
   perform public.restaurant_update_order_status(o, 'delivered');
 end $$;

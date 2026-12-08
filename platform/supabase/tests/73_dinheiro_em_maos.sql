@@ -26,11 +26,11 @@ reset role;
 do $$
 declare r uuid := (select v from _ctx where k='r'); sid uuid; w1 uuid := (select v from _ctx where k='w1'); w2 uuid := (select v from _ctx where k='w2');
 begin
-  insert into public.cash_register_sessions(restaurant_id, status, opened_at, opened_by, opening_balance, opening_cents, expected_balance, expected_cents)
-    values (r, 'open', now(), w1, 0, 0, 0, 0) returning id into sid;
-  insert into public.cash_register_movements(session_id, type, amount, amount_cents, is_cash, actor_id, created_by, created_at)
-    values (sid, 'sale', 30, 3000, true, w1, 'w1', now()), (sid, 'sale', 20, 2000, true, w1, 'w1', now()), (sid, 'sale', 99, 9900, true, w2, 'w2', now()),
-           (sid, 'sangria', 10, 1000, true, w1, 'w1', now());
+  insert into public.cash_register_sessions(restaurant_id, status, opened_at, opened_by, opening_cents, expected_cents)
+    values (r, 'open', now(), w1, 0, 0) returning id into sid;
+  insert into public.cash_register_movements(session_id, type, amount_cents, is_cash, actor_id, created_by, created_at)
+    values (sid, 'sale', 3000, true, w1, 'w1', now()), (sid, 'sale', 2000, true, w1, 'w1', now()), (sid, 'sale', 9900, true, w2, 'w2', now()),
+           (sid, 'sangria', 1000, true, w1, 'w1', now());
 end $$;
 set local role authenticated;
 do $$

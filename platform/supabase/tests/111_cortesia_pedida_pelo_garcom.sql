@@ -17,12 +17,12 @@ begin
   insert into auth.users(id, email) values (w, w || '@cort111.test'), (c, c || '@cort111.test');
   insert into public.profiles(id, full_name) values (w, 'Garçom 111'), (c, 'Cliente 111') on conflict (id) do nothing;
   insert into public.user_roles(user_id, restaurant_id, role) values (w, r, 'waiter');
-  insert into public.menu_items(restaurant_id, name, price) values (r, 'Prato 111 ' || w, 40) returning id into dish;
+  insert into public.menu_items(restaurant_id, name, price_cents) values (r, 'Prato 111 ' || w, 4000) returning id into dish;
   insert into public.orders(restaurant_id, customer_id, order_type, status) values (r, c, 'dine_in', 'confirmed') returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents)
-    values (o, dish, 1, 40, 40, 4000, 4000) returning id into i1;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents)
-    values (o, dish, 1, 25, 25, 2500, 2500) returning id into i2;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, dish, 1, 4000, 4000) returning id into i1;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, dish, 1, 2500, 2500) returning id into i2;
   insert into _ctx values ('r', r), ('w', w), ('o', o), ('i1', i1), ('i2', i2);
 end $$;
 

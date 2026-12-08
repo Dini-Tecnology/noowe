@@ -21,7 +21,7 @@ begin
   perform pg_temp.act(a);
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (o, menu, 1, 32, 32, 3200);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 3200, 3200);
   perform public.customer_bill_split_commit(sid, 'by_owner', '{}', null, gen_random_uuid());
   insert into _ctx values ('sid', sid), ('a', a), ('o', o), ('menu', menu);
 end $$;
@@ -29,8 +29,8 @@ end $$;
 select is((select base_cents from public.bill_shares where table_session_id = (select v from _ctx where k = 'sid') and status = 'open'),
   3200::bigint, 'a parcela aberta cobre o que havia');
 
-insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents)
-  values ((select v from _ctx where k = 'o'), (select v from _ctx where k = 'menu'), 1, 18, 18, 1800);
+insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+  values ((select v from _ctx where k = 'o'), (select v from _ctx where k = 'menu'), 1, 1800, 1800);
 
 select is((select count(*)::int from public.bill_shares where table_session_id = (select v from _ctx where k = 'sid') and status = 'open'),
   0, 'item novo derruba a parcela aberta com o valor velho');

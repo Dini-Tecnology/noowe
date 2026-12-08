@@ -34,7 +34,7 @@ begin
   perform pg_temp.act(a); sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   perform pg_temp.act(b); perform public.customer_open_table_session(tbl->>'qr_code');
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 3, 20.01, 60.03);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 3, 2001, 6003);
   -- Entregue antes de pagar: não pode dar ponto.
   begin update public.orders set status = 'delivered' where id = o; exception when others then null; end;
   perform pg_temp.act(a);

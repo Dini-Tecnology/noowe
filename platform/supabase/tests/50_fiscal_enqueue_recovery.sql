@@ -37,7 +37,7 @@ begin
   perform pg_temp.act(a); sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   perform pg_temp.act(b); perform public.customer_open_table_session(tbl->>'qr_code');
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 3, 20, 60);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 3, 2000, 6000);
   perform pg_temp.act(a);
   perform public.customer_bill_split_commit(sid, 'equal', '{}', null, gen_random_uuid());
   insert into _ctx values (p_label, sid), (p_label || ':a', a), (p_label || ':b', b), (p_label || ':order', o);
@@ -74,7 +74,7 @@ begin
   insert into public.profiles(id) values (c) on conflict do nothing;
   select id into menu from public.menu_items where restaurant_id = r limit 1;
   insert into public.orders(restaurant_id, customer_id, order_type, discount_cents) values (r, c, 'pickup', 1000) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 2, 25, 50);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 2, 2500, 5000);
   insert into public.gateway_transactions(restaurant_id, order_id, customer_id, provider, payment_method, amount_cents, status, idempotency_key, purpose, created_at, updated_at)
     values (r, o, c, 'asaas', 'pix', 4000, 'pending', 'fiscal-rec-' || o, 'order', now(), now()) returning id into tx;
   perform pg_temp.break_enqueue();

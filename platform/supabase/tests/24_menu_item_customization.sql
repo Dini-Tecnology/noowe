@@ -156,8 +156,8 @@ select pass('opção indisponível, de outro item, repetida, ingrediente fixo e 
 do $$
 declare c uuid := pg_temp.k('c1'); res jsonb; o uuid; li record; base1 numeric; base2 numeric; ord record;
 begin
-  select price into base1 from public.menu_items where id = pg_temp.k('m1');
-  select price into base2 from public.menu_items where id = pg_temp.k('m2');
+  select price_cents / 100.0 into base1 from public.menu_items where id = pg_temp.k('m1');
+  select price_cents / 100.0 into base2 from public.menu_items where id = pg_temp.k('m2');
   res := pg_temp.order_qs(c, jsonb_build_array(
     jsonb_build_object('menu_item_id', pg_temp.k('m1'), 'quantity', 2, 'unit_price', 0.01, 'price', 0.01,
       'customizations', jsonb_build_object(
@@ -167,8 +167,8 @@ begin
   o := (res->>'id')::uuid;
   insert into _mc values ('o1', o);
   select * into li from public.order_items where order_id = o and menu_item_id = pg_temp.k('m1');
-  assert li.unit_price = base1 + 7.50, 'unitário com extras: ' || li.unit_price;
-  assert li.total_price = (base1 + 7.50) * 2, 'total da linha';
+  assert li.unit_price_cents = round((base1 + 7.50) * 100), 'unitário com extras: ' || li.unit_price_cents;
+  assert li.total_price_cents = round((base1 + 7.50) * 200), 'total da linha';
   assert li.special_instructions like '%Ponto: Ao ponto%' and li.special_instructions like '%Adicionais: Bacon, Queijo%'
     and li.special_instructions like '%Sem cebola%', 'resumo para a cozinha: ' || li.special_instructions;
   assert jsonb_array_length(li.customizations) = 4, 'snapshot: ' || li.customizations::text;
@@ -220,14 +220,14 @@ declare c uuid := pg_temp.new_customer(); res jsonb; ord record; base_sum numeri
 begin
   select combo_discount_bps into bps from public.restaurant_model_policies
     where restaurant_id = pg_temp.k('restaurant') and service_model = 'quick_service';
-  select sum(price) into base_sum from public.menu_items where id in (pg_temp.k('m1'), pg_temp.k('m2'), pg_temp.k('m3'));
+  select sum(price_cents) / 100.0 into base_sum from public.menu_items where id in (pg_temp.k('m1'), pg_temp.k('m2'), pg_temp.k('m3'));
   res := pg_temp.order_qs(c, jsonb_build_array(
     jsonb_build_object('menu_item_id', pg_temp.k('m1'), 'quantity', 1, 'combo_group', 'g1', 'customizations',
       jsonb_build_object('options', jsonb_build_array(pg_temp.opt('Ao ponto'), pg_temp.opt('Bacon')))),
     jsonb_build_object('menu_item_id', pg_temp.k('m2'), 'quantity', 1, 'combo_group', 'g1'),
     jsonb_build_object('menu_item_id', pg_temp.k('m3'), 'quantity', 1, 'combo_group', 'g1')));
   select * into ord from public.orders where id = (res->>'id')::uuid;
-  select sum(total_price) into line_sum from public.order_items where order_id = ord.id;
+  select sum(total_price_cents) / 100.0 into line_sum from public.order_items where order_id = ord.id;
   assert line_sum = base_sum + 4.50, 'linhas trazem o extra: ' || line_sum;
   assert ord.discount_cents = round(base_sum * bps / 10000 * 100)::bigint, 'desconto só sobre o base: ' || ord.discount_cents;
   assert ord.total_cents = ord.subtotal_cents - ord.discount_cents, 'total = subtotal − desconto, sem centavo perdido';
@@ -241,7 +241,7 @@ begin
   res := pg_temp.order_qs(c, jsonb_build_array(jsonb_build_object('menu_item_id', pg_temp.k('m2'), 'quantity', 1,
     'special_instructions', 'Bem gelado')));
   select * into li from public.order_items where order_id = (res->>'id')::uuid;
-  assert li.unit_price = (select price from public.menu_items where id = pg_temp.k('m2')), 'preço base';
+  assert li.unit_price_cents = (select price_cents from public.menu_items where id = pg_temp.k('m2')), 'preço base';
   assert li.special_instructions = 'Bem gelado', 'observação intacta: ' || coalesce(li.special_instructions, '∅');
 end $$;
 select pass('item sem personalização segue com preço base e observação original');

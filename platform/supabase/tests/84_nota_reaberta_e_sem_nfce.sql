@@ -24,7 +24,7 @@ begin
   perform pg_temp.act(a); sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   perform pg_temp.act(b); perform public.customer_open_table_session(tbl->>'qr_code');
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 3, 20, 60);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 3, 2000, 6000);
   perform pg_temp.act(a);
   perform public.customer_bill_split_commit(sid, 'equal', '{}', null, gen_random_uuid());
   foreach u in array array[a, b] loop
@@ -71,7 +71,7 @@ begin
   update public.table_sessions set reopened_count = reopened_count + 1, reopened_at = now() where id = sid;
   select id into menu from public.menu_items where restaurant_id = r limit 1;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, pg_temp.ctx('main:a'), sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 1, 15, 15);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 1500, 1500);
   v := private.fiscal_enqueue_session(sid);
   select * into d from public.fiscal_documents where id = v;
   assert d.external_ref = 's-' || sid || '-r' || (select reopened_count from public.table_sessions where id = sid), 'nota nova, com referência própria: ' || coalesce(d.external_ref, '-');

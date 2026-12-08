@@ -24,7 +24,7 @@ begin
   perform pg_temp.act(a); sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   perform pg_temp.act(b); perform public.customer_open_table_session(tbl->>'qr_code');
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 3, 20, 60);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 3, 2000, 6000);
   perform pg_temp.act(a);
   perform public.customer_bill_split_commit(sid, 'equal', '{}', null, gen_random_uuid());
   foreach u in array array[a, b] loop
@@ -159,7 +159,7 @@ begin
     values (r, a, 'quick_service', 'confirmed', 'pickup', 3000, 'accepted') returning id into o;
   insert into public.gateway_transactions(restaurant_id, order_id, customer_id, provider, payment_method, amount_cents, refunded_amount_cents, status, idempotency_key, purpose, provider_ref, created_at, updated_at)
     values (r, o, a, 'asaas', 'pix', 3000, 0, 'completed', 'test-' || o, 'order', 'pay_q', now(), now()) returning id into tx;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 1, 30, 30);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 3000, 3000);
   update public.orders set cancellation_reason = 'Sem ingrediente' where id = o;
   -- O status do pedido vem dos itens (invariante 5).
   update public.order_items set status = 'cancelled' where order_id = o;

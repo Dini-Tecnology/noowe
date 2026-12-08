@@ -19,9 +19,7 @@ select is(
     where table_schema = 'public' and table_name = 'gateway_transactions' and column_name = 'amount_cents'),
   'bigint', 'amount_cents é bigint');
 
-select is(
-  (select amount from public.gateway_transactions where idempotency_key = 'ledger-k1'),
-  10::numeric, 'amount legado é preenchido a partir de amount_cents');
+select hasnt_column('public', 'gateway_transactions', 'amount', 'a coluna legada em reais não existe mais');
 
 select throws_ok(
   $$ insert into public.gateway_transactions(

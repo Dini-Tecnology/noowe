@@ -358,7 +358,7 @@ begin
   perform pg_temp.act(owner_id);
   res := public.restaurant_refund_unavailable_item(it.id, 'Item esgotado');
   select * into ord from public.orders where id = o;
-  assert ord.refunded_cents = coalesce(it.total_price_cents, round(it.total_price * 100)::bigint), 'estorno é o valor do item';
+  assert ord.refunded_cents = it.total_price_cents, 'estorno é o valor do item';
   assert ord.refunded_cents < ord.total_cents, 'estorno parcial não pode ser o total';
   assert ord.fulfillment_status = 'preparing' and ord.payment_status = 'confirmed', 'o pedido segue vivo';
   assert (select status::text from public.order_items where id = it.id) = 'cancelled';
@@ -401,8 +401,8 @@ begin
   select * into v from public.orders where id = o;
   assert v.fulfillment_status = 'not_picked_up';
   assert (select count(*) from public.wallet_transactions where order_id = o) = 1, 'crédito uma única vez';
-  select balance into w from public.wallets where user_id = c;
-  assert w = round(v.total_cents::numeric / 100, 2), 'crédito é o total do pedido: ' || w;
+  select balance_cents into w from public.wallets where user_id = c;
+  assert w = v.total_cents, 'crédito é o total do pedido: ' || w;
   update public.restaurant_model_policies set no_pickup_policy = 'none'
     where restaurant_id = r and service_model = 'quick_service';
 end $$;

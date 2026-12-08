@@ -9,8 +9,8 @@ begin
   tbl := public.restaurant_create_table(r, 'f16-' || c, 4);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', c, 'role', 'authenticated')::text, true);
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
-  insert into public.approvals(id, restaurant_id, type, item_name, requester_id, reason, amount, status, table_session_id, created_at, updated_at)
-    values ('f1600000-0000-4000-8000-000000000001', r, 'courtesy', 'Conta', c, 'teste', 1, 'pending', sid, now() - interval '2 hours', now());
+  insert into public.approvals(id, restaurant_id, type, item_name, requester_id, reason, amount_cents, status, table_session_id, created_at, updated_at)
+    values ('f1600000-0000-4000-8000-000000000001', r, 'courtesy', 'Conta', c, 'teste', 100, 'pending', sid, now() - interval '2 hours', now());
   update public.table_sessions set status = 'ended', ended_at = now() where id = sid;
   perform private.approvals_expire_orphans();
 end $$;

@@ -64,14 +64,14 @@ begin
   base_paid := (public.restaurant_get_dashboard_snapshot(r)->>'paid_orders_today')::bigint;
 
   -- R$ 100 entregue e pago; R$ 190 pago por parcela, ainda em preparo; R$ 50 cancelado; R$ 77 entregue sem pagar.
-  insert into public.orders(id, restaurant_id, customer_id, status, payment_status, total_amount, total_cents) values
-    (paid_order, r, buyer, 'delivered', 'confirmed', 100, 10000),
-    (gen_random_uuid(), r, buyer, 'preparing', 'confirmed', 190, 19000),
-    (gen_random_uuid(), r, buyer, 'cancelled', 'confirmed', 50, 5000),
-    (gen_random_uuid(), r, buyer, 'delivered', 'pending', 77, 7700);
+  insert into public.orders(id, restaurant_id, customer_id, status, payment_status, total_cents) values
+    (paid_order, r, buyer, 'delivered', 'confirmed', 10000),
+    (gen_random_uuid(), r, buyer, 'preparing', 'confirmed', 19000),
+    (gen_random_uuid(), r, buyer, 'cancelled', 'confirmed', 5000),
+    (gen_random_uuid(), r, buyer, 'delivered', 'pending', 7700);
   -- R$ 700 de ontem à noite (antes do começo do dia do restaurante): fora de "hoje".
-  insert into public.orders(restaurant_id, customer_id, status, payment_status, total_amount, total_cents, created_at)
-    values (r, buyer, 'delivered', 'confirmed', 700, 70000, day0 - interval '30 minutes');
+  insert into public.orders(restaurant_id, customer_id, status, payment_status, total_cents, created_at)
+    values (r, buyer, 'delivered', 'confirmed', 70000, day0 - interval '30 minutes');
 
   snap := public.restaurant_get_dashboard_snapshot(r);
   insert into o0_results values ('painel soma a comanda paga por parcela e ignora cancelado e o dia anterior',
@@ -104,8 +104,8 @@ begin
             where (c->>'user_id')::uuid = booker and (c->>'total_visits')::int = 0 and c->>'last_visit' is null));
 
   -- KDS: um item pronto de pedido em andamento aparece para o garçom e para o maître.
-  insert into public.orders(id, restaurant_id, customer_id, status, payment_status, total_amount, total_cents)
-    values (gen_random_uuid(), r, buyer, 'ready', 'confirmed', 10, 1000);
+  insert into public.orders(id, restaurant_id, customer_id, status, payment_status, total_cents)
+    values (gen_random_uuid(), r, buyer, 'ready', 'confirmed', 1000);
   insert into public.order_items(order_id, menu_item_id, quantity, status)
     select o.id, item, 1, 'ready' from public.orders o
     where o.restaurant_id = r and o.customer_id = buyer and o.status = 'ready';
@@ -120,7 +120,7 @@ begin
 
   -- Fila do bar: bebida pronta continua visível até ser entregue.
   perform set_config('request.jwt.claims', jsonb_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
-  insert into public.menu_items(restaurant_id, name, price, course) values (r, 'Bebida O0', 10, 'drink') returning id into item;
+  insert into public.menu_items(restaurant_id, name, price_cents, course) values (r, 'Bebida O0', 1000, 'drink') returning id into item;
   insert into public.order_items(order_id, menu_item_id, quantity, status)
     select o.id, item, 1, 'ready' from public.orders o
     where o.restaurant_id = r and o.customer_id = buyer and o.status = 'ready';
@@ -130,10 +130,10 @@ begin
   -- Cobrar: pedido só entregue não é pago; pagamento confirmado (parcela) é; cancelado nunca.
   perform set_config('request.jwt.claims', jsonb_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
   select id into table_id from public.tables where restaurant_id = r limit 1;
-  insert into public.orders(id, restaurant_id, customer_id, table_id, status, payment_status, total_amount, total_cents)
-    values (bill_delivered, r, buyer, table_id, 'delivered', 'pending', 40, 4000),
-           (bill_split_paid, r, buyer, table_id, 'preparing', 'confirmed', 60, 6000),
-           (bill_cancelled, r, buyer, table_id, 'cancelled', 'confirmed', 20, 2000);
+  insert into public.orders(id, restaurant_id, customer_id, table_id, status, payment_status, total_cents)
+    values (bill_delivered, r, buyer, table_id, 'delivered', 'pending', 4000),
+           (bill_split_paid, r, buyer, table_id, 'preparing', 'confirmed', 6000),
+           (bill_cancelled, r, buyer, table_id, 'cancelled', 'confirmed', 2000);
   bills := public.restaurant_get_table_bills(r);
   insert into o0_results values ('cobrar: entregue sem pagamento não é pago; parcela confirmada é; cancelado não',
     (select (b->>'is_paid')::boolean from jsonb_array_elements(bills) b where (b->>'order_id')::uuid = bill_delivered) = false
@@ -144,9 +144,9 @@ begin
   insert into public.tables(restaurant_id, table_number, seats, status) values (r, 'O0-A', 2, 'occupied') returning id into session_table;
   insert into public.table_sessions(restaurant_id, table_id, status) values (r, session_table, 'active');
   insert into public.tables(restaurant_id, table_number, seats, status) values (r, 'O0-B', 2, 'occupied') returning id into free_table;
-  insert into public.orders(id, restaurant_id, customer_id, table_id, status, total_amount, total_cents) values
-    (session_order, r, buyer, session_table, 'ready', 10, 1000),
-    (free_order, r, buyer, free_table, 'ready', 10, 1000);
+  insert into public.orders(id, restaurant_id, customer_id, table_id, status, total_cents) values
+    (session_order, r, buyer, session_table, 'ready', 1000),
+    (free_order, r, buyer, free_table, 'ready', 1000);
   perform public.restaurant_update_order_status(session_order, 'delivered');
   perform public.restaurant_update_order_status(free_order, 'delivered');
   insert into o0_results values ('prato entregue não manda para Limpeza a mesa com comanda aberta',

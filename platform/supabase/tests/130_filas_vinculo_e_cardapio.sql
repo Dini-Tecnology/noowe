@@ -22,9 +22,9 @@ begin
   insert into public.tables(restaurant_id, table_number, seats, status) values (r, 'T130-' || left(c::text, 6), 4, 'occupied') returning id into t;
   insert into public.table_sessions(restaurant_id, table_id, status, guest_count, service_model) values (r, t, 'active', 1, 'casual_dining') returning id into s;
   insert into public.table_session_participants(table_session_id, user_id) values (s, c);
-  insert into public.menu_items(restaurant_id, name, price, course) values (r, 'Drinque 130', 20, 'drink') returning id into drink;
-  insert into public.menu_items(restaurant_id, name, price, course, metadata)
-    values (r, 'Só Fine 130', 90, 'drink', '{"service_models":["fine_dining"]}') returning id into fine;
+  insert into public.menu_items(restaurant_id, name, price_cents, course) values (r, 'Drinque 130', 2000, 'drink') returning id into drink;
+  insert into public.menu_items(restaurant_id, name, price_cents, course, metadata)
+    values (r, 'Só Fine 130', 9000, 'drink', '{"service_models":["fine_dining"]}') returning id into fine;
   insert into public.cook_stations(restaurant_id, name, type) values (r, 'Grelha 130', 'kitchen') returning id into st;
   perform pg_temp.act(c);
   o := (public.place_order(r, 'dine_in', jsonb_build_array(jsonb_build_object('menu_item_id', drink, 'quantity', 1)), t)->>'id')::uuid;
@@ -44,7 +44,7 @@ select is(pg_temp.state_of(format($q$select public.place_order(%L, 'dine_in', '[
 -- N1-2: gravação direta, como o app faria pela RLS.
 select pg_temp.act(pg_temp.ctx('owner'));
 set local role authenticated;
-select is(pg_temp.state_of(format($q$insert into public.menu_items(restaurant_id, name, price, course, is_available) values (%L, 'Sem estação 130', 10, 'main', true)$q$,
+select is(pg_temp.state_of(format($q$insert into public.menu_items(restaurant_id, name, price_cents, course, is_available) values (%L, 'Sem estação 130', 1000, 'main', true)$q$,
   pg_temp.ctx('r'))), '23514', 'N1-2: publicar direto na tabela sem estação é recusado');
 reset role;
 

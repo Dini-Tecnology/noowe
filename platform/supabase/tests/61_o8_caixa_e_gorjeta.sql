@@ -33,7 +33,7 @@ begin
   perform pg_temp.act(c);
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, c, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (o, menu, 1, p_cents::numeric / 100, p_cents::numeric / 100, p_cents);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, p_cents, p_cents);
   return sid;
 end $$;
 
@@ -392,7 +392,7 @@ begin
   assert private.session_consumption_balance(sid) = 0, 'sem novos itens, nada em aberto';
   select id into menu from public.menu_items where restaurant_id = r limit 1;
   insert into public.orders(restaurant_id, customer_id, table_session_id) select r, customer_id, sid from public.table_sessions where id = sid returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (o, menu, 1, 7, 7, 700);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 700, 700);
   assert private.session_consumption_balance(sid) = 700, 'só a diferença fica em aberto';
   perform public.restaurant_record_bill_payment(sid, 'cash', gen_random_uuid());
   assert (select status from public.table_sessions where id = sid) = 'ended', 'fecha de novo';
@@ -477,7 +477,7 @@ select is((select count(*)::int from public.tip_distribution_lines where user_id
 select is((select count(*)::int from public.tip_distributions), 0, 'nem o rateio geral');
 select is((select count(*)::int from public.cash_register_sessions), 0, 'nem o caixa, direto');
 select is((select count(*)::int from public.cash_register_movements), 0, 'nem a gaveta');
-select throws_ok($$ insert into public.cash_register_movements(session_id, type, amount, amount_cents, is_cash, created_by, created_at) values (gen_random_uuid(), 'sale', 1, 100, true, 'x', now()) $$, '42501', null, 'nem escreve direto');
+select throws_ok($$ insert into public.cash_register_movements(session_id, type, amount_cents, is_cash, created_by, created_at) values (gen_random_uuid(), 'sale', 100, true, 'x', now()) $$, '42501', null, 'nem escreve direto');
 select _test.as_user(pg_temp.ctx('gerente'));
 select is((select count(*)::int from public.cash_register_sessions), 0, 'gerente também não lê direto: o fechamento é cego');
 select _test.reset_role();

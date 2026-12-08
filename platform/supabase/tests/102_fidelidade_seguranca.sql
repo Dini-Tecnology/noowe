@@ -12,22 +12,22 @@ do $$
 declare r uuid := 'c1000000-0000-4000-8000-000000000002'; c uuid := gen_random_uuid();
 begin
   insert into auth.users(id, email) values (c, c || '@fidseg.test');
-  insert into public.loyalty_programs(user_id, restaurant_id, points, total_visits, total_spent, tier, last_visit, rewards_claimed, available_rewards, awarded_order_ids, is_active, created_at, updated_at)
-    values (c, r, 10, 1, 10, 'bronze', now(), '[]', '[]', '', true, now(), now());
+  insert into public.loyalty_programs(user_id, restaurant_id, points, total_visits, total_spent_cents, tier, last_visit, rewards_claimed, available_rewards, awarded_order_ids, is_active, created_at, updated_at)
+    values (c, r, 10, 1, 1000, 'bronze', now(), '[]', '[]', '', true, now(), now());
   insert into _ctx values ('c', c);
 end $$;
 
 -- 1. Cliente tenta dar pontos a si mesmo: RLS não deixa alterar nada.
 select pg_temp.act(pg_temp.ctx('c'));
 set local role authenticated;
-update public.loyalty_programs set points = 999999, tier = 'platinum', total_spent = 99999 where user_id = pg_temp.ctx('c');
+update public.loyalty_programs set points = 999999, tier = 'platinum', total_spent_cents = 9999900 where user_id = pg_temp.ctx('c');
 reset role;
 select ok((select points = 10 and tier = 'bronze' from public.loyalty_programs where user_id = pg_temp.ctx('c')),
   'cliente não altera pontos/faixa/totais do próprio programa');
 
 -- 2. Nem cria um programa com pontos inventados.
 set local role authenticated;
-select throws_ok(format($q$insert into public.loyalty_programs(user_id, restaurant_id, points, total_visits, total_spent, tier, is_active, created_at, updated_at)
+select throws_ok(format($q$insert into public.loyalty_programs(user_id, restaurant_id, points, total_visits, total_spent_cents, tier, is_active, created_at, updated_at)
   values (%L, 'c1000000-0000-4000-8000-000000000003', 999999, 0, 0, 'platinum', true, now(), now())$q$, pg_temp.ctx('c')),
   '42501', null, 'cliente não insere programa de fidelidade');
 -- 3. Mas continua lendo o próprio saldo.
@@ -60,8 +60,8 @@ begin
     values ('c1000000-0000-4000-8000-000000000002', pg_temp.ctx('c'), 'asaas', 'pix', 11700, 1500, 200,
       'completed', 'fidseg-' || gen_random_uuid(), now(), now());
 end $$;
-select is((select wt.amount from public.wallet_transactions wt join public.wallets w on w.id = wt.wallet_id
-            where w.user_id = pg_temp.ctx('c') and wt.transaction_type = 'cashback'), 10.00::numeric,
+select is((select wt.amount_cents from public.wallet_transactions wt join public.wallets w on w.id = wt.wallet_id
+            where w.user_id = pg_temp.ctx('c') and wt.transaction_type = 'cashback'), 1000::bigint,
   'cashback sai do consumo, sem gorjeta nem conveniência');
 
 select * from finish();

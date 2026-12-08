@@ -156,7 +156,7 @@ begin
   select id into menu from public.menu_items where restaurant_id = r limit 1;
   perform pg_temp.act(a); sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 2, 20, 40);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 2, 2000, 4000);
   perform public.customer_bill_split_commit(sid, 'equal', '{}', null, gen_random_uuid());
   select id into pid from public.table_session_participants where table_session_id = sid and user_id = a;
   select * into sh from public.bill_shares where table_session_id = sid and participant_id = pid and status = 'open';

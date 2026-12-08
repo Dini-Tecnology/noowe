@@ -75,8 +75,8 @@ declare r uuid := pg_temp.ctx('r'); o public.orders; p public.promotions; pid uu
 begin
   insert into public.orders(restaurant_id, customer_id, total_cents, subtotal_cents, service_model, payment_status)
     values (r, pg_temp.ctx('a'), 2000, 2000, 'quick_service', 'pending') returning * into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price)
-    values (o.id, (select id from public.menu_items where restaurant_id = r limit 1), 1, 20, 20);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o.id, (select id from public.menu_items where restaurant_id = r limit 1), 1, 2000, 2000);
   select * into o from public.orders where id = o.id;
   perform pg_temp.act('c1000000-0000-4000-8000-000000000001');
   pid := (public.restaurant_upsert_coupon(r, jsonb_build_object('code', 'ZERA' || upper(substr(md5(random()::text), 1, 4)),

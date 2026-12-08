@@ -32,22 +32,22 @@ begin
     (b, r, 'barman', true), (c, r, 'cook', true), (cb, r, 'chef', true), (cb, r, 'barman', true),
     (w, r, 'waiter', true), (m, r, 'manager', true);
   insert into public.cook_stations(restaurant_id, name, station_type) values (r, 'Bar P0', 'bar') returning id into bar;
-  insert into public.menu_items(restaurant_id, name, price) values (r, 'Filé P0 ' || a, 89) returning id into dish;
-  insert into public.menu_items(restaurant_id, name, price, station_id) values (r, 'Caipirinha P0 ' || a, 24, bar) returning id into drink;
+  insert into public.menu_items(restaurant_id, name, price_cents) values (r, 'Filé P0 ' || a, 8900) returning id into dish;
+  insert into public.menu_items(restaurant_id, name, price_cents, station_id) values (r, 'Caipirinha P0 ' || a, 2400, bar) returning id into drink;
   perform pg_temp.act(owner_id);
   tbl := public.restaurant_create_table(r, 'test-p0-' || a, 4);
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   insert into public.table_session_participants(table_session_id, user_id, display_name) values (sid, w, 'Garçom 2');
   insert into public.orders(restaurant_id, customer_id, table_session_id, table_id, status)
     values (r, a, sid, (tbl->>'id')::uuid, 'confirmed') returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents)
-    values (o, dish, 1, 89, 89, 8900, 8900) returning id into i1;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents)
-    values (o, drink, 1, 24, 24, 2400, 2400) returning id into i2;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents, ordered_by)
-    values (o, dish, 1, 89, 89, 8900, 8900, w) returning id into i3;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents)
-    values (o, drink, 1, 24, 24, 2400, 2400) returning id into i4;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, dish, 1, 8900, 8900) returning id into i1;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, drink, 1, 2400, 2400) returning id into i2;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, ordered_by)
+    values (o, dish, 1, 8900, 8900, w) returning id into i3;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, drink, 1, 2400, 2400) returning id into i4;
   insert into _ctx values ('r', r), ('owner', owner_id), ('o', o), ('dish', i1), ('drink', i2), ('mine', i3), ('drink2', i4),
     ('barman', b), ('cook', c), ('chefbar', cb), ('waiter', w), ('manager', m), ('table', (tbl->>'id')::uuid);
 end $$;

@@ -13,11 +13,11 @@ begin
   insert into public.profiles(id, full_name) values (w, 'Ana'), (w2, 'Beto'), (m, 'Gerente') on conflict (id) do update set full_name = excluded.full_name;
   insert into public.user_roles(user_id, restaurant_id, role, is_active) values (w, r, 'waiter', true), (w2, r, 'waiter', true), (m, r, 'manager', true);
   update public.cash_register_sessions set status = 'closed', closed_at = now() where restaurant_id = r and status = 'open';
-  insert into public.cash_register_sessions(restaurant_id, status, opened_at, opened_by, opening_balance, opening_cents, expected_balance, expected_cents)
-    values (r, 'open', now(), 'x', 100, 10000, 180, 18000) returning id into sid;
+  insert into public.cash_register_sessions(restaurant_id, status, opened_at, opened_by, opening_cents, expected_cents)
+    values (r, 'open', now(), 'x', 10000, 18000) returning id into sid;
   insert into _ctx values ('sid', sid);
-  insert into public.cash_register_movements(session_id, type, amount, amount_cents, is_cash, actor_id, created_by, created_at)
-    values (sid, 'sale', 50, 5000, true, w, 'Ana', now()), (sid, 'sale', 30, 3000, true, w2, 'Beto', now());
+  insert into public.cash_register_movements(session_id, type, amount_cents, is_cash, actor_id, created_by, created_at)
+    values (sid, 'sale', 5000, true, w, 'Ana', now()), (sid, 'sale', 3000, true, w2, 'Beto', now());
 end $$;
 grant select on _ctx to authenticated;
 create function pg_temp.c(p_k text) returns uuid language sql as $$ select v from _ctx where k = p_k $$;
@@ -93,8 +93,8 @@ do $$
 begin
   perform set_config('request.jwt.claims', '', true);
   insert into public.user_roles(user_id, restaurant_id, role, is_active) values (pg_temp.c('m'), pg_temp.c('r'), 'waiter', true);
-  insert into public.cash_register_movements(session_id, type, amount, amount_cents, is_cash, actor_id, created_by, created_at)
-    values (pg_temp.c('sid'), 'sale', 10, 1000, true, pg_temp.c('m'), 'Gerente', now());
+  insert into public.cash_register_movements(session_id, type, amount_cents, is_cash, actor_id, created_by, created_at)
+    values (pg_temp.c('sid'), 'sale', 1000, true, pg_temp.c('m'), 'Gerente', now());
 end $$;
 set local role authenticated;
 do $$

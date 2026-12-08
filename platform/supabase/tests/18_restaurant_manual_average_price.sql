@@ -38,8 +38,8 @@ begin
   insert into avg_price_results values ('o dono grava o preço médio em centavos', stored = 5000 and (profile->>'average_price_cents')::bigint = 5000);
 
   -- Mexer no cardápio não recalcula nada.
-  insert into public.menu_items(restaurant_id, name, price, is_available) values (r, 'avg-manual-caro', 900.00, true);
-  update public.menu_items set price = 1.00 where restaurant_id = r and name = 'avg-manual-caro';
+  insert into public.menu_items(restaurant_id, name, price_cents, is_available) values (r, 'avg-manual-caro', 90000, true);
+  update public.menu_items set price_cents = 100 where restaurant_id = r and name = 'avg-manual-caro';
   select average_price_cents into stored from public.restaurants where id = r;
   insert into avg_price_results values ('mudar o cardápio não altera o preço cadastrado', stored = 5000);
 

@@ -25,7 +25,7 @@ begin
   perform pg_temp.act(a); sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   perform pg_temp.act(b); perform public.customer_open_table_session(tbl->>'qr_code');
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 3, 20, 60);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 3, 2000, 6000);
   perform pg_temp.act(a);
   perform public.customer_bill_split_commit(sid, 'equal', '{}', null, gen_random_uuid());
   insert into _ctx values (p_label || ':sid', sid), (p_label || ':a', a), (p_label || ':b', b);
@@ -243,7 +243,7 @@ begin
   insert into public.profiles(id) values (c), (other) on conflict do nothing;
   select id into menu from public.menu_items where restaurant_id = r limit 1;
   insert into public.orders(restaurant_id, customer_id, order_type, discount_cents) values (r, c, 'pickup', 1000) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 2, 25, 50);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 2, 2500, 5000);
   insert into public.gateway_transactions(restaurant_id, order_id, customer_id, provider, payment_method, amount_cents, status, idempotency_key, purpose, created_at, updated_at)
     values (r, o, c, 'asaas', 'pix', 4000, 'pending', 'fiscal-qs-' || o, 'order', now(), now()) returning id into tx;
   perform private.apply_payment_event(tx, 'asaas', 'qs-1', 'PAYMENT_RECEIVED', 'confirmed', 4000);
@@ -263,7 +263,7 @@ begin
 
   -- Pagamento tardio vira estorno: não é venda, não vira nota.
   insert into public.orders(restaurant_id, customer_id, order_type, payment_expires_at) values (r, c, 'pickup', now() - interval '1 hour') returning id into late;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (late, menu, 1, 25, 25);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (late, menu, 1, 2500, 2500);
   insert into public.gateway_transactions(restaurant_id, order_id, customer_id, provider, payment_method, amount_cents, status, idempotency_key, purpose, created_at, updated_at)
     values (r, late, c, 'asaas', 'pix', 2500, 'pending', 'fiscal-late-' || late, 'order', now(), now()) returning id into late_tx;
   perform private.apply_payment_event(late_tx, 'asaas', 'late-1', 'PAYMENT_RECEIVED', 'confirmed', 2500);

@@ -25,12 +25,12 @@ begin
   perform pg_temp.act(c); perform public.customer_open_table_session(tbl->>'qr_code');
   perform pg_temp.act(a);
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents)
-    values (o, menu, 1, p_a / 100.0, p_a / 100.0, p_a) returning id into ia;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents)
-    values (o, menu, 1, p_b / 100.0, p_b / 100.0, p_b) returning id into ib;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents)
-    values (o, menu, 1, p_c / 100.0, p_c / 100.0, p_c) returning id into ic;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, menu, 1, p_a, p_a) returning id into ia;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, menu, 1, p_b, p_b) returning id into ib;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, menu, 1, p_c, p_c) returning id into ic;
   insert into _ctx values (p_tag || '.sid', sid), (p_tag || '.a', a), (p_tag || '.b', b), (p_tag || '.c', c),
     (p_tag || '.ia', ia), (p_tag || '.ib', ib), (p_tag || '.ic', ic);
 end $$;

@@ -22,8 +22,8 @@ begin
     values (r, chef, 'dine_in', (tb->>'id')::uuid, s) returning id into o;
   update public.restaurant_model_policies set expedition_enabled = p_expedition
     where restaurant_id = r and service_model = (select service_model from public.orders where id = o);
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price)
-    values (o, (select id from public.menu_items where restaurant_id = r limit 1), 1, 10, 10) returning id into i;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, (select id from public.menu_items where restaurant_id = r limit 1), 1, 1000, 1000) returning id into i;
   perform pg_temp.act(chef);
   perform public.restaurant_update_order_item_status(i, 'ready');
 end $$;

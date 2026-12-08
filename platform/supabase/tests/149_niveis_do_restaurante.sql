@@ -16,8 +16,8 @@ begin
     values (r, false, 0, true, 1, 100, 100, now(), now());
   update public.loyalty_configs set tier_silver_min_cents = 10000, tier_gold_min_cents = 30000, tier_platinum_min_cents = 90000 where restaurant_id = r;
   delete from public.loyalty_programs where user_id = c;
-  insert into public.loyalty_programs(user_id, restaurant_id, tier, total_spent, points, total_visits, is_active, awarded_order_ids)
-    values (c, r, 'silver', 150.25, 0, 1, true, '');
+  insert into public.loyalty_programs(user_id, restaurant_id, tier, total_spent_cents, points, total_visits, is_active, awarded_order_ids)
+    values (c, r, 'silver', 15025, 0, 1, true, '');
   insert into _ctx values ('r', r), ('c', c);
 end $$;
 select pg_temp.act(pg_temp.ctx('c'));

@@ -39,58 +39,7 @@ create temporary table _sweep_money_allowlist (
 
 insert into _sweep_money_allowlist (table_name, column_name, category) values
   -- ---------- DINHEIRO: vira bigint em centavos (F2/M1) ----------
-  -- Caminho de cobrança.  Prioridade 1 da conversão.
-  ('orders','subtotal','dinheiro'),
-  ('orders','tax_amount','dinheiro'),
-  ('orders','tip_amount','dinheiro'),
-  ('orders','discount_amount','dinheiro'),
-  ('orders','total_amount','dinheiro'),
-  ('order_items','unit_price','dinheiro'),
-  ('order_items','total_price','dinheiro'),
-  ('menu_items','price','dinheiro'),
-  ('menu_items','original_price','dinheiro'),
-  -- ATENÇÃO na conversão: estas duas JÁ se chamam `_cents` mas são `numeric`.
-  -- Multiplicá-las por 100 como as demais multiplicaria o histórico de
-  -- transações por 100.  Só retipar: `using round(amount_cents)::bigint`.
-  -- `amount` em reais, acrescentada por `alter table` em 20260624211000_payment_rpc.sql:7
-  -- e redeclarada em 20260624213000.  Convive com `amount_cents`: a conversão decide
-  -- qual das duas sobrevive, em vez de converter as duas.
-  ('gateway_transactions','amount','dinheiro'),
-  -- Conta e sessão.
-  ('table_sessions','total_amount','dinheiro'),
-  ('table_sessions','total_spent','dinheiro'),
-  ('order_guests','amount_due','dinheiro'),
-  ('order_guests','amount_paid','dinheiro'),
-  ('bills','amount','dinheiro'),
-  ('receipts','subtotal','dinheiro'),
-  ('receipts','service_fee','dinheiro'),
-  ('receipts','tip','dinheiro'),
-  ('receipts','total','dinheiro'),
-  ('casual_dining_receipts','subtotal','dinheiro'),
-  ('casual_dining_receipts','service_fee','dinheiro'),
-  ('casual_dining_receipts','tip','dinheiro'),
-  ('casual_dining_receipts','discount','dinheiro'),
-  ('casual_dining_receipts','cashback','dinheiro'),
-  ('casual_dining_receipts','total','dinheiro'),
-  -- Carteira.
-  ('wallets','balance','dinheiro'),
-  ('wallets','max_balance','dinheiro'),
-  ('wallet_transactions','amount','dinheiro'),
-  ('wallet_transactions','balance_before','dinheiro'),
-  ('wallet_transactions','balance_after','dinheiro'),
-  -- Caixa, gorjeta e financeiro.
-  ('cash_register_sessions','opening_balance','dinheiro'),
-  ('cash_register_sessions','expected_balance','dinheiro'),
-  ('cash_register_sessions','actual_balance','dinheiro'),
-  ('cash_register_movements','amount','dinheiro'),
-  ('financial_transactions','amount','dinheiro'),
-  ('tips','amount','dinheiro'),
-  ('approvals','amount','dinheiro'),
-  ('loyalty_programs','total_spent','dinheiro'),
-  ('customer_profiles','total_spent','dinheiro'),
-  -- Configuração com valor monetário.
-  ('restaurant_service_configs','fixed_price','dinheiro'),
-  ('restaurant_service_configs','price_per_kg','dinheiro'),
+  -- F21 (08/12): as colunas em reais saíram; restam os descontos, que ainda são numeric.
   ('promotions','discount_value','dinheiro'),
   ('happy_hour_schedules','discount_value','dinheiro'),
 
@@ -157,13 +106,12 @@ select diag(_test.diag_list(
 -- Meta-asserção: a conversão terminou quando esta contagem chegar a zero.
 -- Enquanto não chega, o número é o placar público da fatia F2.
 --
--- 45 = 46 de 14/09/2026 menos fiscal_documents.total_amount (T-N4-03).  O valor anterior (41)
--- não batia com a própria lista e reprovaria na primeira execução.  A cada coluna
+-- 2 = os descontos de promoção e happy hour, depois do F21 (08/12).  A cada coluna
 -- convertida, a entrada sai da allowlist e este número desce no mesmo commit.
 -- ---------------------------------------------------------------------------
 select cmp_ok(
   (select count(*)::bigint from _sweep_money_allowlist where category = 'dinheiro'),
-  '<=', 45::bigint,
+  '<=', 2::bigint,
   'placar F2: colunas de dinheiro por converter nao aumentou'
 );
 

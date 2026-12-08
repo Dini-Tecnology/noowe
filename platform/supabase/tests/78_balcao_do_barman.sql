@@ -11,13 +11,13 @@ begin
   insert into public.profiles(id, full_name) values (b, 'Barman'), (ck, 'Cozinheiro'), (cust, 'Cliente') on conflict (id) do update set full_name = excluded.full_name;
   insert into public.user_roles(user_id, restaurant_id, role, is_active) values (b, r, 'barman', true), (ck, r, 'cook', true);
   update public.cash_register_sessions set status = 'closed', closed_at = now() where restaurant_id = r and status = 'open';
-  insert into public.cash_register_sessions(restaurant_id, status, opened_at, opened_by, opening_balance, opening_cents, expected_balance, expected_cents)
-    values (r, 'open', now(), 'x', 0, 0, 0, 0);
-  insert into public.orders(restaurant_id, customer_id, status, payment_status, total_cents, total_amount, order_type)
-    values (r, cust, 'pending', 'pending', 2500, 25, 'pickup') returning id into o;
+  insert into public.cash_register_sessions(restaurant_id, status, opened_at, opened_by, opening_cents, expected_cents)
+    values (r, 'open', now(), 'x', 0, 0);
+  insert into public.orders(restaurant_id, customer_id, status, payment_status, total_cents, order_type)
+    values (r, cust, 'pending', 'pending', 2500, 'pickup') returning id into o;
   insert into public.tables(restaurant_id, table_number, seats, status) values (r, 'BAR-' || left(gen_random_uuid()::text, 8), 2, 'occupied') returning id into t;
-  insert into public.orders(restaurant_id, table_id, customer_id, status, payment_status, total_cents, total_amount, order_type)
-    values (r, t, cust, 'pending', 'pending', 4000, 40, 'dine_in') returning id into ot;
+  insert into public.orders(restaurant_id, table_id, customer_id, status, payment_status, total_cents, order_type)
+    values (r, t, cust, 'pending', 'pending', 4000, 'dine_in') returning id into ot;
   insert into _ctx values ('r', r), ('b', b), ('ck', ck), ('o', o), ('ot', ot);
 end $$;
 grant select on _ctx to authenticated;

@@ -33,8 +33,8 @@ begin
   perform public.customer_open_table_session(t1->>'qr_code');
   insert into public.orders(restaurant_id,customer_id,table_session_id) values(r,a,sid) returning id into o1;
   insert into public.orders(restaurant_id,customer_id,table_session_id) values(r,b,sid) returning id into o2;
-  insert into public.order_items(order_id,menu_item_id,quantity,unit_price,total_price) values(o1,menu,1,20,20) returning id into i1;
-  insert into public.order_items(order_id,menu_item_id,quantity,unit_price,total_price) values(o2,menu,1,30,30) returning id into i2;
+  insert into public.order_items(order_id,menu_item_id,quantity,unit_price_cents,total_price_cents) values(o1,menu,1,2000,2000) returning id into i1;
+  insert into public.order_items(order_id,menu_item_id,quantity,unit_price_cents,total_price_cents) values(o2,menu,1,3000,3000) returning id into i2;
   perform set_config('request.jwt.claims', jsonb_build_object('sub',a,'role','authenticated')::text,true);
   begin
     perform public.customer_open_table_session(t2->>'qr_code');
@@ -90,7 +90,7 @@ begin
   perform public.customer_open_table_session(t1->>'qr_code');
   insert into public.orders(restaurant_id,customer_id,table_session_id) values(r,a,sid) returning id into o1;
   insert into public.orders(restaurant_id,customer_id,table_session_id) values(r,b,sid) returning id into o2;
-  insert into public.order_items(order_id,menu_item_id,quantity,unit_price,total_price) values(o1,menu,1,10,10),(o2,menu,1,10.01,10.01);
+  insert into public.order_items(order_id,menu_item_id,quantity,unit_price_cents,total_price_cents) values(o1,menu,1,1000,1000),(o2,menu,1,1001,1001);
   result := public.customer_pay_table_bill(sid,0,'pix',10.01,'equal',gen_random_uuid());
   assert (result->>'sessionReleased')::boolean, 'equal split covers caller first';
   perform set_config('request.jwt.claims', jsonb_build_object('sub',b,'role','authenticated')::text,true);

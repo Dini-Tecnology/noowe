@@ -35,7 +35,7 @@ begin
   perform pg_temp.act(a); sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   perform pg_temp.act(b); perform public.customer_open_table_session(tbl->>'qr_code');
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 2, 20, 40);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 2, 2000, 4000);
   perform pg_temp.act(a);
   perform public.customer_bill_split_commit(sid, 'equal', '{}', null, gen_random_uuid());
   foreach u in array array[a, b] loop
@@ -113,7 +113,7 @@ begin
   update public.table_sessions set reopened_count = reopened_count + 1, reopened_at = now() + interval '1 minute' where id = sid;
   select id into menu from public.menu_items where restaurant_id = r limit 1;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, pg_temp.ctx('a'), sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 1, 15, 15);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 1500, 1500);
   v := private.fiscal_enqueue_session(sid);
   select * into d from public.fiscal_documents where id = v;
   assert d.id is not null and private.fiscal_consumer_document(d) is null, 'acréscimo sem os CPFs da primeira nota';

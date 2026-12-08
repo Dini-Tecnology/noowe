@@ -20,7 +20,7 @@ begin
   insert into _ctx values ('r', r), ('w', w), ('m', m);
   for n in 1..3 loop
     insert into public.orders(restaurant_id, customer_id, table_id, service_model) values (r, c, t, 'casual_dining') returning id into o;
-    insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 1, 10, 10) returning id into i;
+    insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 1000, 1000) returning id into i;
     insert into _ctx values ('o' || n, o), ('i' || n, i);
   end loop;
   update public.order_items set status = 'preparing' where id in (pg_temp.ctx('i1'), pg_temp.ctx('i2'));

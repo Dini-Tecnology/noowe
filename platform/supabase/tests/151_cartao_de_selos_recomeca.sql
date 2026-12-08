@@ -16,7 +16,7 @@ begin
   insert into public.stamp_cards(restaurant_id, user_id, service_type, current_stamps, required_stamps, reward_description, completed_cycles, completed, completed_at, created_at, updated_at)
     values (r, c, 'quick_service', 10, 10, 'Um lanche', 0, true, now(), now() - interval '1 day', now()) returning id into card;
   insert into public.orders(restaurant_id, customer_id, order_type, service_model) values (r, c, 'pickup', 'quick_service') returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, status) values (o, menu, 1, 10, 10, 'ready');
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, status) values (o, menu, 1, 1000, 1000, 'ready');
   update public.orders set payment_status = 'confirmed', fulfillment_status = 'ready', pickup_code = 'T151AA',
     pickup_code_day = (now() at time zone 'America/Sao_Paulo')::date, pickup_expires_at = now() + interval '1 hour' where id = o;
   insert into _ctx values ('r', r), ('c', c), ('o', o), ('card', card);

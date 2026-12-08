@@ -21,7 +21,7 @@ begin
   perform pg_temp.act(c);
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, c, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (o, menu, 1, p_cents::numeric / 100, p_cents::numeric / 100, p_cents);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, p_cents, p_cents);
   perform public.customer_bill_split_commit(sid, 'equal', '{}', null, gen_random_uuid());
   select * into sh from public.bill_shares where table_session_id = sid and status = 'open';
   return private.reserve_share_payment(c, sh.id, p_method, 0, gen_random_uuid(), 'asaas');
@@ -142,7 +142,7 @@ begin
   perform pg_temp.act(c);
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, c, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (o, menu, 1, 30, 30, 3000);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 3000, 3000);
   perform pg_temp.act(pg_temp.ctx('dono'));
   res := public.restaurant_record_bill_payment(sid, 'cash', gen_random_uuid(), 1000);
   assert not exists (select 1 from private.noowe_pay_transaction_fees where gateway_transaction_id = (res->>'transactionId')::uuid), 'dinheiro sem taxa';

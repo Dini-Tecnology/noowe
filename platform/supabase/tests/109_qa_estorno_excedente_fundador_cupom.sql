@@ -145,7 +145,7 @@ declare r uuid := pg_temp.ctx('r'); u uuid := gen_random_uuid(); v_seen int;
 begin
   insert into auth.users(id, email) values (u, u || '@sg04.test');
   insert into public.profiles(id) values (u) on conflict do nothing;
-  insert into public.customer_profiles(user_id, restaurant_id, segment, total_visits, total_spent, avg_ticket, favorite_items, dietary_preferences, created_at, updated_at) values (u, r, 'vip', 1, 0, 0, '[]', '[]', now(), now());
+  insert into public.customer_profiles(user_id, restaurant_id, segment, total_visits, total_spent_cents, avg_ticket_cents, favorite_items, dietary_preferences, created_at, updated_at) values (u, r, 'vip', 1, 0, 0, '[]', '[]', now(), now());
   perform pg_temp.act(u);
   set local role authenticated;
   select count(*) into v_seen from public.promotions where code = 'VIP109';

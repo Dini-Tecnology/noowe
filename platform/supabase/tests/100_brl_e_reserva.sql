@@ -28,7 +28,7 @@ begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', a, 'role', 'authenticated')::text, true);
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 2, 20, 40);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 2, 2000, 4000);
   perform public.customer_bill_split_commit(sid, 'equal', '{}', null, gen_random_uuid());
   select * into sh from public.bill_shares where table_session_id = sid and status = 'open' limit 1;
   tx := private.reserve_share_payment(a, sh.id, 'pix', 0, k, 'asaas');

@@ -18,7 +18,7 @@ begin
   update public.restaurant_model_configs set service_models = array['casual_dining','quick_service']::public.noowe_service_model[]
     where restaurant_id = r;
   insert into public.orders(restaurant_id, customer_id, order_type, service_model) values (r, c, 'pickup', 'quick_service') returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, status) values (o, menu, 1, 10, 10, 'ready');
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, status) values (o, menu, 1, 1000, 1000, 'ready');
   update public.orders set payment_status = 'confirmed', fulfillment_status = 'checking' where id = o;
   insert into _ctx values ('r', r), ('o', o);
 end $$;

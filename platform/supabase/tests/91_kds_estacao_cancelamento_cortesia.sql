@@ -19,18 +19,18 @@ begin
   insert into auth.users(id, email) values (a, a || '@kds.test');
   insert into public.profiles(id, full_name) values (a, 'Ana Teste') on conflict (id) do nothing;
   insert into public.cook_stations(restaurant_id, name, station_type) values (r, 'Bar teste', 'bar') returning id into bar;
-  insert into public.menu_items(restaurant_id, name, price) values (r, 'Prato QA ' || a, 40) returning id into dish;
-  insert into public.menu_items(restaurant_id, name, price, station_id) values (r, 'Drinque QA ' || a, 25, bar) returning id into drink;
+  insert into public.menu_items(restaurant_id, name, price_cents) values (r, 'Prato QA ' || a, 4000) returning id into dish;
+  insert into public.menu_items(restaurant_id, name, price_cents, station_id) values (r, 'Drinque QA ' || a, 2500, bar) returning id into drink;
   perform pg_temp.act(owner_id);
   tbl := public.restaurant_create_table(r, 'test-kds-' || a, 4);
   perform pg_temp.act(a); sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   insert into public.orders(restaurant_id, customer_id, table_session_id, status) values (r, a, sid, 'confirmed') returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents)
-    values (o, dish, 1, 40, 40, 4000, 4000) returning id into i1;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents)
-    values (o, drink, 1, 25, 25, 2500, 2500) returning id into i2;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents)
-    values (o, dish, 1, 40, 40, 4000, 4000) returning id into i3;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, dish, 1, 4000, 4000) returning id into i1;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, drink, 1, 2500, 2500) returning id into i2;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, dish, 1, 4000, 4000) returning id into i3;
   update public.orders set subtotal_cents = 10500, total_cents = 10500 where id = o;
   insert into _ctx values ('r', r), ('owner', owner_id), ('o', o), ('dish', i1), ('drink', i2), ('dish2', i3), ('sid', sid);
 end $$;

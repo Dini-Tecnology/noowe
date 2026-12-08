@@ -135,7 +135,7 @@ begin
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   select id into m from public.menu_items where restaurant_id = r limit 1;
   insert into public.orders(restaurant_id, customer_id, table_session_id, table_id) values (r, c, sid, (tbl->>'id')::uuid) returning id into oid;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (oid, m, 1, 100, 100, 10000);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (oid, m, 1, 10000, 10000);
   perform pg_temp.act(pg_temp.ctx('waiter'));
   perform public.restaurant_record_bill_payment(sid, 'cash', gen_random_uuid(), 2000);
   -- Maître: status, sem valor.
@@ -213,7 +213,7 @@ begin
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   select id into m from public.menu_items where restaurant_id = r limit 1;
   insert into public.orders(restaurant_id, customer_id, table_session_id, table_id) values (r, c, sid, (tbl->>'id')::uuid) returning id into oid;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (oid, m, 1, 100, 100, 10000);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (oid, m, 1, 10000, 10000);
   perform pg_temp.act(pg_temp.ctx('waiter'));
   perform public.restaurant_record_bill_payment(sid, 'cash', gen_random_uuid(), 2500);
   j := public.restaurant_my_app_share(r);

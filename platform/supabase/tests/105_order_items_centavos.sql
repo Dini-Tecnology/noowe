@@ -13,9 +13,9 @@ begin
   insert into auth.users(id, email) values (a, a || '@cents.test');
   select id into menu from public.menu_items where restaurant_id = r limit 1;
   insert into public.orders(restaurant_id, customer_id) values (r, a) returning id into o;
-  -- Caminho antigo (place_order/simulação): só o valor em reais.
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price)
-    values (o, menu, 3, 12.35, 37.05) returning id into i;
+  -- Item gravado só com centavos.
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, menu, 3, 1235, 3705) returning id into i;
   insert into _ctx values ('item', i), ('order', o), ('menu', menu);
 end $$;
 

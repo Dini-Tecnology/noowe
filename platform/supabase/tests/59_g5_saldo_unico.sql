@@ -36,8 +36,8 @@ begin
   end loop;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, (users->>0)::uuid, sid) returning id into o;
   for i in 1 .. cardinality(p_cents) loop
-    insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents, diner_id)
-      values (o, menu, 1, p_cents[i]::numeric / 100, p_cents[i]::numeric / 100, p_cents[i],
+    insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, diner_id)
+      values (o, menu, 1, p_cents[i], p_cents[i],
         case when p_owners is not null and p_owners[i] > 0 then (parts->>(p_owners[i] - 1))::uuid end)
       returning id into item;
     items := items || to_jsonb(item);

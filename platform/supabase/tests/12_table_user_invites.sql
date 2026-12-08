@@ -317,7 +317,7 @@ begin
   visit := public.customer_open_table_session((select v from _qr where k = 't2'));
   sid2 := (visit->>'tableSessionId')::uuid;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, pg_temp.id('caio'), sid2) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 1, 20, 20);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 2000, 2000);
 
   perform pg_temp.act(pg_temp.id('ana'));
   inv := public.customer_send_table_user_invite(sid, 'g2b-caio');

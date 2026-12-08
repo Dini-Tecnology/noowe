@@ -15,7 +15,7 @@ begin
   perform pg_temp.act(c);
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, c, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (o, menu, 1, 10, 10, 1000);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 1000, 1000);
   perform pg_temp.act('c1000000-0000-4000-8000-000000000001');
   perform public.restaurant_record_bill_payment(sid, 'cash', gen_random_uuid());
   insert into _ctx values ('c', c), ('s', sid);

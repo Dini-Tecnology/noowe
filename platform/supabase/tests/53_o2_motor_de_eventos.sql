@@ -70,8 +70,8 @@ begin
   -- pedido: ao entrar em preparo
   insert into public.orders(restaurant_id, customer_id, order_type, table_id, table_session_id)
     values (pg_temp.ctx('r'), pg_temp.ctx('customer'), 'dine_in', pg_temp.ctx('table'), s) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price)
-    values (o, pg_temp.ctx('menu'), 1, 10, 10) returning id into i;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, pg_temp.ctx('menu'), 1, 1000, 1000) returning id into i;
   insert into _ctx values ('order', o), ('item', i);
 end $$;
 select is(pg_temp.open_tasks('reservation.pending'), 1, 'reserva pendente vai ao Maître');
@@ -258,12 +258,12 @@ begin
 
   -- Curso disparado e item atrasado.
   insert into public.orders(restaurant_id, customer_id, order_type, table_id) values (r, c, 'dine_in', (t->>'id')::uuid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, status, course)
-    values (o, pg_temp.ctx('menu'), 1, 10, 10, 'on_hold', 'main') returning id into i;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, status, course)
+    values (o, pg_temp.ctx('menu'), 1, 1000, 1000, 'on_hold', 'main') returning id into i;
   perform public.restaurant_fire_course(o, 'main');
   insert into _ctx values ('fired_order', o);
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price)
-    values (o, pg_temp.ctx('menu'), 1, 10, 10) returning id into i;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, pg_temp.ctx('menu'), 1, 1000, 1000) returning id into i;
   insert into _ctx values ('late_item', i);
   update public.order_items set expected_ready_at = now() - interval '1 day' where id = i;
   perform private.engine_time_rules();
@@ -353,8 +353,8 @@ begin
   insert into public.table_sessions(id, restaurant_id, table_id, status) values (s, r, v, 'active');
   insert into public.orders(restaurant_id, customer_id, order_type, table_id, table_session_id)
     values (r, pg_temp.ctx('customer'), 'dine_in', v, s) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price)
-    values (o, pg_temp.ctx('menu'), 1, 10, 10) returning id into i;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, pg_temp.ctx('menu'), 1, 1000, 1000) returning id into i;
   insert into _ctx values ('order3', o), ('item3', i);
   perform public.restaurant_update_order_item_status(i, 'ready');
 end $$;
@@ -414,7 +414,7 @@ select is((select count(*)::integer from public.staff_tasks where entity_id = pg
 do $$
 declare o uuid := pg_temp.ctx('order3');
 begin
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, pg_temp.ctx('menu'), 1, 10, 10);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, pg_temp.ctx('menu'), 1, 1000, 1000);
 end $$;
 select is((select count(*)::integer from public.staff_tasks where dedupe_key = 'order.created:' || pg_temp.ctx('order3') and status = 'open'), 1,
   'item novo em pedido que já ficou pronto gera tarefa para a cozinha');
@@ -433,8 +433,8 @@ do $$
 declare o uuid; i uuid; v uuid := pg_temp.ctx('table2');
 begin
   insert into public.orders(restaurant_id, customer_id, order_type, table_id) values (pg_temp.ctx('r'), pg_temp.ctx('customer'), 'dine_in', v) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, status, course, created_at)
-    values (o, pg_temp.ctx('menu'), 1, 10, 10, 'on_hold', 'dessert', now() - interval '2 hours') returning id into i;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, status, course, created_at)
+    values (o, pg_temp.ctx('menu'), 1, 1000, 1000, 'on_hold', 'dessert', now() - interval '2 hours') returning id into i;
   perform public.restaurant_fire_course(o, 'dessert');
   perform private.engine_time_rules();
   insert into _ctx values ('held_item', i);

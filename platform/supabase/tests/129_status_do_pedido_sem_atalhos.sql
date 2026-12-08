@@ -24,9 +24,9 @@ begin
   insert into public.tables(restaurant_id, table_number, seats, status) values (r, 'T129-' || left(c::text, 6), 4, 'occupied') returning id into t;
   insert into public.table_sessions(restaurant_id, table_id, status, guest_count, service_model) values (r, t, 'active', 2, 'casual_dining') returning id into s;
   insert into public.table_session_participants(table_session_id, user_id) values (s, c), (s, waiter), (s, allergic);
-  insert into public.menu_items(restaurant_id, name, price, course) values (r, 'Entrada 129', 30, 'starter') returning id into starter;
-  insert into public.menu_items(restaurant_id, name, price, course) values (r, 'Principal 129', 90, 'main') returning id into main;
-  insert into public.menu_items(restaurant_id, name, price, course) values (r, 'Drinque 129', 20, 'drink') returning id into drink;
+  insert into public.menu_items(restaurant_id, name, price_cents, course) values (r, 'Entrada 129', 3000, 'starter') returning id into starter;
+  insert into public.menu_items(restaurant_id, name, price_cents, course) values (r, 'Principal 129', 9000, 'main') returning id into main;
+  insert into public.menu_items(restaurant_id, name, price_cents, course) values (r, 'Drinque 129', 2000, 'drink') returning id into drink;
   -- Pedido pelo cardápio, com o principal antes da entrada no carrinho.
   perform pg_temp.act(c);
   res := public.place_order(r, 'dine_in', jsonb_build_array(

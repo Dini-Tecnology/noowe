@@ -25,7 +25,7 @@ begin
   perform pg_temp.act(a); sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   select id into menu from public.menu_items where restaurant_id = r limit 1;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 2, 20, 40);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 2, 2000, 4000);
   perform pg_temp.act(g);
   perform public.restaurant_record_bill_payment(sid, 'pix', gen_random_uuid(), 1000);
   insert into _ctx values ('r', r), ('owner', owner), ('maitre', m), ('t', (tbl->>'id')::uuid);

@@ -24,7 +24,7 @@ begin
   perform pg_temp.act(c); perform public.customer_open_table_session(tbl->>'qr_code');
   perform pg_temp.act(a);
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (o, menu, 1, 30, 30, 3000);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 3000, 3000);
   perform public.customer_bill_split_commit(sid, 'equal', '{}', null, gen_random_uuid());
   insert into _ctx values ('sid', sid), ('a', a), ('c', c);
 end $$;

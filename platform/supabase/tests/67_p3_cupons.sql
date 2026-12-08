@@ -26,8 +26,8 @@ begin
   end loop;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, (users->>0)::uuid, sid) returning id into o;
   for i in 1 .. cardinality(p_cents) loop
-    insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents, diner_id)
-      values (o, pg_temp.ctx('item'), 1, p_cents[i]::numeric / 100, p_cents[i]::numeric / 100, p_cents[i], (parts->>0)::uuid) returning id into item;
+    insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, diner_id)
+      values (o, pg_temp.ctx('item'), 1, p_cents[i], p_cents[i], (parts->>0)::uuid) returning id into item;
     items := items || to_jsonb(item);
   end loop;
   perform pg_temp.act((users->>0)::uuid);
@@ -110,7 +110,7 @@ begin
   assert private.customer_in_group(r, u, 'new', null), 'sem visita é novo';
   assert private.customer_in_group(r, u, 'birthday', null), 'aniversariante do mês';
   assert not private.customer_in_group(r, u, 'vip', null), 'não é VIP';
-  insert into public.customer_profiles(user_id, restaurant_id, segment, total_visits, total_spent, avg_ticket, favorite_items, dietary_preferences, last_visit_at, created_at, updated_at) values (u, r, 'vip', 3, 0, 0, '[]', '[]', now() - interval '40 days', now(), now());
+  insert into public.customer_profiles(user_id, restaurant_id, segment, total_visits, total_spent_cents, avg_ticket_cents, favorite_items, dietary_preferences, last_visit_at, created_at, updated_at) values (u, r, 'vip', 3, 0, 0, '[]', '[]', now() - interval '40 days', now(), now());
   assert private.customer_in_group(r, u, 'vip', null), 'VIP';
   assert not private.customer_in_group(r, u, 'new', null), 'não é mais novo';
   assert private.customer_in_group(r, u, 'inactive', 30), 'sem visita há 30 dias';
@@ -260,7 +260,7 @@ declare r uuid := pg_temp.ctx('r'); c uuid := pg_temp.coupon('VISTO', '{"isVisib
 begin
   insert into auth.users(id, email) values (u, u || '@p3.test');
   insert into public.profiles(id, marketing_consent) values (u, true) on conflict (id) do update set marketing_consent = true;
-  insert into public.customer_profiles(user_id, restaurant_id, segment, total_visits, total_spent, avg_ticket, favorite_items, dietary_preferences, created_at, updated_at) values (u, r, 'regular', 1, 0, 0, '[]', '[]', now(), now());
+  insert into public.customer_profiles(user_id, restaurant_id, segment, total_visits, total_spent_cents, avg_ticket_cents, favorite_items, dietary_preferences, created_at, updated_at) values (u, r, 'regular', 1, 0, 0, '[]', '[]', now(), now());
   perform pg_temp.act(u);
   assert exists (select 1 from public.promotions x where x.restaurant_id = r and x.code = 'VISTO'), 'visível na página';
   assert pg_temp.state_of(format($q$select public.restaurant_send_coupon(%L)$q$, c)) = '42501', 'cliente não dispara';
@@ -410,9 +410,9 @@ declare r uuid := pg_temp.ctx('r'); c uuid := gen_random_uuid(); o public.orders
 begin
   insert into auth.users(id, email) values (c, c || '@p3.test');
   insert into public.profiles(id) values (c) on conflict do nothing;
-  insert into public.orders(restaurant_id, customer_id, service_model, total_cents, total_amount, payment_status)
-    values (r, c, 'quick_service', p_total, p_total::numeric / 100, 'pending') returning * into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (o.id, pg_temp.ctx('item'), 1, p_total::numeric / 100, p_total::numeric / 100, p_total);
+  insert into public.orders(restaurant_id, customer_id, service_model, total_cents, payment_status)
+    values (r, c, 'quick_service', p_total, 'pending') returning * into o;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o.id, pg_temp.ctx('item'), 1, p_total, p_total);
   return o;
 end $$;
 
@@ -464,7 +464,7 @@ do $$
 declare r uuid := pg_temp.ctx('r'); m2 uuid; s jsonb := pg_temp.scene(4, '{17000}'); oi uuid; c uuid; v_sum bigint; sh public.bill_shares; line uuid;
 begin
   select id into m2 from public.menu_items where restaurant_id = r and id <> pg_temp.ctx('item') limit 1;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents, diner_id) values ((s->>'order')::uuid, m2, 1, 30, 30, 3000, 3000, (s->'parts'->>0)::uuid) returning id into oi;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, diner_id) values ((s->>'order')::uuid, m2, 1, 3000, 3000, (s->'parts'->>0)::uuid) returning id into oi;
   c := pg_temp.coupon('GRATIS', jsonb_build_object('discountKind', 'free_item', 'freeItemId', m2, 'isAuto', true));
   perform pg_temp.commit_equal(s);
   select sum(coupon_discount_cents) into v_sum from public.bill_shares where table_session_id = (s->>'sid')::uuid and status = 'open';
@@ -591,7 +591,7 @@ begin
   perform public.customer_apply_coupon((pg_temp.share(s)).id, 'REC');
   tx := private.reserve_share_payment(u, (pg_temp.share(s)).id, 'credit_card', 0, gen_random_uuid(), 'simulated');
   perform private.apply_payment_event(tx.id, 'simulated', 'ok-' || tx.id, 'R', 'confirmed', tx.amount_cents);
-  assert (select discount from public.casual_dining_receipts where gateway_transaction_id = tx.id) = 10, 'desconto no recibo';
+  assert (select discount_cents from public.casual_dining_receipts where gateway_transaction_id = tx.id) = 1000, 'desconto no recibo';
   assert (select discount_reason from public.casual_dining_receipts where gateway_transaction_id = tx.id) = 'Cupom', 'com o motivo';
 end $$;
 select pass('o recibo traz o desconto do cupom');

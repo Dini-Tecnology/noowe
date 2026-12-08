@@ -14,8 +14,8 @@ begin
   insert into public.profiles(id) values (cust) on conflict do nothing;
   insert into public.tables(restaurant_id, table_number, seats, status) values (r, 'REV-' || left(gen_random_uuid()::text, 8), 4, 'occupied') returning id into t;
   insert into public.table_sessions(restaurant_id, table_id, status, guest_count, service_model) values (r, t, 'active', 1, 'fine_dining') returning id into s;
-  insert into public.orders(restaurant_id, table_id, table_session_id, customer_id, status, payment_status, total_cents, total_amount, order_type)
-    values (r, t, s, cust, 'preparing', 'pending', 8800, 88, 'dine_in') returning id into o;
+  insert into public.orders(restaurant_id, table_id, table_session_id, customer_id, status, payment_status, total_cents, order_type)
+    values (r, t, s, cust, 'preparing', 'pending', 8800, 'dine_in') returning id into o;
   insert into _c values ('t', t), ('s', s), ('o', o);
   insert into _c select 'base', ('00000000-0000-0000-0000-' || lpad(base::text, 12, '0'))::uuid;
 end $$;

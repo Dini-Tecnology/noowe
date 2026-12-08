@@ -49,8 +49,8 @@ begin
   select id into pa from public.table_session_participants where table_session_id = sid and user_id = a;
   select id into pb from public.table_session_participants where table_session_id = sid and user_id = b;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o1;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, diner_id) values
-    (o1, menu, 1, 20, 20, pa), (o1, menu, 1, 30, 30, pb), (o1, menu, 1, 10, 10, null);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, diner_id) values
+    (o1, menu, 1, 2000, 2000, pa), (o1, menu, 1, 3000, 3000, pb), (o1, menu, 1, 1000, 1000, null);
   insert into _ctx values ('r', r), ('owner', owner_id), ('a', a), ('b', b), ('sid', sid), ('pa', pa), ('pb', pb), ('o1', o1), ('menu', menu), ('table', (tbl->>'id')::uuid);
 end $$;
 
@@ -80,7 +80,7 @@ begin
   assert (select sum(base_cents) from public.bill_shares where table_session_id = sid and status = 'open') = total, 'por pessoa: soma == consumo';
   assert (select count(*) from public.bill_shares where table_session_id = sid and status = 'superseded') = 2, 'rodada anterior foi substituída';
 
-  select oi.id into i2 from public.order_items oi where oi.order_id = (select v from _ctx where k = 'o1') and oi.total_price = 30;
+  select oi.id into i2 from public.order_items oi where oi.order_id = (select v from _ctx where k = 'o1') and oi.total_price_cents = 3000;
   perform public.customer_bill_split_commit(sid, 'by_item', jsonb_build_object('assignments', jsonb_build_array(
     jsonb_build_object('orderItemId', i2, 'participantIds', jsonb_build_array(pa, pb)))), null, gen_random_uuid());
   assert (select sum(base_cents) from public.bill_shares where table_session_id = sid and status = 'open') = 3000, 'por item: item compartilhado soma o valor do item';
@@ -132,7 +132,7 @@ begin
   perform pg_temp.act(b); perform public.customer_open_table_session(tbl->>'qr_code');
   perform pg_temp.act(c); perform public.customer_open_table_session(tbl->>'qr_code');
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 3, 30, 90);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 3, 3000, 9000);
   select total_all into total from private.session_totals(sid);
 
   perform pg_temp.act(a);
@@ -195,8 +195,8 @@ begin
     n := 1 + (random() * 5)::int;
     for k in 1 .. n loop
       amt := 1 + (random() * 60000)::int;
-      insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents, diner_id)
-        values (o, menu, 1, amt::numeric / 100, amt::numeric / 100, amt,
+      insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, diner_id)
+        values (o, menu, 1, amt, amt,
                 case (random() * 2)::int when 0 then pa when 1 then pb else null end);
     end loop;
     select total_all into total from private.session_totals(sid);

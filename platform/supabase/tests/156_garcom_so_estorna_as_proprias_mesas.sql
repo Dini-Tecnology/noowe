@@ -31,7 +31,7 @@ begin
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   -- Pedido lançado pelo garçom 1: a comanda é dele.
   insert into public.orders(restaurant_id, customer_id, table_session_id, waiter_id) values (r, c, sid, w1) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (o, menu, 1, 10, 10, 1000);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 1000, 1000);
   perform public.customer_bill_split_commit(sid, 'equal', '{}', null, gen_random_uuid());
   g := (private.reserve_share_payment(c, (select id from public.bill_shares where table_session_id = sid and status = 'open'), 'pix', 0, gen_random_uuid(), 'asaas')).id;
   update public.gateway_transactions set status = 'completed' where id = g;

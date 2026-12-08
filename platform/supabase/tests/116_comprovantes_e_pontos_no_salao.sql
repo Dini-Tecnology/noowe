@@ -14,11 +14,11 @@ declare
 begin
   insert into auth.users(id, email) values (a, a || '@rc.test');
   insert into public.profiles(id, full_name) values (a, 'Ana Recibo') on conflict (id) do nothing;
-  insert into public.menu_items(restaurant_id, name, price) values (r, 'Hambúrguer RC ' || a, 42.90) returning id into dish;
+  insert into public.menu_items(restaurant_id, name, price_cents) values (r, 'Hambúrguer RC ' || a, 4290) returning id into dish;
   -- Pedido Quick pago no balcão.
   insert into public.orders(restaurant_id, customer_id, status, subtotal_cents, total_cents) values (r, a, 'confirmed', 4290, 4290) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents)
-    values (o, dish, 1, 42.90, 42.90, 4290, 4290);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, dish, 1, 4290, 4290);
   insert into public.gateway_transactions(restaurant_id, order_id, customer_id, provider, payment_method, amount_cents, status, idempotency_key, purpose, created_at, updated_at)
     values (r, o, a, 'manual', 'cash', 4290, 'completed', 'rc-' || a, 'order', now(), now()) returning id into tx;
   -- Mesa com a Ana; o garçom registra o pagamento no salão.
@@ -28,8 +28,8 @@ begin
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   select id into part from public.table_session_participants where table_session_id = sid and user_id = a;
   insert into public.orders(restaurant_id, customer_id, table_session_id, table_id, status) values (r, a, sid, (tbl->>'id')::uuid, 'confirmed') returning id into o2;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents, status)
-    values (o2, dish, 1, 42.90, 42.90, 4290, 4290, 'delivered');
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, status)
+    values (o2, dish, 1, 4290, 4290, 'delivered');
   update public.orders set subtotal_cents = 4290, total_cents = 4290 where id = o2;
   perform pg_temp.act(owner_id);
   perform public.restaurant_upsert_loyalty_config(r, '{"points_enabled": true, "points_per_real": 1, "points_redemption_rate": 0.05, "min_points_for_redemption": 100, "cashback_enabled": false, "cashback_percentage": 0}');

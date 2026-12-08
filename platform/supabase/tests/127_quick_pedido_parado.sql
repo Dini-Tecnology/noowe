@@ -25,8 +25,8 @@ begin
       paid_at, accepted_at, total_cents, subtotal_cents)
     values (r, a, 'quick_service', 'pickup', 'preparing', 'confirmed', 'preparing', now() - interval '13 hours', now() - interval '13 hours', 4000, 4000)
     returning id into paid;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents, status)
-    values (paid, dish, 1, 40, 40, 4000, 4000, 'preparing');
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, status)
+    values (paid, dish, 1, 4000, 4000, 'preparing');
   insert into public.gateway_transactions(restaurant_id, order_id, provider, payment_method, amount_cents, status, idempotency_key, purpose, confirmed_at, created_at, updated_at, customer_id)
     values (r, paid, 'simulated', 'pix', 4000, 'completed', 't127-' || gen_random_uuid(), 'order', now(), now(), now(), a) returning id into tx;
   -- Pago há 1 h: ainda no prazo.
@@ -34,22 +34,22 @@ begin
       paid_at, accepted_at, total_cents, subtotal_cents)
     values (r, a, 'quick_service', 'pickup', 'preparing', 'confirmed', 'preparing', now() - interval '1 hour', now() - interval '1 hour', 4000, 4000)
     returning id into fresh;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents, status)
-    values (fresh, dish, 1, 40, 40, 4000, 4000, 'preparing');
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, status)
+    values (fresh, dish, 1, 4000, 4000, 'preparing');
   -- Sem pagamento e sem validade, criado há 13 h.
   insert into public.orders(restaurant_id, customer_id, service_model, order_type, status, payment_status, fulfillment_status,
       created_at, total_cents, subtotal_cents)
     values (r, a, 'quick_service', 'pickup', 'pending', 'pending', 'received', now() - interval '13 hours', 4000, 4000)
     returning id into unpaid;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents, status)
-    values (unpaid, dish, 1, 40, 40, 4000, 4000, 'pending');
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, status)
+    values (unpaid, dish, 1, 4000, 4000, 'pending');
   -- Pago no balcão há 13 h e parado: o sistema não devolve dinheiro físico.
   insert into public.orders(restaurant_id, customer_id, service_model, order_type, status, payment_status, fulfillment_status,
       paid_at, accepted_at, total_cents, subtotal_cents)
     values (r, a, 'quick_service', 'pickup', 'preparing', 'confirmed', 'preparing', now() - interval '13 hours', now() - interval '13 hours', 4000, 4000)
     returning id into counter;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents, status)
-    values (counter, dish, 1, 40, 40, 4000, 4000, 'preparing');
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, status)
+    values (counter, dish, 1, 4000, 4000, 'preparing');
   insert into public.gateway_transactions(restaurant_id, order_id, provider, payment_method, amount_cents, status, idempotency_key, purpose, confirmed_at, created_at, updated_at, customer_id)
     values (r, counter, 'manual', 'cash', 4000, 'completed', 't127c-' || gen_random_uuid(), 'order', now(), now(), now(), a);
   insert into _ctx values ('r', r), ('a', a), ('paid', paid), ('fresh', fresh), ('unpaid', unpaid), ('tx', tx), ('counter', counter);

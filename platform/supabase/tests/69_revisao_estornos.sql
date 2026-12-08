@@ -24,7 +24,7 @@ begin
   perform pg_temp.act(a); sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   perform pg_temp.act(b); perform public.customer_open_table_session(tbl->>'qr_code');
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, a, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 3, 20, 60);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 3, 2000, 6000);
   perform pg_temp.act(a);
   perform public.customer_bill_split_commit(sid, 'equal', '{}', null, gen_random_uuid());
   foreach u in array array[a, b] loop
@@ -60,8 +60,8 @@ declare r uuid := 'c1000000-0000-4000-8000-000000000002'; c uuid := gen_random_u
 begin
   insert into auth.users(id, email) values (c, c || '@refund.test');
   insert into public.profiles(id) values (c) on conflict do nothing;
-  insert into public.orders(restaurant_id, customer_id, service_model, total_cents, total_amount, discount_cents, payment_status)
-    values (r, c, 'quick_service', p_total, p_total::numeric / 100, p_discount, 'pending') returning * into o;
+  insert into public.orders(restaurant_id, customer_id, service_model, total_cents, discount_cents, payment_status)
+    values (r, c, 'quick_service', p_total, p_discount, 'pending') returning * into o;
   return o;
 end $$;
 create function pg_temp.reserve(o public.orders, p_method text) returns uuid language plpgsql as $$
@@ -183,8 +183,8 @@ do $$
 declare o public.orders := pg_temp.new_order(8000, 2000); t uuid; i1 uuid; i2 uuid; m uuid; j jsonb; rid uuid;
 begin
   select id into m from public.menu_items where restaurant_id = o.restaurant_id limit 1;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (o.id, m, 1, 50, 50, 5000) returning id into i1;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (o.id, m, 1, 50, 50, 5000) returning id into i2;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o.id, m, 1, 5000, 5000) returning id into i1;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o.id, m, 1, 5000, 5000) returning id into i2;
   t := pg_temp.reserve(o, 'pix');
   perform private.apply_payment_event(t, 'asaas', 'evt-i-' || t, 'PAYMENT_RECEIVED', 'confirmed', null);
   update public.orders set fulfillment_status = 'accepted' where id = o.id;

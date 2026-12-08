@@ -25,7 +25,7 @@ select public.restaurant_place_table_order(pg_temp.ctx('table'), jsonb_build_arr
 select ok(exists (select 1 from public.orders where table_session_id = pg_temp.ctx('sid') and customer_id = pg_temp.ctx('a')
   and metadata->>'placed_by_staff' = pg_temp.ctx('w')::text), 'pedido na comanda, em nome do titular, marcado como da equipe');
 select is((select oi.unit_price_cents from public.order_items oi join public.orders o on o.id = oi.order_id where o.table_session_id = pg_temp.ctx('sid') limit 1),
-  (select round(price * 100)::bigint from public.menu_items where id = pg_temp.ctx('dish')), 'preço vem do servidor');
+  (select price_cents from public.menu_items where id = pg_temp.ctx('dish')), 'preço vem do servidor');
 -- Validação de 29/11: o pedido da equipe ficava sem total em centavos (place_order só grava os campos antigos).
 select is((select o.total_cents from public.orders o where o.table_session_id = pg_temp.ctx('sid')),
   (select sum(oi.total_price_cents)::bigint from public.order_items oi join public.orders o on o.id = oi.order_id where o.table_session_id = pg_temp.ctx('sid')),

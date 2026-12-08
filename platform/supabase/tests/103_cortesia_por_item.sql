@@ -20,17 +20,17 @@ begin
   insert into public.profiles(id, full_name) values (a, 'Cora Teste') on conflict (id) do nothing;
   insert into auth.users(id, email) values (b, b || '@cort.test');
   insert into public.profiles(id, full_name) values (b, 'Beto Teste') on conflict (id) do nothing;
-  insert into public.menu_items(restaurant_id, name, price) values (r, 'Prato Cortesia ' || a, 40) returning id into dish;
+  insert into public.menu_items(restaurant_id, name, price_cents) values (r, 'Prato Cortesia ' || a, 4000) returning id into dish;
   perform pg_temp.act(owner_id);
   tbl := public.restaurant_create_table(r, 'test-cort-' || a, 4);
   tbl2 := public.restaurant_create_table(r, 'test-cort2-' || a, 4);
   perform pg_temp.act(a);
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   insert into public.orders(restaurant_id, customer_id, table_session_id, status) values (r, a, sid, 'confirmed') returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents)
-    values (o, dish, 1, 40, 40, 4000, 4000) returning id into i1;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents)
-    values (o, dish, 1, 40, 40, 4000, 4000) returning id into i2;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, dish, 1, 4000, 4000) returning id into i1;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    values (o, dish, 1, 4000, 4000) returning id into i2;
   update public.orders set subtotal_cents = 8000, total_cents = 8000 where id = o;
   perform pg_temp.act(b);
   sid2 := (public.customer_open_table_session(tbl2->>'qr_code')->>'tableSessionId')::uuid;

@@ -16,8 +16,8 @@ begin
     'cnpj', '12.345.678/0001-23', 'razaoSocial', 'Casa LTDA', 'stateCode', 'SP', 'regimeTributario', 'simples_nacional',
     'taxDefaults', jsonb_build_object('ncm', '21069090', 'cfop', '5405', 'icms_origem', '0', 'icms_situacao_tributaria', '500',
       'pis_situacao_tributaria', '49', 'cofins_situacao_tributaria', '49')), 'ntaas_tok');
-  insert into public.menu_items(restaurant_id, name, price) values (r, 'Sem CFOP', 1000) returning id into plain;
-  insert into public.menu_items(restaurant_id, name, price, cfop) values (r, 'CFOP próprio', 1000, '5101') returning id into own;
+  insert into public.menu_items(restaurant_id, name, price_cents) values (r, 'Sem CFOP', 100000) returning id into plain;
+  insert into public.menu_items(restaurant_id, name, price_cents, cfop) values (r, 'CFOP próprio', 100000, '5101') returning id into own;
   insert into public.fiscal_documents(restaurant_id, external_ref, snapshot)
     values (r, 'test-fx-' || gen_random_uuid(), jsonb_build_object(
       'lines', jsonb_build_array(

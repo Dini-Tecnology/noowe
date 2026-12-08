@@ -114,7 +114,7 @@ begin
   assert private.plan_orders_used(r, v_from, now() + interval '1 hour') = used + 2, 'cada envio conta 1';
   select id into menu from public.menu_items where restaurant_id = r limit 1;
   insert into public.orders(restaurant_id, customer_id) values (r, c) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, status) values (o, menu, 1, 10, 10, 'cancelled');
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, status) values (o, menu, 1, 1000, 1000, 'cancelled');
   assert private.plan_orders_used(r, v_from, now() + interval '1 hour') = used + 2, 'cancelado não conta';
   -- Pedido feito na espera é um pedido. Entrar na fila, sem pedir, não conta (resposta 25).
   insert into public.waitlist_entries(restaurant_id, customer_id, customer_name, party_size, position, status) values (r, c, 'Ana', 2, 1, 'seated');

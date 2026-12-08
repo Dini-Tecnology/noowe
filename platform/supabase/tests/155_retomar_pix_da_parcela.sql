@@ -23,7 +23,7 @@ begin
   perform pg_temp.act(c);
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, c, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (o, menu, 1, p_cents::numeric / 100, p_cents::numeric / 100, p_cents);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, p_cents, p_cents);
   perform public.customer_bill_split_commit(sid, 'equal', '{}', null, gen_random_uuid());
   select * into sh from public.bill_shares where table_session_id = sid and status = 'open';
   return private.reserve_share_payment(c, sh.id, p_method, p_tip, gen_random_uuid(), 'asaas');

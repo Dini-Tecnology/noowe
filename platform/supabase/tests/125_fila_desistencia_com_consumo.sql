@@ -9,8 +9,8 @@ begin
   insert into auth.users(id, email) values (a, a || '@e24.test');
   insert into public.waitlist_entries(restaurant_id, customer_id, customer_name, party_size, status, position, created_at, updated_at)
     values (r, a, 'Heitor', 2, 'waiting', 99, now(), now()) returning id into w;
-  insert into public.orders(restaurant_id, customer_id, waitlist_entry_id, status, payment_status, total_cents, total_amount)
-    values (r, a, w, 'confirmed', 'pending', 3200, 32) returning id into o;
+  insert into public.orders(restaurant_id, customer_id, waitlist_entry_id, status, payment_status, total_cents)
+    values (r, a, w, 'confirmed', 'pending', 3200) returning id into o;
   update public.waitlist_entries set status = 'cancelled' where id = w;
   insert into _ctx values ('a', a), ('w', w), ('o', o);
 end $$;

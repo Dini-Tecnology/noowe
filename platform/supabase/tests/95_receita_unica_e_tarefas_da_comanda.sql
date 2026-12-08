@@ -18,8 +18,8 @@ begin
   insert into public.profiles(id) values (cust) on conflict do nothing;
   insert into public.tables(restaurant_id, table_number, seats, status) values (r, 'R95-' || left(gen_random_uuid()::text, 8), 4, 'occupied') returning id into t;
   insert into public.table_sessions(restaurant_id, table_id, status, guest_count, service_model) values (r, t, 'active', 1, 'fine_dining') returning id into s;
-  insert into public.orders(restaurant_id, table_id, table_session_id, customer_id, status, payment_status, total_cents, total_amount, order_type)
-    values (r, t, s, cust, 'preparing', 'pending', 8800, 88, 'dine_in') returning id into o;
+  insert into public.orders(restaurant_id, table_id, table_session_id, customer_id, status, payment_status, total_cents, order_type)
+    values (r, t, s, cust, 'preparing', 'pending', 8800, 'dine_in') returning id into o;
   insert into public.staff_tasks(restaurant_id, kind, task_type, title, dedupe_key, audience_roles, order_id, table_id)
     values (r, 'order.created', 'action', 'Novo pedido: Mesa 95', 'order.created:' || o, array['waiter']::public.user_roles_role_enum[], o, t);
   -- A abertura da mesa já gera a tarefa "table.opened:<sessão>".

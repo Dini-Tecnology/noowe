@@ -21,12 +21,12 @@ begin
   insert into public.table_sessions(restaurant_id, table_id, status, guest_count, service_model) values (r, t, 'active', 1, 'casual_dining') returning id into s;
   insert into public.orders(restaurant_id, table_id, table_session_id, customer_id, status, payment_status, service_model)
     values (r, t, s, a, 'confirmed', 'pending', 'casual_dining') returning id into o;
-  insert into public.menu_items(restaurant_id, name, price, course) values (r, 'Entrada 123', 30, 'starter') returning id into starter;
-  insert into public.menu_items(restaurant_id, name, price, course) values (r, 'Principal 123', 90, 'main') returning id into main;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents, course)
-    values (o, starter, 1, 30, 30, 3000, 3000, 'starter') returning id into i_starter;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, unit_price_cents, total_price_cents, course)
-    values (o, main, 1, 90, 90, 9000, 9000, 'main') returning id into i_main;
+  insert into public.menu_items(restaurant_id, name, price_cents, course) values (r, 'Entrada 123', 3000, 'starter') returning id into starter;
+  insert into public.menu_items(restaurant_id, name, price_cents, course) values (r, 'Principal 123', 9000, 'main') returning id into main;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, course)
+    values (o, starter, 1, 3000, 3000, 'starter') returning id into i_starter;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents, course)
+    values (o, main, 1, 9000, 9000, 'main') returning id into i_main;
   insert into _ctx values ('r', r), ('owner', 'c1000000-0000-4000-8000-000000000001'), ('o', o), ('starter', i_starter), ('main', i_main);
 end $$;
 

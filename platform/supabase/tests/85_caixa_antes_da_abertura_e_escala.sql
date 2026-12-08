@@ -99,7 +99,7 @@ begin
   perform pg_temp.act(c);
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, c, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (o, menu, 1, 30, 30, 3000);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 3000, 3000);
   perform pg_temp.act(pg_temp.ctx('dono'));
   res := public.restaurant_record_bill_payment(sid, 'cash', gen_random_uuid(), 3000);
   tx := (res->>'transactionId')::uuid;

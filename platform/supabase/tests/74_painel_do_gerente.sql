@@ -75,8 +75,8 @@ reset role;
 do $$
 declare sid uuid;
 begin
-  insert into public.cash_register_sessions(restaurant_id, status, opened_at, opened_by, opening_balance, opening_cents, expected_balance, expected_cents)
-    values ((select v from _ctx where k='r'), 'open', now(), (select v from _ctx where k='gerente'), 0, 0, 0, 0);
+  insert into public.cash_register_sessions(restaurant_id, status, opened_at, opened_by, opening_cents, expected_cents)
+    values ((select v from _ctx where k='r'), 'open', now(), (select v from _ctx where k='gerente'), 0, 0);
 end $$;
 set local role authenticated;
 do $$

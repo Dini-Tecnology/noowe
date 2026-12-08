@@ -67,8 +67,8 @@ begin
   -- Fora da nota.
   perform private.apply_payment_event(p, 'asaas', 'ok-' || p, 'RECEIVED', 'confirmed', 3099);
   delete from public.fiscal_documents where order_id = o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents)
-    select o, id, 1, 30, 30, 3000 from public.menu_items where restaurant_id = pg_temp.ctx('r') limit 1;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents)
+    select o, id, 1, 3000, 3000 from public.menu_items where restaurant_id = pg_temp.ctx('r') limit 1;
   d := private.fiscal_enqueue_order(o);
   assert (select sum((x->>'weightCents')::bigint) from public.fiscal_documents f2, jsonb_array_elements(f2.snapshot->'payments') x where f2.id = d) = 3000, 'fora da nota do restaurante';
   assert private.fiscal_paid_cents('order', o) = 3000, 'venda para o fisco, sem a taxa';
@@ -101,7 +101,7 @@ begin
   perform pg_temp.act(c);
   sid := (public.customer_open_table_session(tbl->>'qr_code')->>'tableSessionId')::uuid;
   insert into public.orders(restaurant_id, customer_id, table_session_id) values (r, c, sid) returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, total_price_cents) values (o, menu, 1, 30, 30, 3000);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 3000, 3000);
   perform public.customer_bill_split_commit(sid, 'equal', '{}', null, gen_random_uuid());
   select * into sh from public.bill_shares where table_session_id = sid and status = 'open';
   t := private.reserve_share_payment(c, sh.id, 'credit_card', 0, gen_random_uuid(), 'asaas');

@@ -28,7 +28,7 @@ begin
   insert into public.user_roles(user_id, restaurant_id, role) values (m, r, 'manager'), (w, r, 'waiter'), (both_roles, r, 'owner'), (both_roles, r, 'waiter');
   select id into menu from public.menu_items where restaurant_id = r limit 1;
   insert into public.orders(restaurant_id, customer_id, order_type) values (r, c, 'dine_in') returning id into o;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (o, menu, 1, 100, 100);
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (o, menu, 1, 10000, 10000);
   insert into _ctx values ('order', o);
 end $$;
 

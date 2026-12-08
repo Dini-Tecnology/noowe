@@ -25,7 +25,7 @@ begin
 
   -- Com consumo: saldo > 0, só da própria pessoa, e sair é recusado (P0004).
   insert into public.orders(restaurant_id,customer_id,table_session_id) values(r,b,sid) returning id into o;
-  insert into public.order_items(order_id,menu_item_id,quantity,unit_price,total_price) values(o,menu,1,20,20);
+  insert into public.order_items(order_id,menu_item_id,quantity,unit_price_cents,total_price_cents) values(o,menu,1,2000,2000);
   bal := public.customer_my_table_balance(sid);
   assert (bal->>'owedCents')::bigint > 0 and (bal->>'hasConsumption')::boolean, 'consumo gera saldo';
   begin

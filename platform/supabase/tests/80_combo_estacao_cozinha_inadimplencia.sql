@@ -10,8 +10,8 @@ begin
   insert into auth.users(id, email) values (ck, ck || '@f.test'), (bm, bm || '@f.test'), (ch, ch || '@f.test'), (w, w || '@f.test'), (cust, cust || '@f.test');
   insert into public.profiles(id) values (ck), (bm), (ch), (w), (cust) on conflict do nothing;
   insert into public.user_roles(user_id, restaurant_id, role, is_active) values (ck, r, 'cook', true), (bm, r, 'barman', true), (ch, r, 'chef', true), (w, r, 'waiter', true);
-  insert into public.orders(restaurant_id, customer_id, status, payment_status, total_cents, total_amount, order_type)
-    values (r, cust, 'pending', 'pending', 2500, 25, 'pickup') returning id into o;
+  insert into public.orders(restaurant_id, customer_id, status, payment_status, total_cents, order_type)
+    values (r, cust, 'pending', 'pending', 2500, 'pickup') returning id into o;
   insert into _c values ('r', r), ('ck', ck), ('bm', bm), ('ch', ch), ('w', w), ('cust', cust), ('o', o);
 end $$;
 grant select on _c to authenticated;
@@ -23,7 +23,7 @@ declare st uuid := gen_random_uuid(); mi uuid; it public.order_items;
 begin
   select m.id into mi from public.menu_items m where m.restaurant_id = pg_temp.c('r') limit 1;
   update public.menu_items set station_id = st where id = mi;
-  insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price) values (pg_temp.c('o'), mi, 1, 25, 25) returning * into it;
+  insert into public.order_items(order_id, menu_item_id, quantity, unit_price_cents, total_price_cents) values (pg_temp.c('o'), mi, 1, 2500, 2500) returning * into it;
   assert it.station_id = st, 'estação gravada: ' || coalesce(it.station_id::text, 'vazia');
 end $$;
 select pass('o item do pedido grava a estação do cardápio');
@@ -108,15 +108,14 @@ begin
   insert into public.menu_categories(restaurant_id, name) values (r, 'Burgers') returning id into cb;
   insert into public.menu_categories(restaurant_id, name) values (r, 'Acompanhamentos') returning id into ca;
   insert into public.menu_categories(restaurant_id, name) values (r, 'Bebidas') returning id into cd;
-  insert into public.menu_items(restaurant_id, category_id, name, price, is_available) values (r, cb, 'X', 40, true) returning id into i1;
-  insert into public.menu_items(restaurant_id, category_id, name, price, is_available) values (r, ca, 'Y', 20, true) returning id into i2;
-  insert into public.menu_items(restaurant_id, category_id, name, price, is_available) values (r, cd, 'Z', 10, true) returning id into i3;
+  insert into public.menu_items(restaurant_id, category_id, name, price_cents, is_available) values (r, cb, 'X', 4000, true) returning id into i1;
+  insert into public.menu_items(restaurant_id, category_id, name, price_cents, is_available) values (r, ca, 'Y', 2000, true) returning id into i2;
+  insert into public.menu_items(restaurant_id, category_id, name, price_cents, is_available) values (r, cd, 'Z', 1000, true) returning id into i3;
   perform pg_temp.act(pg_temp.c('cust'));
   j := public.customer_order_custom_combo(r, i1, i2, i3);
   assert (j->>'total_amount')::numeric = 59.50, 'R$ 70 com 15% de desconto: ' || j::text;
   select * into o from public.orders where id = (j->>'id')::uuid;
-  assert o.total_amount = 59.50, 'o pedido fica com o valor: ' || o.total_amount;
-  assert o.total_cents is null or o.total_cents = 5950, 'centavos iguais: ' || o.total_cents;
+  assert o.total_cents = 5950, 'o pedido fica com o valor: ' || o.total_cents;
   assert o.special_instructions like '%-15%', 'o texto acompanha: ' || coalesce(o.special_instructions, '');
 end $$;
 select pass('o desconto do combo vem do parâmetro do restaurante');
