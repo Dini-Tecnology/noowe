@@ -23,6 +23,7 @@ import {
   CreditCard,
   Smartphone,
   Check,
+  Lock,
 } from 'lucide-react-native';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { supabaseApiAdapter } from '@okinawa/shared/services/supabase-api';
@@ -80,7 +81,11 @@ interface ToggleItem {
 }
 
 /** Recurso de plano de cada chave (as demais não dependem do plano). */
-const PLAN_FEATURE_BY_TOGGLE: Partial<Record<string, string>> = { onlineReservations: 'reservations', waitlist: 'waitlist' };
+const PLAN_FEATURE_BY_TOGGLE: Partial<Record<string, string>> = {
+  onlineReservations: 'reservations',
+  waitlist: 'waitlist',
+  journeyReservation: 'reservations',
+};
 
 const CHANNEL_ITEMS: ToggleItem[] = [
   {
@@ -251,24 +256,30 @@ export default function ConfigExperienceScreen() {
     });
   };
 
-  const toggle = (key: ToggleKey) => {
-    // F31: o recurso fora do plano não liga (o servidor também recusa). Desligar sempre pode.
+  // F31: recurso fora do plano aparece desligado e com cadeado, e não liga (o servidor também recusa).
+  const isLocked = (key: string) => {
     const feature = PLAN_FEATURE_BY_TOGGLE[key];
-    if (feature && !prefsRef.current[key] && planGate(planLocks, feature, role ?? '') !== 'open') {
-      Alert.alert('Fora do plano', 'Este recurso não está incluído no plano atual. Faça o upgrade em Módulos e plano.');
-      return;
-    }
+    return !!feature && planGate(planLocks, feature, role ?? '') !== 'open';
+  };
+  const warnLocked = () =>
+    Alert.alert('Fora do plano', 'Este recurso não está incluído no plano atual. Faça o upgrade em Módulos e plano.');
+
+  const toggle = (key: ToggleKey) => {
+    if (isLocked(key)) return warnLocked();
     updatePrefs({ [key]: !prefsRef.current[key] });
   };
 
   const toggleJourney = (key: JourneyKey) => {
+    if (isLocked(key)) return warnLocked();
     updatePrefs({ [key]: !prefsRef.current[key] });
   };
 
   const journeyActive = useMemo(
-    () => JOURNEY_STAGES.filter((stage) => prefs[stage.key]).length,
-    [prefs],
+    () => JOURNEY_STAGES.filter((stage) => prefs[stage.key] && !isLocked(stage.key)).length,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- isLocked lê planLocks e role
+    [prefs, planLocks, role],
   );
+  const reservationsLocked = isLocked('onlineReservations');
 
   return (
     <V2Shell
@@ -317,7 +328,8 @@ export default function ConfigExperienceScreen() {
             {journeyOpen ? (
               <View style={[styles.journeyList, { borderColor: colors.border, backgroundColor: colors.card }]}>
                 {JOURNEY_STAGES.map((stage, index) => {
-                  const active = prefs[stage.key];
+                  const locked = isLocked(stage.key);
+                  const active = prefs[stage.key] && !locked;
                   const Icon = stage.Icon;
                   return (
                     <TouchableOpacity
@@ -339,6 +351,7 @@ export default function ConfigExperienceScreen() {
                         {stage.step}
                       </Text>
                       <Text style={[styles.journeyLabel, { color: colors.foreground }]}>{stage.label}</Text>
+                      {locked ? <Lock size={14} color={colors.foregroundSecondary} style={{ marginRight: 8 }} /> : null}
                       <View
                         style={[
                           styles.journeyCheck,
@@ -362,6 +375,7 @@ export default function ConfigExperienceScreen() {
               <ToggleRow
                 key={item.key}
                 item={item}
+                locked={isLocked(item.key)}
                 value={prefs[item.key]}
                 onToggle={() => toggle(item.key)}
                 colors={colors}
@@ -375,6 +389,7 @@ export default function ConfigExperienceScreen() {
               <ToggleRow
                 key={item.key}
                 item={item}
+                locked={isLocked(item.key)}
                 value={prefs[item.key]}
                 onToggle={() => toggle(item.key)}
                 colors={colors}
@@ -388,6 +403,7 @@ export default function ConfigExperienceScreen() {
               <ToggleRow
                 key={item.key}
                 item={item}
+                locked={isLocked(item.key)}
                 value={prefs[item.key]}
                 onToggle={() => toggle(item.key)}
                 colors={colors}
@@ -417,7 +433,14 @@ export default function ConfigExperienceScreen() {
               />
             </TouchableOpacity>
 
-            {reservationOpen ? (
+            {reservationOpen && reservationsLocked ? (
+              <View style={[styles.card, styles.row, { borderColor: colors.border, backgroundColor: colors.card }]}>
+                <Lock size={16} color={colors.foregroundSecondary} />
+                <Text style={[styles.rowSub, { color: colors.foregroundSecondary, flex: 1 }]}>
+                  Reservas não estão no plano atual. Faça o upgrade em Módulos e plano.
+                </Text>
+              </View>
+            ) : reservationOpen ? (
               <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.card }]}>
                 <StepperRow
                   label="Antecedência máxima (dias)"
@@ -465,8 +488,10 @@ function ToggleRow({
   colors,
   showDivider,
   hideIcon = false,
+  locked = false,
 }: {
   item: ToggleItem;
+  locked?: boolean;
   value: boolean;
   onToggle: () => void;
   colors: ReturnType<typeof useColors>;
@@ -488,10 +513,13 @@ function ToggleRow({
       ) : null}
       <View style={{ flex: 1 }}>
         <Text style={[styles.rowTitle, { color: colors.foreground }]}>{item.label}</Text>
-        <Text style={[styles.rowSub, { color: colors.foregroundSecondary }]}>{item.subtitle}</Text>
+        <Text style={[styles.rowSub, { color: colors.foregroundSecondary }]}>
+          {locked ? 'Fora do plano · Fazer upgrade' : item.subtitle}
+        </Text>
       </View>
+      {locked ? <Lock size={16} color={colors.foregroundSecondary} style={{ marginRight: 8 }} /> : null}
       <Switch
-        value={value}
+        value={value && !locked}
         onValueChange={onToggle}
         trackColor={{ false: colors.border, true: `${colors.primary}80` }}
         thumbColor={value ? colors.primary : colors.foregroundSecondary}
