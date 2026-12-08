@@ -6,6 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 import customerBackend from '../../services/customer-backend';
+import { SavedTaxDocumentCard } from '../../components/payment/SavedTaxDocumentCard';
 
 export default function PrivacyScreen({ navigation }: any) {
   const colors = useColors();
@@ -52,6 +53,9 @@ export default function PrivacyScreen({ navigation }: any) {
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <Text style={styles.subtitle}>Consulte, exporte ou solicite a exclusão dos seus dados.</Text>
+
+        {/* F19: o CPF salvo para a nota é dado pessoal, então aparece (e se apaga) aqui. */}
+        <SavedTaxDocumentCard />
 
         <TouchableOpacity style={[styles.row, !policy && styles.rowDisabled]} onPress={() => policy && Linking.openURL(policy)} disabled={!policy} accessibilityRole="button">
           <Ionicons name="document-text-outline" size={20} color={colors.primary} />
