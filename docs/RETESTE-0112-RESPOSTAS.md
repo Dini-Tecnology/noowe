@@ -44,7 +44,7 @@ Cada item tem um de três níveis de evidência:
 - **F20:** aparecem "Retire no balcão — pedido express" e "Valor do Pix: R$ 35,20".
 - **F32:** o pedido sem pagamento não tem "Ver comprovante". [Print](reteste-0812/F32-sem-comprovante.png).
 - **F37:** "★ Avaliar pedido" aparece no pedido pago. [Print](reteste-0812/F37-avaliar-pedido.png).
-- **F38 (no banco, como cliente):** as três recusas dizem o motivo. Fora do horário não dá para provocar, porque a unidade abre das 00:00 às 23:59. A mensagem na tela do app não foi conferida.
+- **F38 (no banco, como cliente):** as três recusas dizem o motivo. O caso do PDF, horário fora da grade, foi conferido na QA · Casual e Quick (23:00): "Este horário não está disponível para reserva."; esse caso não tem teste pgTAP. A mensagem na tela do app não foi conferida.
 - **CPF:** aparece mascarado ("•••.973.318-••") em Métodos de pagamento e na tela de pagamento. [Print](reteste-0812/F19-cpf-em-metodos.png).
 
 ### Falhou em Release e foi corrigido (esperam o próximo build)
