@@ -34,15 +34,15 @@ do $$ declare rid uuid := (select v from _ctx where k = 'antigo'); begin
 end $$;
 select is((select status from public.payment_refunds where id = (select v from _ctx where k = 'antigo')), 'failed', 'passado o prazo desde o começo da espera, falha');
 
--- 3. Cartão com crédito daqui a 30 dias: adia para o dia seguinte ao crédito e não falha antes dele.
+-- 3. Cartão com crédito daqui a 30 dias: tenta de novo no dia seguinte, sem esperar o crédito
+--    (depois de recebida, a cobrança passa a exigir saldo no Asaas).
 do $$ declare rid uuid := pg_temp.refund('1 hour', (now() at time zone 'America/Sao_Paulo')::date + 30); begin
-  update public.payment_refunds set waiting_since = now() - interval '10 days' where id = rid;
   perform public.service_refund_record(rid, 'deferred', 'próximo dia');
   insert into _ctx values ('d30', rid);
 end $$;
-select is((select status from public.payment_refunds where id = (select v from _ctx where k = 'd30')), 'pending', 'crédito futuro: não falha antes do crédito');
+select is((select status from public.payment_refunds where id = (select v from _ctx where k = 'd30')), 'pending', 'crédito futuro: continua na fila');
 select is((select (next_attempt_at at time zone 'America/Sao_Paulo')::date from public.payment_refunds where id = (select v from _ctx where k = 'd30')),
-  (now() at time zone 'America/Sao_Paulo')::date + 31, 'tenta de novo no dia seguinte ao crédito');
+  (now() at time zone 'America/Sao_Paulo')::date + 1, 'tenta de novo no dia seguinte, não no crédito');
 
 -- 4. Sem saldo: a espera também conta do começo, não da criação.
 do $$ declare rid uuid := pg_temp.refund('6 days'); begin
