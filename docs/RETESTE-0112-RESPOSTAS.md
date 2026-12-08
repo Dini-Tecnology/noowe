@@ -4,6 +4,36 @@ Estado em 06/12. Migrations `20261206100000` a `20261206220000` (e as duas de 30
 
 Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13), `20261207100000` (saída da mesa avisa quem ficou), `20261207170000` (F22, reserva e fila pela política), `20261207180000` (F35, valor de quem saiu) e `20261207190000` (F35, duas saídas seguidas). Os consertos de app de 07/12 à noite (F06, F24, F05/F36, F13, F29, F30) só chegam ao TestFlight nos próximos builds (cliente 36, restaurante 26).
 
+## Builds 28 (restaurante) e 38 (cliente) — 08/12, tarde
+
+O que entra nestes builds e o que mudou no servidor desde os builds 27/37:
+
+### Corrigido
+- **F02 (estorno parcial):** a espera conta de quando começou (`waiting_since`), não da criação do estorno, e respeita a data de crédito do cartão. Um estorno que falhou pode ser reenviado pela gerência, com registro em `audit_log` (`93eb8b92`). Os três estornos parciais pendentes (R$ 4,50, R$ 35,65 e R$ 18,00) agora **ficam adiados** em vez de falhar: `pending`, próxima tentativa 09/12 às 06:00 (Brasília). O Asaas ainda responde "só no próximo dia"; o chamado ao suporte segue aberto.
+- **F21 (dinheiro só em centavos):** todas as funções do banco leem e gravam centavos (`3fb8ec69`), e as colunas em reais das 20 tabelas foram removidas (migration `20261208160000`). As respostas das funções mantêm os campos em reais para os apps, calculados a partir dos centavos. O pgTAP completo passou antes e depois da remoção.
+- **F22:** as 7 funções que comparavam com `quick_service` leem a política do restaurante (`1d72bb6c`).
+- **F27:** o CEP da conta de recebimento preenche endereço e bairro (`d85a97d3`).
+- **F38:** o caso "fora da grade" ganhou teste pgTAP (`f8b3e904`).
+- **Comanda:** sem pessoa na mesa, o cabeçalho não diz "0 pessoas" (`73860273`).
+- **Quick com Pix pendente:** o detalhe mostra o valor do Pix com a gorjeta (`52c1d109`).
+- **Busca:** termo com acento acha o restaurante no Release (`805d286f`). [Print](reteste-0812/B38-busca-com-acento.png).
+- **Conta:** item novo derruba a parcela aberta com o valor antigo (`85c7e0fc`).
+
+### Conferido em Release (build 38 no simulador)
+- Busca com acento. [Print](reteste-0812/B38-busca-com-acento.png).
+- Pedido Quick no cartão: total pago correto. [Print](reteste-0812/B38-quick-cartao-total-pago.png).
+- Restaurante 28: abre como dono, painel e mapa de mesas carregam depois da remoção das colunas em reais.
+
+### Seção 6 — cartão de recusa
+O cartão salvo Mastercard final 3151 (o número de recusa documentado pelo Asaas) foi **aprovado** pelo sandbox: pedido `8c010fc1`, R$ 97,90, código 58HTRZ. O sandbox não recusou, então a mensagem de "falha do provedor" não pôde ser vista. O cartão de recusa novo (Visa) pede CPF do titular, que não digito; fica para o Bruno.
+
+### Pendente
+- **F02:** resultado da tentativa de 09/12 e resposta do suporte do Asaas.
+- **MX-10:** em 10/12, ver o que acontece com a fatura do R5, que está sem CNPJ.
+- **F26:** só em iPhone real (modo avião).
+- **Privacidade e Termos:** faltam `EXPO_PUBLIC_PRIVACY_POLICY_URL` e `EXPO_PUBLIC_TERMS_URL`.
+- Itens da rodada 3 (R20–R26, R03c, G-04, R08) não foram refeitos na tela.
+
 ## Reteste em Release (08/12)
 
 O TestFlight não roda no simulador. Por isso os dois apps foram compilados em **Release** no simulador (iPhone 17 Pro), a partir do mesmo código dos builds 36 (cliente) e 26 (restaurante). Cada item foi refeito na tela, como no PDF, e conferido no banco Noowe. Prints em `reteste-0812/`.
