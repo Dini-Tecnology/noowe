@@ -86,6 +86,7 @@ export const ACTION_LABEL: Record<string, string> = {
   'payment.refund_awaiting_balance': 'Estorno aguardando saldo',
   'fiscal.discarded_after_refund': 'Nota descartada após estorno',
   'order_item.returned_to_station': 'Item devolvido à estação',
+  refund_requeued: 'Estorno reenviado',
 };
 
 /** Ação nova que ainda não tem nome aqui aparece legível, sem pontos nem sublinhados. */

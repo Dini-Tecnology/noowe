@@ -21,4 +21,5 @@ test('F11: ações que apareceram crus no reteste têm nome', () => {
   expect(auditActionLabel('quick_order.not_picked_up')).toBe('Pedido não retirado');
   expect(auditActionLabel('bill.left_unpaid')).toBe('Saiu da mesa sem pagar');
   expect(auditActionLabel('order_item.returned_to_station')).toBe('Item devolvido à estação');
+  expect(auditActionLabel('refund_requeued')).toBe('Estorno reenviado');
 });

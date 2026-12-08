@@ -11,6 +11,7 @@ import {
   Download,
   Trash2,
   LogOut,
+  Lock,
 } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
@@ -243,6 +244,12 @@ export function ConfigHubContent({ compact = false }: ConfigHubContentProps) {
       Icon: LayoutGrid,
       color: colors.warning,
       onPress: () => openModule('ConfigFloor'),
+    },
+    {
+      label: 'Auditoria',
+      Icon: Lock,
+      color: colors.primary,
+      onPress: () => openModule('Audit'),
     },
   ];
 
