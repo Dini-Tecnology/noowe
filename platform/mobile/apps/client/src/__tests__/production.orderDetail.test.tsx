@@ -39,10 +39,12 @@ jest.mock('../services/customer-backend', () => ({ __esModule: true, default: {
   startPayment: jest.fn(),
   cancelOrder: jest.fn(),
   getReceiptIdForOrder: () => mockReceiptId(),
+  getPendingChargeCents: () => mockPendingCharge(),
   getReceipt: () => Promise.resolve({ total: 32, tip: 3.2, chargedCents: 3619 }),
   getTableBill: () => Promise.resolve({ participants: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }] }),
 } }));
 const mockReceiptId = jest.fn().mockResolvedValue(null);
+const mockPendingCharge = jest.fn().mockResolvedValue(null);
 
 jest.mock('../services/saved-cards', () => ({ savedCards: {
   list: () => Promise.resolve([{ id: 'card-9', brand: 'visa', lastFour: '2220', isDefault: true }]),
@@ -180,6 +182,14 @@ describe('OrderDetail — acompanhamento do Quick Service (ADR-013)', () => {
     const { view, client } = await renderQuick(quickOrder({ paymentStatus: 'pending', fulfillmentStatus: 'received', status: 'pending' }));
     expect(view.getByText('Aguardando pagamento')).toBeTruthy();
     expect(view.getByLabelText('Retomar pagamento')).toBeTruthy();
+    client.clear();
+  });
+
+  it('Pix pendente: o total é o valor do Pix, com a gorjeta (reteste 08/12)', async () => {
+    mockPendingCharge.mockResolvedValueOnce(3520);
+    const { view, client } = await renderQuick(quickOrder({ total: 32, paymentStatus: 'pending', fulfillmentStatus: 'received', status: 'pending' }));
+    expect(await view.findByText('Valor do Pix')).toBeTruthy();
+    expect(view.getByText(/R\$\s35,20/)).toBeTruthy();
     client.clear();
   });
 

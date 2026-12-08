@@ -111,6 +111,12 @@ export default function OrderDetailScreen({ route, navigation }: any) {
     },
     enabled: pickupSteps && query.data?.paymentStatus === 'confirmed',
   });
+  // Pix pendente: o valor cobrado (com a gorjeta) só existe na cobrança, lido do servidor.
+  const pendingCharge = useQuery({
+    queryKey: ['orders', orderId, 'pending-charge', query.dataUpdatedAt],
+    queryFn: () => customerBackend.getPendingChargeCents(orderId),
+    enabled: pickupSteps && query.data?.paymentStatus === 'pending',
+  });
   const resumePix = useMutation({
     mutationFn: () => customerBackend.startPayment({ orderId, restaurantId: query.data!.restaurantId, paymentMethod: 'pix', keepTip: true }),
     onSuccess: (payment) => {
@@ -292,6 +298,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
   const order = query.data;
   // Quick Service (ADR-013 §2.2): Pago → Aceito → Em preparo → Pronto → Retirado, mais os terminais.
   const quick = pickupSteps ? quickTrackingStep(order) : null;
+  const pixCents = quick?.awaitingPayment ? (resumedPix?.amountCents ?? pendingCharge.data ?? null) : null;
   // Aguardando pagamento ou terminal (cancelado/não retirado): nenhuma etapa fica "atual".
   const currentStepIndex = quick
     ? quick.stepIndex
@@ -496,8 +503,9 @@ export default function OrderDetailScreen({ route, navigation }: any) {
             </View>
 
             <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>{paidReceipt.data?.chargedCents != null ? 'Total pago' : 'Total'}</Text>
-              <Text style={styles.totalValue}>{paidReceipt.data?.chargedCents != null ? moneyCents(paidReceipt.data.chargedCents) : money(order.total)}</Text>
+              <Text style={styles.totalLabel}>{paidReceipt.data?.chargedCents != null ? 'Total pago' : pixCents != null ? 'Valor do Pix' : 'Total'}</Text>
+              <Text style={styles.totalValue}>{paidReceipt.data?.chargedCents != null ? moneyCents(paidReceipt.data.chargedCents)
+                : pixCents != null ? moneyCents(pixCents) : money(order.total)}</Text>
             </View>
 
             {tableName && (

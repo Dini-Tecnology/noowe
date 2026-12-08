@@ -754,6 +754,7 @@ export interface CustomerBackend {
   getReceipt(receiptId: string): Promise<DigitalReceipt>;
   /** Comprovante do servidor para um pedido (Quick) ou para a mesa do pedido; nulo antes de o pagamento confirmar. */
   getReceiptIdForOrder(orderId: string): Promise<string | null>;
+  getPendingChargeCents(orderId: string): Promise<number | null>;
   getOrderFiscal(orderId: string): Promise<ReceiptFiscal>;
   getLatestReviewableOrder(restaurantId: string): Promise<string | null>;
   updateReview(id: string, input: { rating: number; comment?: string }): Promise<void>;
@@ -2220,6 +2221,12 @@ export const customerBackend: CustomerBackend = {
     const { data, error } = await (getSupabaseClient() as any).rpc('customer_receipt_for_order', { p_order_id: orderId });
     if (error) throw error;
     return typeof data === 'string' && data ? data : null;
+  },
+
+  async getPendingChargeCents(orderId) {
+    const { data, error } = await (getSupabaseClient() as any).rpc('customer_order_pending_charge', { p_order_id: orderId });
+    if (error) throw error;
+    return data == null ? null : Number(data);
   },
 
   async getOrderFiscal(orderId) {
