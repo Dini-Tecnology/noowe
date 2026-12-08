@@ -4,10 +4,8 @@
 --   b) busca da linha de política/config pela chave do modelo;
 --   c) guarda sobre o modelo gravado no próprio pedido. Não troca por origin_type='counter' porque o caminho
 --      legado customer_place_order ainda pode gravar pedido Quick sem origin_type.
--- Restam ramificações (d) que pedem colunas novas de política (combo_builder_enabled, pickup_code_enabled,
--- quality_check_enabled) ou mexem no caminho de dinheiro de criação de pedido: customer_create_order_v2,
--- customer_order_custom_combo, customer_place_order, customer_resolve_service_qr, customer_start_payment_simulated,
--- order_requires_quality_check, customer_dev_skip_prep. Ao refatorar uma, tire-a da lista.
+-- O grupo (d) foi zerado em 08/12: combo, código de retirada e conferência são colunas de política, e o fluxo de
+-- balcão segue prepaid_required. customer_resolve_service_qr ficou em (b): escolhe o modelo padrão da mesa pela chave.
 begin;
 select plan(1);
 select is(
@@ -25,17 +23,14 @@ select is(
   'public.restaurant_get_casual_dining_config', 'public.restaurant_get_quick_service_config',
   'public.restaurant_set_quick_orders_paused', 'public.restaurant_update_casual_dining_config',
   'public.restaurant_update_quick_service_config', 'public.restaurant_update_quick_service_policy',
+  'public.customer_resolve_service_qr',
   -- c) guarda sobre o modelo do próprio pedido
   'private.apply_payment_event', 'private.coupon_order_set', 'private.notify_customer_state_change',
   'private.quick_accept_after_payment', 'private.quick_estimated_prep_minutes', 'private.quick_service_sweep',
   'public.customer_quick_pay_at_counter', 'public.customer_quick_service_status', 'public.restaurant_accept_quick_order',
   'public.restaurant_cancel_quick_order', 'public.restaurant_complete_quality_check', 'public.restaurant_confirm_pickup',
   'public.restaurant_confirm_pickup_by_code', 'public.restaurant_get_quick_panel', 'public.restaurant_recall_pickup',
-  'public.restaurant_record_payment', 'public.restaurant_refund_unavailable_item',
-  -- d) pendentes, ver o cabeçalho
-  'public.customer_create_order_v2', 'public.customer_order_custom_combo', 'public.customer_place_order',
-  'public.customer_resolve_service_qr', 'public.customer_start_payment_simulated',
-  'private.order_requires_quality_check', 'public.customer_dev_skip_prep'])
+  'public.restaurant_record_payment', 'public.restaurant_refund_unavailable_item'])
         order by 1),
   array[]::text[],
   'nenhuma função fora da lista compara com o nome do modelo');

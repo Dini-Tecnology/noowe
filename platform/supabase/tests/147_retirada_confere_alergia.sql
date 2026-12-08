@@ -14,6 +14,9 @@ begin
   insert into public.profiles(id, dietary_restrictions) values (c, array['amendoim'])
     on conflict (id) do update set dietary_restrictions = excluded.dietary_restrictions;
   select id into menu from public.menu_items where restaurant_id = r limit 1;
+  -- A conferência vem da política do modelo (F22): o restaurante precisa atender Quick.
+  update public.restaurant_model_configs set service_models = array['casual_dining','quick_service']::public.noowe_service_model[]
+    where restaurant_id = r;
   insert into public.orders(restaurant_id, customer_id, order_type, service_model) values (r, c, 'pickup', 'quick_service') returning id into o;
   insert into public.order_items(order_id, menu_item_id, quantity, unit_price, total_price, status) values (o, menu, 1, 10, 10, 'ready');
   update public.orders set payment_status = 'confirmed', fulfillment_status = 'checking' where id = o;
