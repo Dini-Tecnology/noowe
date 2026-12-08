@@ -224,8 +224,18 @@ test("F02: a recusa do Asaas é guardada crua no estorno antes de decidir o resu
   const { deps, calls } = setup({ job: { ...job, total: false }, refund: async () => { throw new AsaasError(400, body, "x"); } });
   await handleRefund(req(), deps);
   const note = calls.find((c) => c.fn === "service_refund_note_provider_error")?.args;
-  assert.deepEqual(note, { p_refund_id: REFUND, p_error: { status: 400, body } });
+  assert.deepEqual(note, { p_refund_id: REFUND, p_error: { status: 400, body, splitRefunds: null } });
   assert.ok(calls.findIndex((c) => c.fn === "service_refund_note_provider_error") < calls.findIndex((c) => c.fn === "service_refund_record"));
+});
+
+test("F02: a recusa guarda também o splitRefunds enviado (diagnóstico do 'sem saldo')", async () => {
+  const body = { errors: [{ code: "invalid_object", description: "é necessário ter saldo disponível em conta" }] };
+  const platformJob = { ...job, total: false, amountCents: 1000, chargeAccount: "platform", restaurantWalletId: "w_rest", returnSplitCents: 0 };
+  const { deps, calls } = setup({ job: platformJob, split: [{ id: "spl_r", walletId: "w_rest", fixedValue: 46.51 }],
+    refund: async () => { throw new AsaasError(400, body, "x"); } });
+  await handleRefund(req(), deps);
+  const note = calls.find((c) => c.fn === "service_refund_note_provider_error")?.args;
+  assert.deepEqual(note?.p_error.splitRefunds, [{ id: "spl_r", value: 1000 }]);
 });
 
 test("F02: depois de um adiamento a próxima tentativa confere no provedor antes de enviar de novo", async () => {

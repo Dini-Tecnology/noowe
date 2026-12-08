@@ -87,6 +87,7 @@ export async function handleRefund(req: Request, deps: PaymentDeps): Promise<Res
     return json({ ok: true, verified: true });
   }
 
+  let splitRefunds: { id: string; value: number }[] | undefined;
   try {
     // Só a primeira tentativa é certamente inédita: um timeout ou uma função interrompida pode ter devolvido o dinheiro.
     if (job.attempt > 1 || (job.deferrals ?? 0) > 0) {
@@ -95,7 +96,6 @@ export async function handleRefund(req: Request, deps: PaymentDeps): Promise<Res
       if (refundedAtProvider(actual, false) >= (job.settledCents ?? 0) + job.amountCents) return record("sent");
     }
     // Estorno total no mesmo dia operacional: devolve também o split da NOOWE (resposta 64).
-    let splitRefunds: { id: string; value: number }[] | undefined;
     let excessCents = 0;
     if (onPlatform) {
       // Conta da NOOWE: o restaurante devolve pelo split dele; o que faltar vira ajuste na fatura.
@@ -122,7 +122,7 @@ export async function handleRefund(req: Request, deps: PaymentDeps): Promise<Res
   } catch (err) {
     // Guarda a recusa crua do Asaas: sem ela não dá para saber por que um estorno não sai (F02).
     if (err instanceof AsaasError) {
-      await deps.rpc("service_refund_note_provider_error", { p_refund_id: job.refundId, p_error: { status: err.status, body: err.body ?? null } });
+      await deps.rpc("service_refund_note_provider_error", { p_refund_id: job.refundId, p_error: { status: err.status, body: err.body ?? null, splitRefunds: splitRefunds ?? null } });
     }
     // Estorno parcial de cartão no mesmo dia: o Asaas pede para esperar (spike de 04/11).
     if (err instanceof AsaasError && err.status === 400 && /pr[oó]ximo dia/i.test(JSON.stringify(err.body))) {

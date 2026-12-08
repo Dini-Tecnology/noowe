@@ -42,6 +42,7 @@ export const ACTION_LABEL: Record<string, string> = {
   'quick_service.policy_update': 'Regras do balcão alteradas',
   'payment.refund_enqueued': 'Estorno solicitado',
   'payment.refund_failed': 'Estorno falhou',
+  'payment.refund_retried': 'Estorno reenviado pela gerência',
   'payment_account_started': 'Conta de recebimento iniciada',
   'payment_account_created': 'Conta de recebimento criada',
   'payment_account_status_changed': 'Conta de recebimento mudou de situação',

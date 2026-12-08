@@ -136,7 +136,7 @@ begin
     'o Dono é avisado do estorno esperando saldo';
   -- Passou do prazo de espera (parâmetro): vira falha, a venda volta a valer e o Dono é avisado.
   update public.payment_refunds set status = 'processing', claimed_at = now(),
-    created_at = now() - make_interval(hours => (select refund_balance_max_hours from private.noowe_billing_settings) + 1) where id = rid;
+    waiting_since = now() - make_interval(hours => (select refund_balance_max_hours from private.noowe_billing_settings) + 1) where id = rid;
   perform public.service_refund_record(rid, 'no_balance', 'Saldo insuficiente');
   assert (select status from public.payment_refunds where id = rid) = 'failed', 'depois do prazo, falha: ' || (select status from public.payment_refunds where id = rid);
   assert (select error_message from public.payment_refunds where id = rid) like '%prazo de espera esgotado%', 'com o motivo';

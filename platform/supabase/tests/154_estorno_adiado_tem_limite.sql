@@ -9,8 +9,9 @@ begin
   select id into r from public.restaurants limit 1;
   insert into public.gateway_transactions(id, restaurant_id, provider, payment_method, amount_cents, status, idempotency_key, created_at, updated_at)
     values (t, r, 'asaas', 'credit_card', 4015, 'completed', 'f02-' || t, now() - p_age, now() - p_age);
-  insert into public.payment_refunds(restaurant_id, gateway_transaction_id, amount_cents, reason, status, attempts, created_at)
-    values (r, t, 450, 'QA parcial', 'processing', 1, now() - p_age) returning id into rid;
+  -- A espera conta de quando começou (waiting_since), não da criação (reteste em Release 08/12).
+  insert into public.payment_refunds(restaurant_id, gateway_transaction_id, amount_cents, reason, status, attempts, created_at, waiting_since)
+    values (r, t, 450, 'QA parcial', 'processing', 1, now() - p_age, now() - p_age) returning id into rid;
   return rid;
 end $$;
 
