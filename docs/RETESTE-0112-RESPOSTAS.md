@@ -52,7 +52,7 @@ Cada item tem um de três níveis de evidência:
 - **F19:** a tela de Privacidade que o Perfil abre não mostrava o CPF salvo, porque o cartão estava numa tela fora da navegação. Corrigido em `a91ebdb4`. [Print do defeito](reteste-0812/F19-privacidade-sem-cpf.png).
 - **F32:** o pedido de uma comanda já encerrada continuava em "Em andamento". Corrigido em `0c361990`. [Print do defeito](reteste-0812/F32-em-andamento-antes.png).
   - Ressalva: isto foi conferido só para o titular da conta. Um participante sem acesso à sessão pelo RLS recebe a sessão vazia e mantém o comportamento antigo.
-- **F03 (achado novo):** o pedido lançado pela equipe gravava `orders.waiter_id` vazio. Corrigido em `c7a92594` com a migration `20261208100000`, aplicada no banco Noowe em 08/12 (pgTAP 124, 131, 141 e 175 passam). Vale para pedidos novos; os antigos continuam sem garçom.
+- **F03 (achado novo):** o pedido lançado pela equipe gravava `orders.waiter_id` vazio. Corrigido em `c7a92594` com a migration `20261208100000`, aplicada no banco Noowe em 08/12 (pgTAP 124, 131, 141 e 175 passam). Os pedidos antigos lançados pela equipe também foram acertados (8 de 8 com garçom).
 - **F11 e F31:** consertos de tela (`d9837c5c`, `cc23419d`) que não estão no build 26.
 
 Builds necessários: restaurante 27 (F03, F11, F31) e cliente 37 (F19, F32).
