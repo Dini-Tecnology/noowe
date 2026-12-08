@@ -5,6 +5,9 @@ import { Landmark } from 'lucide-react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { supabaseApiAdapter } from '@okinawa/shared/services/supabase-api';
+import { lookupBrazilianPostalCode } from '@okinawa/shared/services/brazil-location';
+import { formatBrazilianPostalCode } from '@okinawa/shared/utils/phone-validation';
+import { userErrorMessage } from '@okinawa/shared/utils/user-error-message';
 import { useRestaurantRole } from '../../../contexts/RestaurantRoleContext';
 import { V2Shell } from '../shared/V2Shell';
 import { ConfigSectionCard } from './ConfigSectionCard';
@@ -104,6 +107,20 @@ export default function PaymentAccountScreen() {
     void load();
   }, [load]);
 
+  // F27: com o CEP completo, endereço e bairro vêm da consulta (o dono só confere e põe o número).
+  const changePostalCode = useCallback(async (value: string) => {
+    const postalCode = formatBrazilianPostalCode(value);
+    setForm((current) => ({ ...current, postalCode }));
+    if (postalCode.replace(/\D/g, '').length !== 8) return;
+    try {
+      const found = await lookupBrazilianPostalCode(postalCode);
+      setForm((current) => (current.postalCode !== postalCode ? current
+        : { ...current, address: found.street || current.address, province: found.neighborhood || current.province }));
+    } catch (err) {
+      setError(userErrorMessage(err, 'Não foi possível consultar o CEP. Preencha o endereço à mão.'));
+    }
+  }, []);
+
   const submit = useCallback(async () => {
     if (!restaurantId || submitting) return;
     const income = form.income.replace(/\D/g, '');
@@ -118,6 +135,7 @@ export default function PaymentAccountScreen() {
       setAccount(await supabaseApiAdapter.startPaymentAccount(restaurantId, {
         ...fields,
         cnpj: fields.cnpj.replace(/\D/g, ''), // a máscara é só da tela
+        postalCode: fields.postalCode.replace(/\D/g, ''),
         companyType,
         // Reais inteiros digitados viram centavos aqui, na borda da UI.
         incomeCents: Number(income) * 100,
@@ -199,7 +217,10 @@ export default function PaymentAccountScreen() {
                     <TextInput
                       accessibilityLabel={field.label}
                       value={form[field.key]}
-                      onChangeText={(value) => setForm((current) => ({ ...current, [field.key]: field.key === 'cnpj' ? maskCnpj(value) : value }))}
+                      onChangeText={(value) => {
+                        if (field.key === 'postalCode') void changePostalCode(value);
+                        else setForm((current) => ({ ...current, [field.key]: field.key === 'cnpj' ? maskCnpj(value) : value }));
+                      }}
                       autoCorrect={false}
                       keyboardType={field.keyboard}
                       autoCapitalize={field.keyboard === 'email-address' ? 'none' : undefined}

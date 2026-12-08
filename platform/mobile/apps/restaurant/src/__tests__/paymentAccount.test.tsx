@@ -31,6 +31,9 @@ jest.mock('@okinawa/shared/services/supabase-api', () => ({
   },
 }));
 
+const mockLookup = jest.fn();
+jest.mock('@okinawa/shared/services/brazil-location', () => ({ lookupBrazilianPostalCode: (...args: unknown[]) => mockLookup(...args) }));
+
 const fill = (screen: ReturnType<typeof render>) => {
   const values: Record<string, string> = {
     'Razão social': 'Bistrô LTDA', CNPJ: '11222333000181', 'E-mail da conta': 'dono@bistro.test', 'Celular com DDD': '11987650000',
@@ -41,6 +44,7 @@ const fill = (screen: ReturnType<typeof render>) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockLookup.mockResolvedValue({ postalCode: '01310100', street: 'Avenida Paulista', neighborhood: 'Bela Vista', city: 'São Paulo', state: 'SP', complement: '' });
   mockRole.mockReturnValue({ restaurantId: 'r1', serverRole: 'owner' });
 });
 
@@ -58,7 +62,19 @@ test('dono sem conta preenche o formulário; a renda vai em centavos', async () 
   expect(account.incomeCents).toBe(5_000_000);
   expect(account.income).toBeUndefined();
   expect(account.cnpj).toBe('11222333000181');
+  expect(account.postalCode).toBe('01310100');
   expect(account.companyType).toBe('LIMITED');
+});
+
+test('F27: o CEP completo preenche endereço e bairro, e vai só com os números', async () => {
+  mockGet.mockResolvedValue({ status: 'none', onboardingUrl: null });
+  const screen = render(<PaymentAccountScreen />);
+  await waitFor(() => screen.getByText('Cadastrar conta'));
+  fireEvent.changeText(screen.getByLabelText('CEP'), '01310100');
+  await waitFor(() => expect(screen.getByLabelText('Endereço').props.value).toBe('Avenida Paulista'));
+  expect(screen.getByLabelText('Bairro').props.value).toBe('Bela Vista');
+  expect(screen.getByLabelText('CEP').props.value).toBe('01310-100');
+  expect(mockLookup).toHaveBeenCalledWith('01310-100');
 });
 
 test('formulário incompleto não chama o servidor', async () => {
