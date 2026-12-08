@@ -27,11 +27,13 @@ const EMPTY_MESSAGES: Record<OrderFilter, string> = {
 };
 
 // "Entregue" still belongs to the open table tab: the order is only concluded after payment.
-function filterOf(order: Pick<CustomerOrder, 'status' | 'serviceModel' | 'fulfillmentStatus' | 'paymentStatus' | 'refunded'>): OrderFilter {
+export function filterOf(order: Pick<CustomerOrder, 'status' | 'serviceModel' | 'fulfillmentStatus' | 'paymentStatus' | 'refunded' | 'sessionEnded'>): OrderFilter {
   // Quick Service não tem comanda aberta: o pedido termina na retirada (ou no "não retirado").
   if (isCounterJourney(order.serviceModel)) return quickOrdersFilter(order);
-  if (order.status === 'completed' || (order.status === 'delivered' && (order.paymentStatus === 'confirmed' || order.refunded))) return 'completed';
   if (order.status === 'cancelled') return 'cancelled';
+  // F32: comanda fechada encerra o pedido, mesmo sem pagamento registrado nele.
+  if (order.sessionEnded) return 'completed';
+  if (order.status === 'completed' || (order.status === 'delivered' && (order.paymentStatus === 'confirmed' || order.refunded))) return 'completed';
   return 'active';
 }
 

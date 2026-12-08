@@ -296,6 +296,8 @@ export type CustomerOrder = {
   refundedCents: number;
   /** A parcela que esta pessoa pagou na comanda foi estornada. */
   refunded?: boolean;
+  /** F32: a comanda do pedido já fechou (só vem na lista de pedidos). */
+  sessionEnded?: boolean;
   subtotal: number;
   total: number;
   estimatedTime: number | null;
@@ -882,6 +884,7 @@ function mapOrder(row: Record<string, unknown>): CustomerOrder {
     acceptedAt: optionalString(row.accepted_at),
     pickedUpAt: optionalString(row.picked_up_at),
     refundedCents: numberValue(row.refunded_cents),
+    sessionEnded: ['closed', 'completed', 'ended'].includes(String(objectValue(row.table_session).status)),
     subtotal: moneyValue(row.subtotal_cents, row.subtotal),
     total: moneyValue(row.total_cents, row.total_amount),
     estimatedTime: row.estimated_time == null ? null : numberValue(row.estimated_time),
@@ -1596,7 +1599,7 @@ export const customerBackend: CustomerBackend = {
   async listOrders(limit = 30, cursor) {
     const userId = await requireUserId();
     let query = getSupabaseClient().from('orders').select(
-      '*, restaurant:restaurants(name, logo_url, banner_url), table:tables(table_number), order_items(*, menu_item:menu_items(name, image_url)), reviews(rating)',
+      '*, restaurant:restaurants(name, logo_url, banner_url), table:tables(table_number), table_session:table_sessions(status), order_items(*, menu_item:menu_items(name, image_url)), reviews(rating)',
     ).eq('customer_id', userId).is('reviews.deleted_at', null).order('created_at', { ascending: false }).limit(limit + 1);
     if (cursor) query = query.lt('created_at', cursor);
     const { data, error } = await query;
