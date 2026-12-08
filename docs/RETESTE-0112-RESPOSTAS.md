@@ -4,11 +4,91 @@ Estado em 06/12. Migrations `20261206100000` a `20261206220000` (e as duas de 30
 
 Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13), `20261207100000` (saída da mesa avisa quem ficou), `20261207170000` (F22, reserva e fila pela política), `20261207180000` (F35, valor de quem saiu) e `20261207190000` (F35, duas saídas seguidas). Os consertos de app de 07/12 à noite (F06, F24, F05/F36, F13, F29, F30) só chegam ao TestFlight nos próximos builds (cliente 36, restaurante 26).
 
+## Reteste em Release (08/12)
+
+O TestFlight não roda no simulador. Por isso os dois apps foram compilados em **Release** no simulador (iPhone 17 Pro), a partir do mesmo código dos builds 36 (cliente) e 26 (restaurante). Cada item foi refeito na tela, como no PDF, e conferido no banco Noowe. Prints em `reteste-0812/`.
+
+Cada item tem um de três níveis de evidência:
+- **Release 08/12:** refeito agora, no build igual ao do TestFlight.
+- **Dev 07/12:** refeito ao vivo em 07/12, no build de desenvolvimento.
+- **Só automático:** coberto por teste, sem reteste na tela.
+
+### Passou em Release
+
+**Restaurante:**
+- **F03:** o garçom não vê os pagamentos de mesas alheias, e o gerente vê todos. [Garçom](reteste-0812/F03-garcom-sem-pagamentos-alheios.png), [gerente](reteste-0812/F03-gerente-ve-todos.png).
+- **F06 (QA · Fine):** o garçom vê "Aguardando expedição", sem botão. [Print](reteste-0812/F06-aguardando-expedicao.png), [servidor](reteste-0812/F06-servidor-segura-expedicao.png).
+- **F07:** o garçom tem "Lançar pedido". [Print](reteste-0812/F07-garcom-lanca-pedido.png).
+- **F14:** os Termos não bloqueiam o turno e aparecem no login seguinte. [Print](reteste-0812/F14-termos-no-login.png).
+- **F16:** não há pendências antigas. [Print](reteste-0812/F16-sem-pendencias-velhas.png).
+- **F17:** o motivo fica limpo depois de cancelar. [Print](reteste-0812/F17-motivo-limpo.png).
+- **F18:** o item indisponível aparece para o gestor. [Print](reteste-0812/F18-indisponivel-visivel.png).
+- **F24:** "Devolver à estação" funciona na Expedição. [Print](reteste-0812/F24-devolver-a-estacao.png).
+- **F30:** aparece "Convite enviado…", sem reenvio. O convite de teste foi revogado. [Print](reteste-0812/F30-convite-enviado.png).
+- **F37 (relatórios):** aparecem a média e a nota por atendente. Conferido com uma avaliação temporária, apagada depois. [Print](reteste-0812/F37-nota-por-atendente.png).
+
+**Cliente:**
+- **F04 (Mesa 2, QA · Três Serviços):**
+  - Pix de R$ 36,80 (R$ 32,00 + 15% de gorjeta).
+  - Fechei o app à força. Em Fechar conta apareceu "Pix aguardando pagamento · R$ 32,00 do consumo", com "Continuar pagamento".
+  - "Retomar pagamento com Pix" mostrou o mesmo QR e os mesmos R$ 36,80, com o relógio seguindo.
+  - No banco ficou uma única parcela `pending_payment` (gorjeta 480) e uma única cobrança em `gateway_transactions` (3680, pendente), sem `REPLACED`.
+  - Prints: [gerado](reteste-0812/F04-pix-gerado-15.png), [Fechar conta](reteste-0812/F04-fechar-conta-pix-pendente.png), [retomado](reteste-0812/F04-mesmo-pix-retomado.png).
+- **F05/F36 (Retirada):**
+  - Pix de R$ 35,20 (R$ 32,00 + 10% de gorjeta), com uma única cobrança no banco.
+  - Ao reabrir o app, a Home mostrou "Pedido aguardando pagamento · Retomar", sem barra de carrinho.
+  - "Retomar" abriu o pedido com "Retomar pagamento com Pix".
+  - Prints: [Pix](reteste-0812/F05-pix-quick-gerado.png), [faixa](reteste-0812/F36-faixa-retomar.png), [retomar](reteste-0812/F36-retomar-pix-quick.png).
+- **F08:** "Alergias ou restrições" no Perfil. [Print](reteste-0812/F08-alergia-no-perfil.png).
+- **F09:** o recibo mostra "Estornado −R$ 35,20". [Print](reteste-0812/F09-recibo-estornado.png).
+- **F20:** aparecem "Retire no balcão — pedido express" e "Valor do Pix: R$ 35,20".
+- **F32:** o pedido sem pagamento não tem "Ver comprovante". [Print](reteste-0812/F32-sem-comprovante.png).
+- **F37:** "★ Avaliar pedido" aparece no pedido pago. [Print](reteste-0812/F37-avaliar-pedido.png).
+- **F38 (no banco, como cliente):** as três recusas dizem o motivo. Fora do horário não dá para provocar, porque a unidade abre das 00:00 às 23:59. A mensagem na tela do app não foi conferida.
+- **CPF:** aparece mascarado ("•••.973.318-••") em Métodos de pagamento e na tela de pagamento. [Print](reteste-0812/F19-cpf-em-metodos.png).
+
+### Falhou em Release e foi corrigido (esperam o próximo build)
+
+- **F19:** a tela de Privacidade que o Perfil abre não mostrava o CPF salvo, porque o cartão estava numa tela fora da navegação. Corrigido em `a91ebdb4`. [Print do defeito](reteste-0812/F19-privacidade-sem-cpf.png).
+- **F32:** o pedido de uma comanda já encerrada continuava em "Em andamento". Corrigido em `0c361990`. [Print do defeito](reteste-0812/F32-em-andamento-antes.png).
+  - Ressalva: isto foi conferido só para o titular da conta. Um participante sem acesso à sessão pelo RLS recebe a sessão vazia e mantém o comportamento antigo.
+- **F03 (achado novo):** o pedido lançado pela equipe gravava `orders.waiter_id` vazio. Corrigido em `c7a92594` com a migration `20261208100000`, que **ainda não está no banco**.
+- **F11 e F31:** consertos de tela (`d9837c5c`, `cc23419d`) que não estão no build 26.
+
+Builds necessários: restaurante 27 (F03, F11, F31) e cliente 37 (F19, F32).
+
+### Não refeito em Release (não herda aprovação)
+
+- **Dev 07/12 e teste automático:** F13, F15, F33, F34, F35.
+- **Dev 07/12, por push real:** F29. O push simulado não foi confiável no Release.
+- **Dev 07/12:** F27. A conta está `active`; o caminho do 403 não foi refeito.
+- **F09:** o rótulo "Estorno em andamento" não foi visto, porque não havia estorno pendente visível.
+
+### F02 continua P0
+
+Os dois estornos do pedido `dbf4a894` rodaram hoje cedo e foram para `failed`:
+- **R$ 35,65 (09:00):** "é necessário ter saldo disponível em conta". A conta NOOWE do sandbox continua sem saldo.
+- **R$ 4,50 (09:08):** de novo "só pode ser estornada parcialmente no próximo dia". A liquidação foi em 07/12, às 16:40. O Asaas não aceitou nem na manhã seguinte.
+  - O limite de adiamento conta da criação do estorno (02/12), por isso falhou na hora, sem nova espera.
+  - É preciso confirmar com o Asaas quando o "próximo dia" vale para cartão liquidado no sandbox.
+
+### Achados novos (não corrigidos)
+
+- **Links de Privacidade e Termos desligados no Release:** faltam `EXPO_PUBLIC_PRIVACY_POLICY_URL` e `EXPO_PUBLIC_TERMS_URL` no ambiente do build. É um risco na revisão da Apple.
+- O cabeçalho da comanda aberta pela equipe mostra "0 pessoas" e quebra a linha.
+- O pedido Quick `0529eecb` está em "preparing" desde 02/12.
+- No detalhe do pedido Quick com Pix pendente, "Total" mostra R$ 32,00, não o valor do Pix com a gorjeta.
+
+### Dados de teste deixados abertos
+
+- A sessão `3635aedb` (QA Ana, Mesa 2, QA · Três Serviços) tem um Pix pendente, que expira sozinho.
+- O pedido Quick `614476c3` (QA Bruno) está pendente.
+
 ## Evidência do reteste ao vivo (07/12)
 
 - **F04:** Mesa 1, Pix de R$ 20,70 (R$ 18,00 + 15% de gorjeta). Saí e retomei: mesmo QR, mesma cobrança `36dd4963-1c68-444d-984a-c522c44412a6` (uma única linha em `gateway_transactions`), gorjeta 270 mantida. Achado e corrigido: o resumo mostrava "Você paga R$ 0,00" com o Pix aguardando.
   Prints: [gerado](reteste-0112/F04-pix-gerado.png) e [retomado](reteste-0112/F04-pix-retomado.png).
-- **F19:** CPF salvo aparece mascarado na tela de pagamento.
+- **F19:** CPF salvo aparece mascarado na tela de pagamento. Na tela de Privacidade ele não aparecia; isso foi achado em Release (08/12) e corrigido.
 - **F20:** a tela do Pix agora mostra o valor cobrado.
 - **F34/F35:** Mesa 1, titular no simulador; os outros clientes entram e saem pelas funções que o app chama. Três falhas apareceram na tela, foram corrigidas e retestadas:
   1. A Comanda não atualizava o contador (não assinava o tempo real). Corrigido no app.
@@ -105,7 +185,7 @@ Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13)
 | F15 | Mesa cheia para quem chega sozinho | Jest qrScanOutcome | Feito e conferido ao vivo |
 | F16 | Aprovação órfã expira (as 14 antigas do banco estão `expired`); o card de cancelamento traz a mesa e os itens ("Mesa 2 · 2x Risoto, 1x Suco") | pgTAP 165; Jest cancellationItemName | Feito, pede reteste no build novo |
 | F17, F18, F26 | Motivo limpo, cardápio do gestor já mostra os indisponíveis, botão offline diz "sua comanda está salva" | Jest planScreen, menuShowAll, comandaOffline | Feito |
-| F19 | CPF mascarado e em Privacidade | Jest | Feito |
+| F19 | CPF mascarado e em Privacidade | Jest | Mascarado: conferido em Release. Privacidade: falhou em Release (cartão em tela morta), corrigido em a91ebdb4, pede o build 37 |
 | F20 | Rótulos e valor no QR do Pix da mesa | Jest billShares (valor), quickLabels (rótulos) | Feito |
 | F23 | Atalho `restaurant_dev_end_subscription` (flag desligada) | pgTAP 160 | Feito |
 | F24 | Botão "Devolver à estação" em cada item pronto da Expedição (chef, gerente e dono; confirma antes); o item volta a "em preparo" sem reiniciar o pedido, com `audit_log` | pgTAP 163; Jest expedition | Feito, pede reteste no build novo |
