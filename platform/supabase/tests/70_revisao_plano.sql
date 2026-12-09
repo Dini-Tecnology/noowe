@@ -1,6 +1,6 @@
 -- Revisão de M4, M5 e M6: o que os testes das fatias não cobriam.
 begin;
-select plan(8);
+select plan(9);
 create function pg_temp.act(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$;
 create function pg_temp.state_of(p_sql text) returns text language plpgsql as $$
@@ -71,6 +71,29 @@ begin
   perform private.subscription_apply_overdue(r);
 end $$;
 select pass('atraso só corre com cobrança de verdade, e o Dono sabe por que não veio');
+
+-- MX-10 (09/12): sem CNPJ nem cliente no Asaas, a nova tentativa não empurra o vencimento; a fatura vence no prazo.
+do $$
+declare r uuid := pg_temp.ctx('r'); i public.subscription_invoices; v_due timestamptz;
+begin
+  perform pg_temp.sub('essencial', 'monthly');
+  update public.restaurants set settings = settings - 'cnpj' where id = r;
+  i := private.invoice_create(r, 'renewal', now(), now() + interval '1 month', 19900, 'Plano');
+  v_due := now() - interval '2 hours';
+  update public.subscription_invoices set due_at = v_due, claimed_at = null where id = i.id;
+  perform public.service_invoice_claim(i.id);
+  assert (select due_at from public.subscription_invoices where id = i.id) = v_due, 'sem CNPJ o vencimento não anda';
+  perform private.subscription_tick();
+  assert (select status from public.subscription_invoices where id = i.id) = 'overdue', 'e a fatura vence';
+  -- Com CNPJ, volta a contar da cobrança.
+  update public.restaurants set settings = settings || '{"cnpj":"12.ABC.345/01DE-35"}'::jsonb where id = r;
+  update public.subscription_invoices set claimed_at = null where id = i.id;
+  perform public.service_invoice_claim(i.id);
+  assert (select due_at from public.subscription_invoices where id = i.id) > now(), 'com CNPJ o prazo recomeça';
+  update public.subscription_invoices set status = 'paid' where id = i.id;
+  perform private.subscription_apply_overdue(r);
+end $$;
+select pass('fatura sem CNPJ vence no prazo original');
 
 -- Código: respeita ciclo e plano, e no anual conta mês a mês.
 do $$
