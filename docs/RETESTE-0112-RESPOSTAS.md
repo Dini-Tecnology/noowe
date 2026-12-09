@@ -38,10 +38,12 @@ F13, F15, F33, F34 e F35 (divisão de mesa com 3 e 4 pessoas). As regras estão 
 
 **Entram no próximo build:** R20 e os links de Privacidade e Termos.
 
-### Achado para decisão: fatura sem CNPJ (MX-10, R5)
-A fatura de renovação da QA · Casual Turnos (R$ 349,00) não vai vencer em 10/12. Sem CNPJ, a cobrança nunca é criada no Asaas. A cada nova tentativa (16 até hoje), `service_invoice_claim` empurra o vencimento para "agora + 3 dias", que hoje é 12/12. Resultado: **um restaurante sem CNPJ nunca fica inadimplente**, e o dono foi avisado uma só vez (28/11, "Fatura sem cobrança").
-- **Proposta:** manter o vencimento original quando o motivo é falta de CNPJ (só empurrar quando o provedor falhar) e repetir o aviso ao dono a cada dia.
-- Não mudei, porque altera a cobrança dos restaurantes.
+### Fatura sem CNPJ vence no prazo (MX-10, R5) — corrigido
+Antes, sem CNPJ a cobrança nunca era criada no Asaas, e cada nova tentativa (16 até 09/12) empurrava o vencimento para "agora + 3 dias". Um restaurante sem CNPJ nunca ficava inadimplente.
+- **Decisão do Bruno (09/12):** vence no prazo original.
+- **O que mudou:** o vencimento só é adiado quando há como cobrar (CNPJ ou cliente no Asaas). Sem isso, a fatura entra em atraso na data e segue os prazos normais de aviso, ocultação e suspensão. Quando o dono cadastra o CNPJ, a cobrança sai com prazo novo.
+- **Onde:** migration `20261209120000`, aplicada no banco Noowe; pgTAP 70, que falhava antes da mudança.
+- **R5 (QA · Casual Turnos):** a fatura de R$ 349,00 mantém o vencimento de **12/12**, que já tinha sido empurrado antes da correção. Voltar à data original deixaria o restaurante em atraso na hora, no meio dos testes.
 
 ### Cartão de recusa
 O Asaas documenta dois cartões de recusa no sandbox: Mastercard `5184 0197 4037 3151` e Visa `4916 5613 5824 0741`. A recusa acontece quando o cartão é cadastrado (tokenizado), não depois. O 3151 já salvo foi aprovado, porque foi tokenizado antes. Para ver a mensagem de recusa no app, cadastre o Visa em Carteira → Adicionar cartão com o CPF do titular, que eu não digito. O texto de cada motivo de recusa tem teste Deno.
