@@ -24,10 +24,10 @@ import { Text, Switch } from 'react-native-paper';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { t } from '@okinawa/shared/i18n';
-import { ENV } from '@okinawa/shared/config/env';
+import { LEGAL_URLS } from '@okinawa/shared/config/legal';
 
-const TERMS_URL = ENV.TERMS_OF_SERVICE_URL;
-const PRIVACY_URL = ENV.PRIVACY_POLICY_URL;
+const TERMS_URL = LEGAL_URLS.terms;
+const PRIVACY_URL = LEGAL_URLS.privacy;
 
 export interface LegalConsentProps {
   /** Whether the user accepted Terms + Privacy (required) */

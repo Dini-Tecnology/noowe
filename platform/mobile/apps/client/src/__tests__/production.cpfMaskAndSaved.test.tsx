@@ -1,6 +1,6 @@
 /** QA 29/11 (CPF): máscara enquanto digita e CPF salvo com aceite já marcado na nota. */
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { maskTaxDocumentTyping } from '../services/tax-document';
 import { ReceiptDocumentField, RECEIPT_DOCUMENT_OFF } from '../components/payment/ReceiptDocumentField';
 
@@ -38,4 +38,10 @@ test('F19: Privacidade lista o CPF salvo, mascarado', async () => {
   );
   expect(await view.findByTestId('saved-tax-document')).toBeTruthy();
   expect(view.queryByText('529.982.247-25')).toBeNull();
+  // Links do Release: antes dependiam de variável de ambiente ausente no build e ficavam desligados.
+  const { Linking } = require('react-native');
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  fireEvent.press(view.getByText('Política de privacidade'));
+  fireEvent.press(view.getByText('Termos de uso'));
+  expect(open.mock.calls.map((c) => c[0])).toEqual(['https://noowebr.com/privacy', 'https://noowebr.com/terms']);
 });

@@ -74,8 +74,6 @@ interface EnvironmentConfig {
   // Support
   SUPPORT_EMAIL: string;
   SUPPORT_PHONE: string;
-  PRIVACY_POLICY_URL: string;
-  TERMS_OF_SERVICE_URL: string;
 }
 
 /**
@@ -126,8 +124,6 @@ const developmentConfig: EnvironmentConfig = {
   // Support
   SUPPORT_EMAIL: 'support@okinawa.dev',
   SUPPORT_PHONE: '+55 11 99999-9999',
-  PRIVACY_POLICY_URL: 'https://okinawa.dev/privacy',
-  TERMS_OF_SERVICE_URL: 'https://okinawa.dev/terms',
 };
 
 /**
@@ -178,8 +174,6 @@ const stagingConfig: EnvironmentConfig = {
   // Support
   SUPPORT_EMAIL: 'support@okinawa.com',
   SUPPORT_PHONE: '+55 11 99999-9999',
-  PRIVACY_POLICY_URL: 'https://staging.okinawa.com/privacy',
-  TERMS_OF_SERVICE_URL: 'https://staging.okinawa.com/terms',
 };
 
 /**
@@ -262,8 +256,6 @@ const productionConfig: EnvironmentConfig = {
 
   SUPPORT_EMAIL: 'help@noowebr.com',
   SUPPORT_PHONE: '+55 11 0000-0000',
-  PRIVACY_POLICY_URL: requireEnv('PRIVACY_POLICY_URL', 'https://noowebr.com/privacy'),
-  TERMS_OF_SERVICE_URL: requireEnv('TERMS_OF_SERVICE_URL', 'https://noowebr.com/terms'),
 };
 
 /**

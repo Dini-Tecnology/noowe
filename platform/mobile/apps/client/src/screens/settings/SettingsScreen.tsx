@@ -11,6 +11,7 @@ import {
 } from 'react-native-paper';
 import { useNavigation } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LEGAL_URLS } from '@okinawa/shared/config/legal';
 import ApiService from '@/shared/services/api';
 import { authService } from '@/shared/services/auth';
 import { useI18n, SupportedLanguage } from '@/shared/hooks/useI18n';
@@ -303,7 +304,7 @@ export default function SettingsScreen() {
           descriptionStyle={{ color: colors.foregroundMuted }}
           left={(props) => <List.Icon {...props} icon="shield-account" color={colors.foregroundMuted} />}
           right={(props) => <List.Icon {...props} icon="chevron-right" color={colors.foregroundMuted} />}
-          onPress={() => Linking.openURL('https://noowebr.com/privacidade')}
+          onPress={() => Linking.openURL(LEGAL_URLS.privacy)}
         />
         <Divider />
         <List.Item
@@ -336,7 +337,7 @@ export default function SettingsScreen() {
           titleStyle={{ color: colors.foreground }}
           left={(props) => <List.Icon {...props} icon="file-document" color={colors.foregroundMuted} />}
           right={(props) => <List.Icon {...props} icon="chevron-right" color={colors.foregroundMuted} />}
-          onPress={() => Linking.openURL('https://noowebr.com/termos')}
+          onPress={() => Linking.openURL(LEGAL_URLS.terms)}
         />
         <Divider />
         <List.Item
@@ -344,7 +345,7 @@ export default function SettingsScreen() {
           titleStyle={{ color: colors.foreground }}
           left={(props) => <List.Icon {...props} icon="shield-check" color={colors.foregroundMuted} />}
           right={(props) => <List.Icon {...props} icon="chevron-right" color={colors.foregroundMuted} />}
-          onPress={() => Linking.openURL('https://noowebr.com/privacidade')}
+          onPress={() => Linking.openURL(LEGAL_URLS.privacy)}
         />
       </List.Section>
 

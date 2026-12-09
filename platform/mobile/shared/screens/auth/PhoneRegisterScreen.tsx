@@ -27,8 +27,6 @@ import { getLocalizedAuthErrorMessage } from '@/shared/utils/auth-errors';
 import Haptic from '@/shared/utils/haptics';
 import { useScreenTracking } from '@/shared/hooks/useAnalytics';
 
-const TERMS_URL = 'https://noowe.com/legal/terms';
-const PRIVACY_URL = 'https://noowe.com/legal/privacy';
 
 /**
  * Validates that a DD/MM/YYYY birth date represents a person 18+ years old

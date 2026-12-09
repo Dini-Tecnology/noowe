@@ -7,6 +7,7 @@ import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { ScreenContainer } from '@okinawa/shared/components/ScreenContainer';
 import customerBackend from '../../services/customer-backend';
 import { SavedTaxDocumentCard } from '../../components/payment/SavedTaxDocumentCard';
+import { LEGAL_URLS } from '@okinawa/shared/config/legal';
 
 export default function PrivacyScreen({ navigation }: any) {
   const colors = useColors();
@@ -20,9 +21,6 @@ export default function PrivacyScreen({ navigation }: any) {
     onSuccess: () => Alert.alert('Solicitação registrada'),
   });
 
-  const policy = process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL;
-  const terms = process.env.EXPO_PUBLIC_TERMS_OF_SERVICE_URL;
-
   const styles = useMemo(
     () =>
       StyleSheet.create({
@@ -35,7 +33,6 @@ export default function PrivacyScreen({ navigation }: any) {
         subtitle: { fontSize: 14, color: colors.foregroundSecondary, marginBottom: 8 },
         row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
         rowText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.foreground },
-        rowDisabled: { opacity: 0.4 },
         dangerBtn: { marginTop: 16, paddingVertical: 14, borderRadius: 16, borderWidth: 1.5, borderColor: '#DC2626', alignItems: 'center' },
         dangerBtnText: { color: '#DC2626', fontSize: 15, fontWeight: '700' },
       }),
@@ -57,13 +54,13 @@ export default function PrivacyScreen({ navigation }: any) {
         {/* F19: o CPF salvo para a nota é dado pessoal, então aparece (e se apaga) aqui. */}
         <SavedTaxDocumentCard />
 
-        <TouchableOpacity style={[styles.row, !policy && styles.rowDisabled]} onPress={() => policy && Linking.openURL(policy)} disabled={!policy} accessibilityRole="button">
+        <TouchableOpacity style={styles.row} onPress={() => Linking.openURL(LEGAL_URLS.privacy)} accessibilityRole="button">
           <Ionicons name="document-text-outline" size={20} color={colors.primary} />
           <Text style={styles.rowText}>Política de privacidade</Text>
           <Ionicons name="open-outline" size={18} color={colors.foregroundMuted} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={[styles.row, !terms && styles.rowDisabled]} onPress={() => terms && Linking.openURL(terms)} disabled={!terms} accessibilityRole="button">
+        <TouchableOpacity style={styles.row} onPress={() => Linking.openURL(LEGAL_URLS.terms)} accessibilityRole="button">
           <Ionicons name="reader-outline" size={20} color={colors.primary} />
           <Text style={styles.rowText}>Termos de uso</Text>
           <Ionicons name="open-outline" size={18} color={colors.foregroundMuted} />

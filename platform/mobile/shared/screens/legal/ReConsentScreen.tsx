@@ -14,10 +14,9 @@ import { useColors } from '@okinawa/shared/contexts/ThemeContext';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { supabaseAuthAdapter } from '@okinawa/shared/services/supabase-auth';
 import { supabaseApiAdapter } from '@okinawa/shared/services/supabase-api';
-import { LEGAL_VERSIONS } from '@okinawa/shared/config/legal';
+import { LEGAL_URLS, LEGAL_VERSIONS } from '@okinawa/shared/config/legal';
 
 /** Páginas públicas do site (site/src/App.tsx: /terms e /privacy). */
-export const LEGAL_URLS = { terms: 'https://noowebr.com/terms', privacy: 'https://noowebr.com/privacy' } as const;
 
 interface ReConsentScreenProps {
   navigation?: any;
