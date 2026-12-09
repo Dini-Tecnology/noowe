@@ -4,6 +4,48 @@ Estado em 06/12. Migrations `20261206100000` a `20261206220000` (e as duas de 30
 
 Em 07/12 entraram também as migrations `20261207090000` (texto do aviso do F13), `20261207100000` (saída da mesa avisa quem ficou), `20261207170000` (F22, reserva e fila pela política), `20261207180000` (F35, valor de quem saiu) e `20261207190000` (F35, duas saídas seguidas). Os consertos de app de 07/12 à noite (F06, F24, F05/F36, F13, F29, F30) só chegam ao TestFlight nos próximos builds (cliente 36, restaurante 26).
 
+## Resultados de 09/12
+
+### F02 — primeiro estorno parcial aceito
+- **R$ 35,65: `done`.** O Asaas aceitou na tentativa de 09/12. O webhook confirmou, e o comprovante da cobrança mostra o estorno. Ele saiu da parte do restaurante no split, como pedido em `splitRefunds`.
+- **R$ 4,50 e R$ 18,00: `pending`.** Próxima tentativa em 10/12 às 06:00 (Brasília). Hoje, às 06:00, o Asaas respondeu de novo para os dois: "só pode ser estornada parcialmente no próximo dia". O R$ 4,50 é da mesma cobrança do R$ 35,65. O R$ 18,00 é de outra cobrança (R$ 50,00, conta de mesa), sem estorno anterior, então a regra do Asaas continua sem explicação. A pergunta segue com o suporte. Os dois não falham mais: o conserto de `fd24f4b8` os leva para o dia seguinte.
+- **Soma confere:** na cobrança de R$ 40,15, R$ 35,65 `done` + R$ 4,50 `pending` = R$ 40,15, sem estorno em dobro.
+
+### Decisões do Pedro
+Tomadas em 09/12, a pedido do Bruno, todas mantendo o comportamento atual: [ADR-037](decisoes/ADR-037-decisoes-do-reteste-0112.md) (R08-b, F10, F37, F13 e G-11). O ADR diz como reverter cada uma.
+
+### Passou em Release (restaurante 28)
+- **F11:** atalho da Auditoria no Config, tela "carregando" e textos em português. [Atalho](reteste-0912/F11-atalho-no-config.png), [carregando](reteste-0912/F11-carregando.png), [auditoria](reteste-0912/F11-auditoria-em-portugues.png).
+- **F31 (QA · Quick Praça, plano Essencial):** Fila e Reservas aparecem com cadeado, no Config e na etapa de reserva. [Cadeado](reteste-0912/F31-fila-e-reservas-com-cadeado.png), [Config](reteste-0912/F31-config-reserva-travada.png), [etapa](reteste-0912/F31-etapa-reserva-travada.png).
+- **R26 (valores no app do restaurante):** no Financeiro (Mês), a Receita Bruta de R$ 1.030,40, os 28 pedidos e o ticket médio de R$ 36,80 batem com o banco, calculados pelas mesmas regras. No extrato, o valor pago de R$ 1.618,65 e o estornado de R$ 455,55 batem com `gateway_transactions` e `payment_refunds`. [Print](reteste-0912/R26-financeiro-confere-com-banco.png).
+
+### Passou em Release (cliente, build local igual ao 38 + correções de hoje)
+- **F09:** no detalhe do pedido, o histórico mostra "Estorno em andamento". Na lista, o pedido aparece como "Cancelado" enquanto falta parte do estorno; só passa a "Estornado" quando termina. [Print](reteste-0912/F09-estorno-em-andamento.png).
+- **F19:** Privacidade lista o CPF salvo, mascarado, e os links ficam ativos. [Print](reteste-0912/F19-cpf-salvo-e-links-ativos.png).
+- **Privacidade:** o link abre a página publicada. [Print](reteste-0912/privacidade-abre-pagina-publicada.png).
+- **F12:** já conferido em Release no build 38 ("Total pago" correto, seção de 08/12).
+
+### Conferido no banco e em teste automático
+- **F29:** os 48 avisos "staff_task" e os 8 "staff_session_idle" dos últimos 2 dias levam o nome da unidade e foram enviados. O Jest "push de outra unidade troca o restaurante" passa (27/27).
+- **F27:** o erro 403 do Asaas vira `provider_forbidden`, sem nova tentativa (Deno, 14/14). Na tela não dá para reproduzir, porque o sandbox não devolve 403.
+
+### Corrigido hoje
+- **R20 (fidelidade):** o cartão do Perfil calculava o nível no app, com régua fixa de pontos (Gold a 500, Platinum a 2.000), somando todos os restaurantes. O nível real é por restaurante e por gasto, configurado pela casa. Com dois restaurantes, o cartão podia dizer "Gold" sem a pessoa ser Gold em nenhum. Agora mostra o melhor nível vindo do servidor (`3047753c`, Jest). [Antes](reteste-0912/R20-perfil-antes-da-correcao.png): a QA Ana é Silver no banco, igual ao cartão, mas "29 pontos para Gold" era inventado.
+- **Privacidade e Termos:** o app abria `noowebr.com/privacidade` e `/termos`, que dão 404 no site. Na tela de Privacidade, os links dependiam de variável de ambiente que o build não tem e ficavam desligados. Agora os dois apps (Perfil, Privacidade, cadastro e reaceite) usam as páginas publicadas, `noowebr.com/privacy` e `/terms`, a partir de um só lugar (`shared/config/legal.ts`, `b09b35f3`). Jest cobre o clique, e o `tsc` dos dois apps passa.
+
+### Sem reteste em Release (ficam com Dev 07/12 + teste automático)
+F13, F15, F33, F34 e F35 (divisão de mesa com 3 e 4 pessoas). As regras estão no servidor (pgTAP 157 e 168), que é o mesmo para Dev e Release. F23/MX-10 tem pgTAP 160.
+
+**Entram no próximo build:** R20 e os links de Privacidade e Termos.
+
+### Achado para decisão: fatura sem CNPJ (MX-10, R5)
+A fatura de renovação da QA · Casual Turnos (R$ 349,00) não vai vencer em 10/12. Sem CNPJ, a cobrança nunca é criada no Asaas. A cada nova tentativa (16 até hoje), `service_invoice_claim` empurra o vencimento para "agora + 3 dias", que hoje é 12/12. Resultado: **um restaurante sem CNPJ nunca fica inadimplente**, e o dono foi avisado uma só vez (28/11, "Fatura sem cobrança").
+- **Proposta:** manter o vencimento original quando o motivo é falta de CNPJ (só empurrar quando o provedor falhar) e repetir o aviso ao dono a cada dia.
+- Não mudei, porque altera a cobrança dos restaurantes.
+
+### Cartão de recusa
+O Asaas documenta dois cartões de recusa no sandbox: Mastercard `5184 0197 4037 3151` e Visa `4916 5613 5824 0741`. A recusa acontece quando o cartão é cadastrado (tokenizado), não depois. O 3151 já salvo foi aprovado, porque foi tokenizado antes. Para ver a mensagem de recusa no app, cadastre o Visa em Carteira → Adicionar cartão com o CPF do titular, que eu não digito. O texto de cada motivo de recusa tem teste Deno.
+
 ## Builds 28 (restaurante) e 38 (cliente) — 08/12, tarde
 
 O que entra nestes builds e o que mudou no servidor desde os builds 27/37:
