@@ -25,12 +25,9 @@ const MENU_ITEMS: { route: string; icon: keyof typeof Ionicons.glyphMap; label: 
   { route: 'Support', icon: 'help-circle-outline', label: 'Ajuda' },
 ];
 
-const LEVELS = [
-  { name: 'Silver', threshold: 0 },
-  { name: 'Gold', threshold: 500 },
-  { name: 'Platinum', threshold: 2000 },
-  { name: 'Black', threshold: 5000 },
-] as const;
+// Nível vem do servidor, por restaurante (gasto, na config de fidelidade da casa); o cartão mostra o melhor deles.
+const TIERS = ['bronze', 'silver', 'gold', 'platinum'] as const;
+const TIER_NAMES: Record<string, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', platinum: 'Platinum' };
 
 export default function ProfileScreen({ navigation }: any) {
   const colors = useColors();
@@ -46,13 +43,10 @@ export default function ProfileScreen({ navigation }: any) {
   });
   const refreshControl = useQueryRefreshControl([profileQuery, loyaltyQuery]);
   const totalPoints = Math.round((loyaltyQuery.data ?? []).reduce((sum, program) => sum + program.points, 0));
-  const levelIndex = LEVELS.reduce((current, item, index) => totalPoints >= item.threshold ? index : current, 0);
-  const level = LEVELS[levelIndex];
-  const nextLevel = LEVELS[levelIndex + 1];
-  const pointsToNext = nextLevel ? Math.max(0, nextLevel.threshold - totalPoints) : 0;
-  const progress = nextLevel
-    ? Math.min(1, Math.max(0, (totalPoints - level.threshold) / (nextLevel.threshold - level.threshold)))
-    : 1;
+  const programs = loyaltyQuery.data ?? [];
+  const tierIndex = programs.reduce((best, program) => Math.max(best, TIERS.indexOf(program.tier as typeof TIERS[number])), 0);
+  const level = { name: TIER_NAMES[TIERS[tierIndex]] };
+  const progress = (tierIndex + 1) / TIERS.length;
 
   const styles = useMemo(() => StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
@@ -119,7 +113,7 @@ export default function ProfileScreen({ navigation }: any) {
         ) : null}
 
         {profileQuery.data ? (
-          <TouchableOpacity style={styles.loyaltyCard} onPress={() => rootNavigate(navigation, 'Loyalty')} activeOpacity={0.86} accessibilityRole="button" accessibilityLabel={loyaltyQuery.error ? 'Fidelidade indisponível' : `Fidelidade, nível ${level.name}, ${Math.round(progress * 100)} por cento do nível`}>
+          <TouchableOpacity style={styles.loyaltyCard} onPress={() => rootNavigate(navigation, 'Loyalty')} activeOpacity={0.86} accessibilityRole="button" accessibilityLabel={loyaltyQuery.error ? 'Fidelidade indisponível' : `Fidelidade, nível ${level.name}`}>
             <View style={styles.loyaltyTop}>
               <Ionicons name="trophy-outline" size={17} color={colors.warning} />
               <Text style={styles.loyaltyTitle}>{loyaltyQuery.error ? 'Programa de Fidelidade' : `Nível ${level.name}`}</Text>
@@ -128,7 +122,7 @@ export default function ProfileScreen({ navigation }: any) {
               <View style={[styles.progressBar, { width: `${loyaltyQuery.isLoading || loyaltyQuery.error ? 0 : Math.max(3, progress * 100)}%` }]} />
             </View>
             <Text style={styles.loyaltyCaption}>
-              {loyaltyQuery.isLoading ? 'Carregando seu progresso…' : loyaltyQuery.error ? 'Não foi possível carregar seu progresso.' : nextLevel ? `${pointsToNext.toLocaleString('pt-BR')} pontos para ${nextLevel.name}` : 'Você alcançou o nível máximo'}
+              {loyaltyQuery.isLoading ? 'Carregando seu progresso…' : loyaltyQuery.error ? 'Não foi possível carregar seu progresso.' : programs.length > 1 ? `Seu melhor nível entre ${programs.length} restaurantes` : programs.length === 1 ? `Nível em ${programs[0].restaurantName}` : 'Peça em um restaurante para começar'}
             </Text>
           </TouchableOpacity>
         ) : null}
