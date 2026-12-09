@@ -47,6 +47,7 @@ registrar (009 e 010) e uma adição de produto à spec (011).
 | [034](ADR-034-carteiras-digitais-adiadas.md) | Apple Pay e Google Pay ficam para depois da release; entram como mais uma forma no `PaymentSheet` | Aceito | Segundo provedor sem necessidade |
 | [035](ADR-035-vendedor-de-registro.md) | O restaurante é o vendedor e a NOOWE intermedeia; a cobrança traz o nome do restaurante | Aceito (contador confirma o tributário) | Receita de terceiro tratada como da NOOWE |
 | [036](ADR-036-pedido-quick-parado.md) | Pedido Quick parado é cancelado no prazo do restaurante, e o pago é estornado | Aceito | Pedido "em preparo" para sempre; entrega sem prova |
+| [037](ADR-037-decisoes-do-reteste-0112.md) | Decisões do reteste de 01/12: R08-b, F10, F37, F13 e G-11 | Aceito | Cinco escolhas de produto em aberto |
 
 **Série O (022–029):** originada na avaliação de 28/10; perguntas ao autor em [`PENDENCIAS-perfis-workflows`](PENDENCIAS-perfis-workflows.md).
 **031 e 032** vêm do [`aditivo comercial`](../spec/aditivo-comercial-e-pagamentos.md) de 03/11.
